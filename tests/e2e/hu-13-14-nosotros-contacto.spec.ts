@@ -13,7 +13,8 @@ test("Nosotros muestra la historia, cómo trabajan y por qué elegirlos", async 
   await expect(page.getByRole("region", { name: "Por qué elegirnos" })).toContainText("Revisamos tu vehículo antes de darte un precio.");
   // Termina con el cierre común: un solo WhatsApp a la vista y, al lado, las preguntas frecuentes (pulido 2.5)
   await expect(page.getByRole("heading", { name: "¿Hablamos de tu vehículo?" })).toBeAttached();
-  const mandarFotos = page.getByRole("link", { name: "Mandar fotos de mi vehículo por WhatsApp" });
+  // La visible: Next guarda la página anterior oculta (la portada, con el mismo cierre) y a veces son dos (30/11)
+  const mandarFotos = page.getByRole("link", { name: "Mandar fotos de mi vehículo por WhatsApp" }).filter({ visible: true });
   await mandarFotos.scrollIntoViewIfNeeded();
   await expect(mandarFotos).toBeInViewport();
   await expect(page.getByRole("link", { name: "Escribir a TocTar por WhatsApp" })).toBeHidden();
