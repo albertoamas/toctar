@@ -60,7 +60,7 @@ test("una dirección que no existe muestra la página no encontrada", async ({ p
   // Con el encabezado y el pie del sitio, y su título en la pestaña (pulido 2.9)
   await expect(page.getByRole("link", { name: "TocTar, inicio" })).toBeVisible();
   await expect(page.getByRole("contentinfo")).toBeVisible();
-  await expect(page).toHaveTitle("Página no encontrada · TocTar Detailing");
+  await expect(page).toHaveTitle("Página no encontrada | TocTar Detailing");
 });
 
 // Pulido 13.53: en el celular, dos servicios por fila y del mismo tamaño; en la computadora, los dos primeros más
