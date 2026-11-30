@@ -86,7 +86,7 @@ test("en el menú del celular, salir con cambios pregunta y el menú se cierra",
   await nombreDe(page).fill("A medio escribir");
   await expect(hayCambios(page)).toHaveText("Hay cambios sin guardar.");
   await page.getByRole("button", { name: /Abrir menú/ }).click();
-  await page.getByRole("dialog", { name: "Menú" }).getByRole("link", { name: "Agenda" }).click();
+  await page.getByRole("dialog", { name: "Menú" }).getByRole("link", { name: "Reservas" }).click();
   const pregunta = page.getByRole("alertdialog", { name: "¿Salir sin guardar?" });
   await expect(pregunta).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Menú" })).toHaveCount(0);

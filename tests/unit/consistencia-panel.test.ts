@@ -47,11 +47,7 @@ const MODALES_A_MANO: Record<string, number> = {};
 
 /** Títulos de sección armados a mano, cada uno con su motivo: no son la cabecera de una sección de ficha. */
 const TITULOS_A_MANO: Record<string, number> = {
-  // La semana del tablero: no es un título de sección, solo usa su letra
-  "src/app/panel/agenda/page.tsx": 1,
-  // El mes del calendario de mantenimientos, entre sus flechas (30/11): como la semana de la Agenda
-  "src/app/panel/mantenimientos/page.tsx": 1,
-  // El mes de los gastos, entre sus flechas: como la semana de la Agenda
+  // El mes de los gastos, entre sus flechas: como el mes del calendario de Reservas
   "src/app/panel/reportes/gastos/page.tsx": 1,
   // La leyenda de un grupo de fotos
   "src/modulos/ordenes/componentes/formulario-publicar.tsx": 1,

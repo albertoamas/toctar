@@ -36,15 +36,15 @@ test("los permisos del encargado: el perfil marca sus casillas, se ajustan y se 
 
   // En su ficha, lo marcado se lee (C6) y, al editar, sigue marcado
   await page.getByRole("link", { name: nombre }).first().click();
-  await expect(page.getByRole("list", { name: "Permisos" })).toContainText("Agenda");
+  await expect(page.getByRole("list", { name: "Permisos" })).toContainText("Reservas");
   await page.getByRole("button", { name: "Editar permisos" }).click();
   const modal = page.getByRole("dialog", { name: "Permisos" });
-  await expect(modal.getByRole("checkbox", { name: /^Agenda/ })).toBeChecked();
+  await expect(modal.getByRole("checkbox", { name: /^Reservas/ })).toBeChecked();
   await expect(modal.getByRole("checkbox", { name: /^Taller/ })).toBeChecked();
 
   // Se quitan todos: queda sin permisos (solo el inicio)
   await modal.getByRole("button", { name: /^Taller/ }).click();
-  await modal.getByRole("checkbox", { name: /^Agenda/ }).uncheck();
+  await modal.getByRole("checkbox", { name: /^Reservas/ }).uncheck();
   await modal.getByRole("checkbox", { name: /^Taller/ }).uncheck();
   await modal.getByRole("button", { name: "Guardar permisos" }).click();
   await expect(page.getByText("Permisos guardados.")).toBeVisible();
@@ -63,7 +63,7 @@ test("el encargado sin permisos solo ve el inicio y no entra a Usuarios", async 
   await page.getByLabel("Contraseña inicial").fill("encargado-123");
   await page.getByLabel("Repite la contraseña").fill("encargado-123");
   // Empieza con el perfil Taller: se desmarca para dejarlo sin permisos
-  await page.getByRole("checkbox", { name: /^Agenda/ }).uncheck();
+  await page.getByRole("checkbox", { name: /^Reservas/ }).uncheck();
   await page.getByRole("checkbox", { name: /^Taller/ }).uncheck();
   await page.getByRole("button", { name: "Crear usuario" }).click();
   await expect(page.getByText(`Usuario ${nombre} creado`)).toBeVisible();

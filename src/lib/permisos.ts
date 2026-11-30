@@ -52,7 +52,7 @@ export const MODULOS = {
     grupo: "operaciones",
     permisoEncargado: "cotizaciones",
   },
-  agenda: { ruta: "/panel/agenda", nombre: "Agenda", grupo: "operaciones", permisoEncargado: "agenda" },
+  agenda: { ruta: "/panel/agenda", nombre: "Reservas", grupo: "operaciones", permisoEncargado: "agenda" },
   // "Taller" (23/11, antes "Órdenes"): los autos en el taller y los entregados. Cada trabajo sigue siendo una orden
   ordenes: { ruta: "/panel/ordenes", nombre: "Taller", grupo: "operaciones", permisoEncargado: "ordenes" },
   clientes: { ruta: "/panel/clientes", nombre: "Clientes", grupo: "clientes", permisoEncargado: "clientes" },

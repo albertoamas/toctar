@@ -3,7 +3,7 @@ import { TextoAccion } from "@/componentes/panel/texto-accion";
 import Link from "next/link";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
+import { CalendarClockIcon, ClipboardCheckIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import { BarraLista, ResumenLista } from "@/componentes/panel/barra-lista";
 import { Buscador } from "@/componentes/panel/buscador";
 import { Cargando } from "@/componentes/panel/cargando";
@@ -15,31 +15,31 @@ import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { CeldaDoble, TablaLista, type ColumnaTabla } from "@/componentes/panel/tabla-lista";
 import { cantidad } from "@/lib/cantidad";
 import { buttonVariants } from "@/componentes/ui/button";
-import { fechaEnBolivia, fechaExiste, sumarDias } from "@/lib/fechas";
-import { puedeVerModulo } from "@/lib/permisos";
+import { fechaConMes, fechaEnBolivia } from "@/lib/fechas";
+import { puede, puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
-import { EnElTaller, ListaDesdeHoy, SemanaEnColumnas } from "@/modulos/agenda/componentes/tablero";
-import { buscarReservas, datosAgenda } from "@/modulos/agenda/consultas/tablero";
-import { diasDeLaSemana, fechaCorta, lunesDeLaSemana, NOMBRE_ESTADO_TRABAJO, textoSemana, textoServicio, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
+import { CalendarioMes, FranjaCalendario, leerDia, leerMes, ListaDelDia, tituloDelDia } from "@/componentes/panel/calendario-mes";
+import { DatosDeFila } from "@/componentes/panel/fila-lista";
+import { Miniatura } from "@/componentes/panel/miniatura";
+import { textoIngresoAtrasado } from "@/modulos/inicio/reglas";
+import { buscarReservas, datosAgenda, type ReservaTablero } from "@/modulos/agenda/consultas/tablero";
+import { diaDeLaSemana, fechaCorta, NOMBRE_ESTADO_TRABAJO, textoServicio, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
 import { cotizacionesPorReservar, type FilaCotizacion } from "@/modulos/cotizaciones/consultas/lista";
 import { bs, diasDesde, textoDias } from "@/modulos/cotizaciones/reglas";
-import { rutaTrabajo } from "@/modulos/ordenes/reglas";
+import { puedeRecibirse, rutaTrabajo } from "@/modulos/ordenes/reglas";
 import { aqui, conDesde } from "@/lib/volver";
 
-export const metadata: Metadata = { title: "Agenda" };
+export const metadata: Metadata = { title: "Reservas" };
 
-// HU-29: la agenda (RF-38), el calendario de citas: las reservas por recibir (pedido 55, 20/11; lo que está en el taller,
-// en Órdenes). `?semana=` (cualquier día de la semana; se toma su lunes) en la computadora y `?hasta=` (hasta qué día
-// llega la lista desde hoy) en la tableta y el celular. Dueño o encargado con "Agenda".
-// Pulido 10.1: el tablero de la semana solo con espacio (desde 1280 px desde el 16/11). Lavado de cara (16/11,
-// prototipo aprobado): un buscador de reservas de cualquier semana (?q=), "Por reservar" plegado
-// y, en la tableta, la semana como lista por día. Rehecha el 20/11 (pedido 55): columnas en la computadora y lista desde hoy
-// en la tableta y el celular (componentes/tablero.tsx).
+// HU-29: las reservas (RF-38), el calendario de citas: las reservas por recibir (pedido 55; lo que está en el taller, en
+// Taller). Dueño o encargado con "Agenda" (en el menú, "Reservas" desde el 30/11). 30/11: en un calendario como
+// Mantenimientos (`?mes=`, `?dia=` y `?ver=` en la dirección), con "No llegaron" y "Por reservar" en franjas arriba y un
+// buscador de reservas de cualquier mes (`?q=`); antes, la semana en columnas y una lista por semanas en el celular.
 export default function PaginaAgenda({ searchParams }: PageProps<"/panel/agenda">) {
   return (
     <PaginaPanel tipo="lista">
       <EncabezadoPagina
-        titulo="Agenda"
+        titulo="Reservas"
         accion={
           // Enlace con forma de botón: lleva a otra pantalla
           <Link href="/panel/agenda/nueva" className={cn(buttonVariants())}>
@@ -55,111 +55,199 @@ export default function PaginaAgenda({ searchParams }: PageProps<"/panel/agenda"
   );
 }
 
-const enlaceSemana = (lunes: string) => `/panel/agenda?semana=${lunes}` as Route;
-/** Cuántos días muestra la lista desde hoy, y cuántos suma "Ver más días". */
-const DIAS_LISTA = 28;
+const RUTA = "/panel/agenda";
+/** Cuántas de "Por reservar" se ven antes de "Ver las N". */
+const PRIMERAS = 10;
+type Ver = "no-llegaron" | "por-reservar" | null;
+const enlace = (mes: string, dia?: string | null, ver?: Ver) => {
+  const q = new URLSearchParams({ mes });
+  if (dia) q.set("dia", dia);
+  if (ver) q.set("ver", ver);
+  return `${RUTA}?${q.toString()}` as Route;
+};
 
 async function Tablero({ searchParams }: Pick<PageProps<"/panel/agenda">, "searchParams">) {
   const usuario = await exigirModulo("agenda");
   const conOrdenes = puedeVerModulo(usuario, "ordenes");
   const parametros = await searchParams;
-  const { semana: pedida, hasta: hastaPedido } = parametros;
   const q = typeof parametros.q === "string" ? parametros.q.trim() : "";
-  // Pedido 43: lo que se abre desde la Agenda vuelve a esta semana y este día (o a esta búsqueda)
-  const desdeAqui = aqui("/panel/agenda", parametros);
+  // Pedido 43: lo que se abre desde aquí vuelve a este mes y este día (o a esta búsqueda)
+  const desdeAqui = aqui(RUTA, parametros);
   const hoy = fechaEnBolivia();
-  // Del 2000 al 2100: con años extremos las fechas dejan de tener cuatro cifras y la base las rechaza
-  const valida = typeof pedida === "string" && fechaExiste(pedida) && pedida >= "2000-01-01" && pedida <= "2100-12-31";
-  const lunes = lunesDeLaSemana(valida ? pedida : hoy);
-  const dias = diasDeLaSemana(lunes);
-  const estaSemana = dias.includes(hoy);
-  // La lista del celular: desde hoy hasta el día pedido (con "Ver más días") o cuatro semanas, y no más de un año
-  const hasta =
-    typeof hastaPedido === "string" && fechaExiste(hastaPedido) && hastaPedido > hoy && hastaPedido <= sumarDias(hoy, 366) ? hastaPedido : sumarDias(hoy, DIAS_LISTA - 1);
-
-  const barra = (
-    <BarraLista
-      buscador={<Buscador etiqueta="Buscar reservas por placa, cliente o teléfono" ejemplo="Placa o cliente" />}
-      derecha={
-        q ? undefined : (
-          // Solo en la computadora: en la tableta y el celular, la lista empieza hoy y sigue con "Ver más días"
-          <nav aria-label="Semanas" className="hidden items-center gap-2 xl:flex">
-            <Link href={enlaceSemana(sumarDias(lunes, -7))} className={cn(buttonVariants({ variant: "outline", size: "icon" }), "shrink-0")} aria-label="Semana anterior">
-              <ChevronLeftIcon />
-            </Link>
-            <p className="min-w-56 flex-1 text-center tt-titulo-seccion" aria-live="polite">
-              {textoSemana(lunes)}
-            </p>
-            <Link href={enlaceSemana(sumarDias(lunes, 7))} className={cn(buttonVariants({ variant: "outline", size: "icon" }), "shrink-0")} aria-label="Semana siguiente">
-              <ChevronRightIcon />
-            </Link>
-            {!estaSemana && (
-              <Link href="/panel/agenda" className={cn(buttonVariants({ variant: "outline" }), "shrink-0")}>
-                Hoy
-              </Link>
-            )}
-          </nav>
-        )
-      }
-    />
-  );
-
   const conMontos = puedeVerModulo(usuario, "pagos") || puedeVerModulo(usuario, "cotizaciones");
+  const ver: Ver = parametros.ver === "no-llegaron" || parametros.ver === "por-reservar" ? parametros.ver : null;
   return (
     <>
       {/* Fuera de lo que se recarga: al buscar, el campo no se vuelve a montar y no pierde el foco (como en Órdenes) */}
-      {barra}
+      <BarraLista buscador={<Buscador etiqueta="Buscar reservas por placa, cliente o teléfono" ejemplo="Placa o cliente" />} />
       <Suspense fallback={<Cargando />}>
         {q ? (
           <Resultados q={q} hoy={hoy} conOrdenes={conOrdenes} desde={desdeAqui} />
         ) : (
-          <Semana lunes={lunes} dias={dias} hoy={hoy} hasta={hasta} conOrdenes={conOrdenes} conMontos={conMontos} desde={desdeAqui} />
+          <Calendario
+            mes={leerMes(parametros.mes, hoy)}
+            dia={leerDia(parametros.dia)}
+            ver={ver}
+            todas={parametros.todas === "1"}
+            hoy={hoy}
+            conOrdenes={conOrdenes}
+            conMontos={conMontos}
+            recibe={puede(usuario, "recibir_vehiculo")}
+            desde={desdeAqui}
+          />
         )}
       </Suspense>
     </>
   );
 }
 
-/** Lo que está en el taller, "Por reservar" y las reservas en sus dos vistas (computadora; tableta y celular). */
-async function Semana(props: { lunes: string; dias: string[]; hoy: string; hasta: string; conOrdenes: boolean; conMontos: boolean; desde: string }) {
-  const { lunes, dias, hoy, hasta, conOrdenes, conMontos, desde: desdeAqui } = props;
-  // Una sola consulta para las dos vistas: la semana de la computadora y la lista desde hoy
-  const desdeDia = lunes < hoy ? lunes : hoy;
-  const hastaDia = dias[6] > hasta ? dias[6] : hasta;
-  const [datos, porReservar] = await Promise.all([datosAgenda(desdeDia, hastaDia), cotizacionesPorReservar()]);
+/**
+ * Las reservas en un calendario (30/11, como Mantenimientos: la semana en columnas y la lista por semanas no se
+ * entendían). Arriba, lo que pide atención en franjas: las que no llegaron (en rojo) y las cotizaciones aceptadas que
+ * esperan fecha (en ámbar). El mes con los días que llega algo (y los ocupados por una reserva de varios días, más
+ * suaves) y, al costado o debajo, lo del día tocado con "Reservar este día". Lo que está en el taller, en Taller.
+ */
+async function Calendario(props: { mes: string; dia: string | null; ver: Ver; todas: boolean; hoy: string; conOrdenes: boolean; conMontos: boolean; recibe: boolean; desde: string }) {
+  const { mes, ver, todas, hoy, conOrdenes, conMontos, recibe, desde } = props;
+  const primero = `${mes}-01`;
+  const [a, m] = mes.split("-").map(Number);
+  const ultimo = `${mes}-${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, "0")}`;
+  const [datos, porReservar] = await Promise.all([datosAgenda(primero, ultimo), cotizacionesPorReservar()]);
+  const noLlegaron = datos.reservas.filter((r) => r.inicio < hoy);
+  const llegan = (d: string) => datos.reservas.filter((r) => r.inicio === d);
+  const siguen = (d: string) => datos.reservas.filter((r) => r.inicio < d && d <= r.fin && r.inicio >= hoy);
+  const cerrado = (d: string) => datos.diasCerrados.includes(diaDeLaSemana(d));
+  // El día marcado: el de la dirección; si no, hoy (en el mes de hoy) o el primero del mes con algo
+  const conAlgo = [...new Set(datos.reservas.map((r) => r.inicio))].filter((d) => d.startsWith(mes)).sort();
+  const dia = props.dia?.startsWith(mes) ? props.dia : mes === hoy.slice(0, 7) ? hoy : (conAlgo[0] ?? primero);
+  const aquiDia = enlace(mes, dia, ver);
+  const fila = (r: ReservaTablero, conFecha: boolean) => (
+    <FilaReserva key={r.id} r={r} hoy={hoy} conFecha={conFecha} conOrdenes={conOrdenes} recibe={recibe} desde={desde} sigue={!conFecha && r.inicio < dia} />
+  );
   const ahora = new Date();
-  const fila = (c: FilaCotizacion) => ({
-    href: conDesde(`/panel/agenda/nueva?cotizacion=${c.cotizacionId}`, desdeAqui),
+  const filaPorReservar = (c: FilaCotizacion) => ({
+    href: conDesde(`/panel/agenda/nueva?cotizacion=${c.cotizacionId}`, aquiDia),
     // La de un interesado (P31b), sin placa todavía: su nombre
     titulo: c.placa ?? c.cliente,
     tituloGrande: true,
-    // Lo que hace la fila, escrito (C7, 18/11): toda la fila sigue llevando a Nueva reserva
     accion: "Reservar",
+    miniatura: c.miniatura ?? null,
     detalles: [c.interesado ? `${c.cliente}, sin registrar` : c.cliente, c.servicios, ...(conMontos ? [bs(c.total)] : []), `Aceptada ${textoDias(diasDesde(c.ultimoMovimientoAt, ahora))}`].filter(Boolean),
   });
 
+  let lista: React.ReactNode;
+  if (ver === "no-llegaron") {
+    lista = (
+      <ListaDelDia titulo={`No llegaron (${noLlegaron.length})`} rojo vacio="Todas las reservas llegaron en su día.">
+        {noLlegaron.map((r) => fila(r, true))}
+      </ListaDelDia>
+    );
+  } else if (ver === "por-reservar") {
+    lista = (
+      <section aria-label="Por reservar" className="flex flex-col gap-2">
+        <h2 className="tt-titulo-sub text-aviso">Por reservar ({porReservar.length})</h2>
+        {porReservar.length === 0 ? (
+          <EstadoVacio>Ninguna cotización aceptada espera fecha.</EstadoVacio>
+        ) : (
+          // Las que esperan hace más tiempo, primero; con muchas, las primeras y "Ver las N" (30/11: la lista no tenía fin).
+          // En la computadora, la lista se desplaza dentro de su lugar al costado del calendario
+          <div className="flex flex-col gap-2 @4xl:max-h-[70vh] @4xl:overflow-y-auto">
+            <ListaFilas etiqueta="Por reservar" filas={(todas ? porReservar : porReservar.slice(0, PRIMERAS)).map(filaPorReservar)} />
+            {!todas && porReservar.length > PRIMERAS && (
+              <Link href={`${enlace(mes, dia, "por-reservar")}&todas=1` as Route} scroll={false} className={cn(buttonVariants({ variant: "outline" }), "self-start")}>
+                Ver las {porReservar.length}
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+    );
+  } else {
+    const delDia = [...llegan(dia), ...siguen(dia)];
+    // Reservar ese día: desde hoy, y si el taller abre
+    const reservar = dia >= hoy && !cerrado(dia) && (
+      <Link href={conDesde(`/panel/agenda/nueva?fecha=${dia}`, aquiDia)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+        <PlusIcon />
+        Reservar este día
+      </Link>
+    );
+    lista = (
+      <ListaDelDia titulo={tituloDelDia(dia, hoy)} accion={reservar} vacio={cerrado(dia) ? "El taller no abre este día." : "Ninguna reserva este día."}>
+        {delDia.map((r) => fila(r, false))}
+      </ListaDelDia>
+    );
+  }
   return (
     <>
-      {/* Pedido 31: las cotizaciones aceptadas que esperan fecha. Lavado de cara (16/11): plegadas en una fila, así el
-          tablero, que es lo principal de la Agenda, no queda abajo de una lista larga; sin ninguna, no ocupa lugar */}
-      {/* Lo que ya está en el taller se trabaja en Órdenes: aquí, una línea que lleva allá (pedido 55) */}
-      <EnElTaller datos={datos} conOrdenes={conOrdenes} />
-      {porReservar.length > 0 && (
-        <details className="group">
-          <summary className="tt-tarjeta-panel flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-superficie/50 [&::-webkit-details-marker]:hidden">
-            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-aviso-fondo px-1.5 text-sm font-bold text-aviso">{porReservar.length}</span>
-            <span className="flex-1 text-sm font-semibold">{porReservar.length === 1 ? "Cotización por reservar" : "Cotizaciones por reservar"}</span>
-            <ChevronDownIcon className="size-4 shrink-0 text-tinta-suave group-open:rotate-180" aria-hidden />
-          </summary>
-          <div className="mt-2">
-            <ListaFilas etiqueta="Por reservar" filas={porReservar.map(fila)} />
-          </div>
-        </details>
+      {noLlegaron.length > 0 && (
+        <FranjaCalendario href={enlace(mes, dia, ver === "no-llegaron" ? null : "no-llegaron")} abierta={ver === "no-llegaron"} tono="peligro" icono={<TriangleAlertIcon className="size-4" aria-hidden />}>
+          No llegaron: {cantidad(noLlegaron.length, "reserva", "reservas")}
+        </FranjaCalendario>
       )}
-
-      <SemanaEnColumnas datos={datos} dias={dias} hoy={hoy} conOrdenes={conOrdenes} desde={desdeAqui} />
-      <ListaDesdeHoy datos={datos} hoy={hoy} hasta={hasta} conOrdenes={conOrdenes} desde={desdeAqui} verMas={`/panel/agenda?hasta=${sumarDias(hasta, DIAS_LISTA)}` as Route} />
+      {porReservar.length > 0 && (
+        <FranjaCalendario href={enlace(mes, dia, ver === "por-reservar" ? null : "por-reservar")} abierta={ver === "por-reservar"} tono="aviso" icono={<CalendarClockIcon className="size-4" aria-hidden />}>
+          Por reservar: {cantidad(porReservar.length, "cotización aceptada", "cotizaciones aceptadas")}
+        </FranjaCalendario>
+      )}
+      <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_24rem] @4xl:gap-6">
+        <CalendarioMes
+          mes={mes}
+          dia={ver ? null : dia}
+          hoy={hoy}
+          cuantos={(d) => llegan(d).length}
+          sigue={(d) => siguen(d).length > 0}
+          cerrado={cerrado}
+          enlace={(m2, d2) => enlace(m2, d2 ?? null)}
+          nombre={(n) => cantidad(n, "reserva", "reservas")}
+        />
+        <div className="@4xl:sticky @4xl:top-4">{lista}</div>
+      </div>
     </>
+  );
+}
+
+/** Una reserva en la lista: (el día), la foto, la placa y el cliente, el servicio y cuánto dura; "Recibir" desde su día. */
+function FilaReserva({ r, hoy, conFecha, conOrdenes, recibe, desde, sigue }: { r: ReservaTablero; hoy: string; conFecha: boolean; conOrdenes: boolean; recibe: boolean; desde: string; sigue: boolean }) {
+  const dura = Math.round((Date.parse(r.fin) - Date.parse(r.inicio)) / 86_400_000) + 1;
+  const atrasada = textoIngresoAtrasado(r.inicio, hoy);
+  return (
+    <li className="flex flex-col gap-3 px-4 py-3">
+      <DatosDeFila href={conDesde(rutaTrabajo(r.id, r.estado, conOrdenes), desde)} etiqueta={`Ver la reserva: ${r.placa}, ${r.cliente}`}>
+        <span className="flex items-center gap-3">
+          {conFecha && (
+            <span aria-hidden className="flex w-10 shrink-0 flex-col items-center leading-tight text-peligro">
+              <span className="text-lg font-bold tabular-nums">{Number(r.inicio.slice(8, 10))}</span>
+              <span className="text-[0.6875rem] font-semibold tracking-wide uppercase">{new Date(`${r.inicio}T12:00:00Z`).toLocaleDateString("es-BO", { month: "short", timeZone: "UTC" }).replace(".", "")}</span>
+            </span>
+          )}
+          <Miniatura url={r.miniatura ?? null} className="w-12" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="tt-placa">{r.placa}</span>
+            <span className="truncate text-sm text-tinta-suave">{r.cliente}</span>
+            {r.servicio && <span className="text-sm">{textoServicio(r)}</span>}
+            <span className="text-sm">
+              {atrasada ? (
+                <span className="font-semibold text-peligro">{atrasada}</span>
+              ) : sigue ? (
+                <span className="text-tinta-suave">Sigue en el taller: llegó el {fechaConMes(r.inicio, hoy)}, hasta el {fechaConMes(r.fin, hoy)}</span>
+              ) : dura > 1 ? (
+                <span className="text-tinta-suave">
+                  {dura} días, hasta el {fechaConMes(r.fin, hoy)}
+                </span>
+              ) : (
+                <span className="text-tinta-suave">El mismo día</span>
+              )}
+            </span>
+          </span>
+        </span>
+      </DatosDeFila>
+      {recibe && !sigue && puedeRecibirse({ estado: r.estado, fechaInicio: r.inicio }, hoy) && (
+        <Link href={conDesde(`/panel/ordenes/${r.id}/recibir`, desde)} className={cn(buttonVariants({ variant: "outline" }), "self-start")}>
+          <ClipboardCheckIcon />
+          Recibir vehículo
+        </Link>
+      )}
+    </li>
   );
 }
 

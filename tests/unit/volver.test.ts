@@ -80,7 +80,7 @@ test("al terminar un paso del trabajo, se vuelve a donde se estaba antes de abri
 test("volverDesde respeta el permiso del módulo y si no, vuelve a la de siempre", () => {
   expect(volverDesde("/panel/pagos", ORDENES, dueno)).toEqual({ href: "/panel/pagos", texto: "Saldos pendientes" });
   expect(volverDesde("/panel/pagos", ORDENES, encargadoSinPagos)).toEqual(ORDENES);
-  expect(volverDesde("/panel/agenda?semana=2026-11-09", ORDENES, encargadoSinPagos)).toEqual({ href: "/panel/agenda?semana=2026-11-09", texto: "Agenda" });
+  expect(volverDesde("/panel/agenda?semana=2026-11-09", ORDENES, encargadoSinPagos)).toEqual({ href: "/panel/agenda?semana=2026-11-09", texto: "Reservas" });
   expect(volverDesde("https://otro.com", ORDENES, dueno)).toEqual(ORDENES);
   expect(volverDesde(undefined, ORDENES, dueno)).toEqual(ORDENES);
 });

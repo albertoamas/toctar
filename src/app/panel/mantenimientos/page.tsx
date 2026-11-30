@@ -2,13 +2,13 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, TriangleAlertIcon } from "lucide-react";
+import { CalendarIcon, TriangleAlertIcon } from "lucide-react";
 import { AvisarPorWhatsApp } from "@/componentes/panel/avisar-whatsapp";
+import { CalendarioMes, FranjaCalendario, leerDia, leerMes, ListaDelDia, tituloDelDia } from "@/componentes/panel/calendario-mes";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { buttonVariants } from "@/componentes/ui/button";
-import { diaYHora, fechaConMes, fechaEnBolivia, mesYAnio } from "@/lib/fechas";
-import { DIA_CORTO, diaDeLaSemana } from "@/modulos/agenda/reglas";
+import { diaYHora, fechaConMes, fechaEnBolivia } from "@/lib/fechas";
 import { puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
 import { enlaceWhatsApp } from "@/lib/whatsapp";
@@ -54,24 +54,12 @@ export default function PaginaMantenimientos({ searchParams }: PageProps<"/panel
 
 const RUTA = "/panel/mantenimientos";
 const cantidad = (n: number) => (n === 1 ? "1 mantenimiento" : `${n} mantenimientos`);
-/** Un mes de la dirección ("2026-12") o, si no sirve, el de hoy. */
-const leerMes = (texto: unknown, hoy: string) => (typeof texto === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(texto) ? texto : hoy.slice(0, 7));
-/** Un día de la dirección ("2026-12-03"), si es válido. */
-const leerDia = (texto: unknown) => (typeof texto === "string" && /^\d{4}-\d{2}-\d{2}$/.test(texto) && !Number.isNaN(Date.parse(texto)) ? texto : null);
 const enlaceMes = (mes: string, dia?: string | null, atrasados = false) => {
   const q = new URLSearchParams({ mes });
   if (dia) q.set("dia", dia);
   if (atrasados) q.set("ver", "atrasados");
   return `${RUTA}?${q.toString()}` as Route;
 };
-/** "2026-12" más o menos meses. */
-function otroMes(mes: string, delta: number): string {
-  const [a, m] = mes.split("-").map(Number);
-  const d = new Date(Date.UTC(a, m - 1 + delta, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-const NOMBRE_DIA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-
 async function Listas({ searchParams }: Pick<PageProps<"/panel/mantenimientos">, "searchParams">) {
   const usuario = await exigirModulo("mantenimientos");
   const parametros = await searchParams;
@@ -121,139 +109,36 @@ async function calendario(o: { mes: string; dia: string | null; verAtrasados: bo
     <FilaMantenimiento key={m.id} m={m} hoy={hoy} conFecha={conFecha} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={seccionMantenimiento(m.fechaProgramada, hoy) !== null} desde={aqui} {...aVehiculo(m)} />
   );
   const delDia = porDia.get(dia) ?? [];
-  const tituloDia = `${dia === hoy ? "Hoy, " : ""}${NOMBRE_DIA[diaDeLaSemana(dia) - 1]} ${Number(dia.slice(8, 10))} de ${mesYAnio(dia).split(" ")[0].toLowerCase()}`;
   const lista = verAtrasados ? (
     <ListaDelDia titulo={`Atrasados (${atrasados.length})`} rojo>
       {atrasados.map((m) => fila(m, true))}
     </ListaDelDia>
   ) : (
     // Solo lo del día tocado (30/11): los puntos del mes dicen dónde hay algo
-    <ListaDelDia titulo={tituloDia} vacio="Ningún mantenimiento este día.">
+    <ListaDelDia titulo={tituloDelDia(dia, hoy)} vacio="Ningún mantenimiento este día.">
       {delDia.map((m) => fila(m, false))}
     </ListaDelDia>
   );
   return (
     <>
       {atrasados.length > 0 && (
-        <Link
-          href={enlaceMes(mes, dia, !verAtrasados)}
-          scroll={false}
-          aria-current={verAtrasados ? "true" : undefined}
-          className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-peligro/25 bg-peligro-fondo px-4 py-3 font-semibold text-peligro hover:bg-peligro-fondo/70"
-        >
-          <span className="flex items-center gap-2">
-            <TriangleAlertIcon className="size-4" aria-hidden />
-            Atrasados: {cantidad(atrasados.length)}
-          </span>
-          <span className="text-sm">{verAtrasados ? "Ver el día" : "Ver ›"}</span>
-        </Link>
+        <FranjaCalendario href={enlaceMes(mes, dia, !verAtrasados)} abierta={verAtrasados} tono="peligro" icono={<TriangleAlertIcon className="size-4" aria-hidden />}>
+          Atrasados: {cantidad(atrasados.length)}
+        </FranjaCalendario>
       )}
       <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_24rem] @4xl:gap-6">
-        <Mes mes={mes} dia={verAtrasados ? null : dia} hoy={hoy} porDia={porDia} />
+        {/* El calendario común (30/11, el mismo de Reservas) */}
+        <CalendarioMes
+          mes={mes}
+          dia={verAtrasados ? null : dia}
+          hoy={hoy}
+          cuantos={(d) => porDia.get(d)?.length ?? 0}
+          enlace={(m2, d2) => enlaceMes(m2, d2)}
+          nombre={cantidad}
+        />
         <div className="@4xl:sticky @4xl:top-4">{lista}</div>
       </div>
     </>
-  );
-}
-
-/** El mes: siete columnas desde el lunes. En la computadora, cada día con los nombres; en el celular, un punto. */
-function Mes({ mes, dia, hoy, porDia }: { mes: string; dia: string | null; hoy: string; porDia: Map<string, MantenimientoPorAvisar[]> }) {
-  const primero = `${mes}-01`;
-  const [a, m] = mes.split("-").map(Number);
-  const diasDelMes = new Date(Date.UTC(a, m, 0)).getUTCDate();
-  const huecos = diaDeLaSemana(primero) - 1;
-  const titulo = mesYAnio(primero);
-  const dias = Array.from({ length: diasDelMes }, (_, k) => `${mes}-${String(k + 1).padStart(2, "0")}`);
-  return (
-    <section aria-label={`Calendario de ${titulo}`} className="tt-tarjeta-panel overflow-hidden">
-      {/* El mes a la izquierda; "Hoy" y las flechas a la derecha (30/11: "Hoy" vuelve al mes actual con hoy marcado) */}
-      <div className="flex items-center justify-between gap-2 border-b border-border py-2 pr-2 pl-4">
-        <h2 className="tt-titulo-seccion">{titulo}</h2>
-        <span className="flex items-center gap-1">
-          <Link href={enlaceMes(hoy.slice(0, 7), hoy)} scroll={false} aria-current={dia === hoy ? "date" : undefined} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mr-1")}>
-            Hoy
-          </Link>
-          <Link href={enlaceMes(otroMes(mes, -1))} scroll={false} aria-label="Mes anterior" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
-            <ChevronLeftIcon />
-          </Link>
-          <Link href={enlaceMes(otroMes(mes, 1))} scroll={false} aria-label="Mes siguiente" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
-            <ChevronRightIcon />
-          </Link>
-        </span>
-      </div>
-      <div className="grid grid-cols-7 gap-px bg-border @4xl:gap-1 @4xl:bg-transparent @4xl:p-2">
-        {DIA_CORTO.map((d) => (
-          <span key={d} aria-hidden className="bg-fondo py-1.5 text-center text-xs font-semibold text-tinta-suave @4xl:bg-transparent">
-            {d}
-          </span>
-        ))}
-        {Array.from({ length: huecos }, (_, k) => (
-          <span key={`h${k}`} aria-hidden className="bg-fondo @4xl:bg-transparent" />
-        ))}
-        {dias.map((d) => {
-          const items = porDia.get(d) ?? [];
-          const elegido = d === dia;
-          const esHoy = d === hoy;
-          const pasado = d < hoy;
-          return (
-            <Link
-              key={d}
-              href={enlaceMes(mes, d)}
-              scroll={false}
-              aria-current={elegido ? "date" : undefined}
-              aria-label={`${Number(d.slice(8))}${esHoy ? ", hoy" : ""}${items.length ? `, ${cantidad(items.length)}${pasado ? " atrasados" : ""}` : ""}`}
-              className={cn(
-                "flex min-h-11 flex-col items-center justify-center gap-1 bg-fondo py-1.5 hover:bg-fondo-panel",
-                "@4xl:min-h-20 @4xl:items-start @4xl:justify-start @4xl:rounded-md @4xl:border @4xl:border-border @4xl:p-1.5",
-                pasado && "text-tinta-suave",
-                // Un día con algo, pintado en rojo suave (vencido o por venir, igual: 30/11): se ve de lejos
-                items.length > 0 && "bg-peligro-fondo text-peligro @4xl:border-peligro/30",
-                elegido && (items.length > 0 ? "@4xl:border-tinta" : "bg-neutro-fondo @4xl:border-tinta @4xl:bg-fondo-panel"),
-              )}
-            >
-              <span className={cn("grid size-7 place-items-center rounded-full text-sm tabular-nums", esHoy && "bg-tinta font-bold text-fondo", elegido && !esHoy && "font-bold")}>{Number(d.slice(8))}</span>
-              {/* Un punto rojo en los días con algo (30/11: sin los nombres, se tocan para verlos); si son varios, cuántos */}
-              {/* En el celular, un punto (y cuántos, si son varios) */}
-              {items.length > 0 && (
-                <span aria-hidden className="flex items-center gap-1 text-xs font-semibold text-peligro @4xl:hidden">
-                  <span className="size-2 rounded-full bg-peligro" />
-                  {items.length > 1 && <span className="tabular-nums">{items.length}</span>}
-                </span>
-              )}
-              {/* En la computadora, una pastilla roja con cuántos (30/11: el punto no se distinguía) */}
-              {items.length > 0 && (
-                <span
-                  aria-hidden
-                  className="mt-auto hidden min-w-7 self-center rounded-full bg-peligro px-2 py-0.5 text-center text-xs font-bold text-fondo tabular-nums @4xl:block"
-                >
-                  {items.length}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-        {/* Hasta completar la última semana: en el celular, sin huecos grises */}
-        {Array.from({ length: (7 - ((huecos + diasDelMes) % 7)) % 7 }, (_, k) => (
-          <span key={`f${k}`} aria-hidden className="bg-fondo @4xl:bg-transparent" />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** La lista del día elegido (o la de los atrasados), en su tarjeta. */
-function ListaDelDia({ titulo, rojo = false, vacio, children }: { titulo: string; rojo?: boolean; vacio?: string; children: React.ReactNode[] }) {
-  return (
-    <section aria-label={titulo} className="tt-tarjeta-panel overflow-hidden">
-      <h2 className={cn("tt-titulo-sub border-b border-border px-4 py-3", rojo && "text-peligro")}>{titulo}</h2>
-      {children.length === 0 ? (
-        <p className="px-4 py-3 text-tinta-suave">{vacio}</p>
-      ) : (
-        <ul aria-label={titulo} className="flex flex-col divide-y divide-border">
-          {children}
-        </ul>
-      )}
-    </section>
   );
 }
 

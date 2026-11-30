@@ -114,8 +114,6 @@ export function textoDia(fecha: string): string {
 /** El número del día ("24") para la cabecera del tablero. */
 export const numeroDia = (fecha: string) => String(partes(fecha).dia);
 
-/** "martes 17": el día dentro de una frase ("Hasta el martes 17"). */
-export const diaEnFrase = (fecha: string) => `${NOMBRE_DIA[diaDeLaSemana(fecha) - 1].toLowerCase()} ${numeroDia(fecha)}`;
 
 /** "Lun 16 nov", con el año si no es el de hoy ("Lun 12 oct 2025"): las fechas de la búsqueda, cortas para la tabla. */
 export function fechaCorta(fecha: string, hoy: string): string {

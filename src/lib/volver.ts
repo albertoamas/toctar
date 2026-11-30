@@ -18,7 +18,7 @@ const BASE = "http://panel.local";
 /** Las pantallas a las que se puede volver, con lo que dice debajo del título y su módulo (para el permiso). */
 const PANTALLAS: { ruta: RegExp; texto: string; modulo: Modulo }[] = [
   { ruta: /^\/panel$/, texto: "Inicio", modulo: "inicio" },
-  { ruta: /^\/panel\/agenda$/, texto: "Agenda", modulo: "agenda" },
+  { ruta: /^\/panel\/agenda$/, texto: "Reservas", modulo: "agenda" },
   { ruta: /^\/panel\/agenda\/\d+$/, texto: "Reserva", modulo: "agenda" },
   { ruta: /^\/panel\/ordenes$/, texto: "Taller", modulo: "ordenes" },
   { ruta: /^\/panel\/ordenes\/\d+$/, texto: "Orden", modulo: "ordenes" },
