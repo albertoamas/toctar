@@ -5,7 +5,7 @@ import { PasosFlujo } from "./pasos-flujo";
 // arriba de la cotización, de la reserva y de la orden, con las barras de PasosFlujo. Una reserva sin cotización empieza
 // en "Reservada".
 
-export function PasosTrabajo({ paso, conCotizacion = true }: { paso: number; conCotizacion?: boolean }) {
+export function PasosTrabajo({ paso, conCotizacion = true, compacto }: { paso: number; conCotizacion?: boolean; /** En el encabezado de la ficha. */ compacto?: boolean }) {
   const desde = conCotizacion ? 0 : PRIMER_PASO_SIN_COTIZACION;
-  return <PasosFlujo pasos={PASOS_TRABAJO.slice(desde)} actual={paso - desde} etiqueta="Pasos del trabajo" />;
+  return <PasosFlujo pasos={PASOS_TRABAJO.slice(desde)} actual={paso - desde} etiqueta="Pasos del trabajo" compacto={compacto} />;
 }

@@ -21,10 +21,20 @@ type Props = {
   subtitulo?: React.ReactNode;
   /** A la izquierda del título, una foto que dice qué es: la del vehículo en su ficha (pedido 58). */
   imagen?: React.ReactNode;
+  /**
+   * Una ficha con foto y pasos (prueba en la orden, 30/11: arriba quedaba muy cargado en el celular). En el celular, la
+   * flecha y la acción ("Más") en su fila, arriba; debajo, la foto con el título a todo el ancho y los pasos debajo del
+   * título. En la computadora, todo en una fila, como siempre.
+   */
+  ficha?: boolean;
+  /** Los pasos del trabajo, debajo del título (solo con `ficha`). */
+  pasos?: React.ReactNode;
   children?: React.ReactNode;
 };
 
-export function EncabezadoPagina({ titulo, estado, accion, volver, subtitulo, imagen, children }: Props) {
+export function EncabezadoPagina(props: Props) {
+  if (props.ficha) return <EncabezadoFicha {...props} />;
+  const { titulo, estado, accion, volver, subtitulo, imagen, children } = props;
   return (
     <div className="flex flex-col gap-1">
       {/* El botón principal, a la derecha del título, también en el celular (10/11: bajaba a otra fila cuando el título era
@@ -51,6 +61,31 @@ export function EncabezadoPagina({ titulo, estado, accion, volver, subtitulo, im
       </div>
       {/* Con el botón de volver, alineada con el título (no debajo del botón) */}
       {children && <p className={cn("text-sm text-tinta-suave", volver && "pl-[2.875rem]")}>{children}</p>}
+    </div>
+  );
+}
+
+function EncabezadoFicha({ titulo, estado, accion, volver, subtitulo, imagen, pasos, children }: Props) {
+  return (
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+      {volver && (
+        <div className="col-start-1 row-start-1">
+          <BotonVolver href={volver.href} texto={volver.texto} />
+        </div>
+      )}
+      {accion && <div className="col-start-2 row-start-1 justify-self-end sm:col-start-3">{accion}</div>}
+      <div className="col-span-2 row-start-2 flex min-w-0 items-center gap-3 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+        {imagen}
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="tt-titulo-pagina">{titulo}</h1>
+            {estado}
+          </div>
+          {subtitulo && <p className="truncate text-sm text-tinta-suave">{subtitulo}</p>}
+          {children && <p className="text-sm text-tinta-suave">{children}</p>}
+          {pasos && <div className="mt-1.5">{pasos}</div>}
+        </div>
+      </div>
     </div>
   );
 }

@@ -14,7 +14,16 @@ import { cn } from "cn";
 /** A dónde lleva tocar un paso hecho: otra dirección (los pasos que se eligen por la dirección) o una función. */
 export type DestinoPaso = { href: Route } | { alTocar: () => void };
 
-export function PasosFlujo({ pasos, actual, etiqueta, destinos }: { pasos: readonly string[]; actual: number; etiqueta: string; destinos?: readonly (DestinoPaso | undefined)[] }) {
+export function PasosFlujo(props: {
+  pasos: readonly string[];
+  actual: number;
+  etiqueta: string;
+  destinos?: readonly (DestinoPaso | undefined)[];
+  /** En el encabezado de una ficha (30/11): barras finas, sin el alto para el dedo, y "Paso 5 de 6 · Lista" debajo. */
+  compacto?: boolean;
+}) {
+  const { pasos, actual, etiqueta, destinos, compacto } = props;
+  if (compacto) return <PasosCompactos pasos={pasos} actual={actual} etiqueta={etiqueta} />;
   return (
     <nav aria-label={etiqueta} className="flex flex-col gap-2">
       <p className="text-sm text-tinta-media @xl:hidden" aria-hidden>
@@ -52,6 +61,28 @@ export function PasosFlujo({ pasos, actual, etiqueta, destinos }: { pasos: reado
           );
         })}
       </ol>
+    </nav>
+  );
+}
+
+/** Los pasos de un trabajo en el encabezado de su ficha: solo se miran (no se tocan), así que van finos y juntos. */
+function PasosCompactos({ pasos, actual, etiqueta }: { pasos: readonly string[]; actual: number; etiqueta: string }) {
+  return (
+    <nav aria-label={etiqueta} className="flex flex-col gap-1.5">
+      <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${pasos.length}, minmax(0, 1fr))` }}>
+        {pasos.map((nombre, i) => (
+          <li key={nombre} aria-current={i === actual ? "step" : undefined} className="flex min-w-0 flex-col gap-1">
+            <span aria-hidden className={cn("h-1 rounded-full", i < actual ? "bg-tinta-suave" : i === actual ? "bg-tinta" : "bg-border")} />
+            <span className={cn("truncate text-xs @max-3xl:sr-only", i === actual ? "font-semibold text-tinta" : i < actual ? "text-tinta-media" : "text-tinta-suave")}>
+              {nombre}
+              {i < actual && <span className="sr-only">, hecho</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-xs text-tinta-media @3xl:hidden" aria-hidden>
+        Paso {actual + 1} de {pasos.length} · <span className="font-semibold text-tinta">{pasos[actual]}</span>
+      </p>
     </nav>
   );
 }

@@ -16,6 +16,7 @@ import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
 import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { BOTON_PASO, PasoSiguiente } from "@/componentes/panel/paso-siguiente";
+import { EspacioPie, PieFormulario } from "@/componentes/panel/pie-formulario";
 import { PasosTrabajo } from "@/componentes/panel/pasos-trabajo";
 import { Insignia } from "@/componentes/panel/insignia";
 import { buttonVariants } from "@/componentes/ui/button";
@@ -124,8 +125,9 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   const conMas = (abierta && (!!anterior || !!extender)) || !!escribirEnMas;
   const detalle = detalleVehiculo(o);
   // El paso siguiente, uno solo en rojo y grande, y lo que lo acompaña con borde. Lista: avisar y, ya avisada, entregar
+  // En el celular, fijo abajo al alcance del pulgar (prueba del 30/11); en la computadora, debajo del encabezado
   const paso = abierta && (
-    <PasoSiguiente>
+    <PasoSiguiente enPie>
       <EstadoOrden id={o.id} estado={o.estado} editable />
       {entregar && (avisada || !aviso) && <EnlaceEntregar id={o.id} desde={desdeAqui} principal />}
       {aviso && <AvisarPorWhatsApp enlace={aviso.enlace} avisado={aviso.avisado} conDetalle={false} grande registrarAction={registrarAvisoListo.bind(null, { id: o.id })} />}
@@ -166,8 +168,11 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   return (
     <>
       <EncabezadoPagina
+        ficha
         volver={volver}
         titulo={o.placa}
+        // Los pasos del trabajo (pedido 31) debajo del título (30/11): sin cotización, empiezan en "Reservada"
+        pasos={o.estado !== "cancelado" && <PasosTrabajo paso={pasoDelTrabajo({ trabajo: o.estado }) ?? 0} conCotizacion={o.consultaId !== null} compacto />}
         imagen={<FotoVehiculo foto={fotoAuto} placa={o.placa} />}
         // Debajo del título, el dato útil (sistema-del-panel.md §2, C7 fase 3): no solo a dónde se vuelve
         subtitulo={[o.cliente, [o.marca, o.modelo].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
@@ -190,9 +195,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
       >
         {contexto}
       </EncabezadoPagina>
-      {/* Los pasos del trabajo (pedido 31): sin cotización, empieza en "Reservada" */}
-      {o.estado !== "cancelado" && <PasosTrabajo paso={pasoDelTrabajo({ trabajo: o.estado }) ?? 0} conCotizacion={o.consultaId !== null} />}
-      {paso}
+      {paso && <PieFormulario sinEspacio>{paso}</PieFormulario>}
       {recibido && o.estado === "recibido" && <AvisoFlotante mensaje="Vehículo recibido. La orden está en «Recibidas»." />}
       {entregado && o.estado === "entregado" && (
         <AvisoFlotante mensaje={o.saldoAlEntregar && o.montos && o.autorizoSaldo ? `Vehículo entregado con saldo de ${mostrarMonto(o.saldoAlEntregar)} Bs.` : "Vehículo entregado."} />
@@ -285,6 +288,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
           </div>
         )}
       </div>
+      {/* El lugar del paso siguiente, fijo abajo en el celular */}
+      {paso && <EspacioPie />}
     </>
   );
 }
@@ -292,9 +297,10 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
 /** "Entregar vehículo": un enlace con forma de botón que lleva a la entrega, con el saldo y el cobro. */
 function EnlaceEntregar({ id, desde, principal }: { id: number; desde: string; principal?: boolean }) {
   return (
-    <Link href={conDesde(`/panel/ordenes/${id}/entregar`, desde)} className={cn(buttonVariants({ variant: principal ? "default" : "outline", size: principal ? "paso" : "default" }), principal && BOTON_PASO)}>
+    <Link href={conDesde(`/panel/ordenes/${id}/entregar`, desde)} className={cn(buttonVariants({ variant: principal ? "default" : "outline", size: principal ? "paso" : "default" }), principal ? BOTON_PASO : "max-sm:h-auto max-sm:flex-none! max-sm:px-3")}>
       <KeyRoundIcon />
-      Entregar vehículo
+      {/* En el pie del celular, junto a "Avisar": corto, para que los dos entren */}
+      Entregar<span className={cn(!principal && "max-sm:sr-only")}> vehículo</span>
     </Link>
   );
 }
