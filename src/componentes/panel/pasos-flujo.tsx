@@ -21,9 +21,11 @@ export function PasosFlujo(props: {
   destinos?: readonly (DestinoPaso | undefined)[];
   /** En el encabezado de una ficha (30/11): barras finas, sin el alto para el dedo, y "Paso 5 de 6 · Lista" debajo. */
   compacto?: boolean;
+  /** Con `compacto`: el estado, más preciso que el nombre del paso ("Recibida" en lugar de "En el taller"). */
+  estado?: string;
 }) {
-  const { pasos, actual, etiqueta, destinos, compacto } = props;
-  if (compacto) return <PasosCompactos pasos={pasos} actual={actual} etiqueta={etiqueta} />;
+  const { pasos, actual, etiqueta, destinos, compacto, estado } = props;
+  if (compacto) return <PasosCompactos pasos={pasos} actual={actual} etiqueta={etiqueta} estado={estado} />;
   return (
     <nav aria-label={etiqueta} className="flex flex-col gap-2">
       <p className="text-sm text-tinta-media @xl:hidden" aria-hidden>
@@ -66,7 +68,8 @@ export function PasosFlujo(props: {
 }
 
 /** Los pasos de un trabajo en el encabezado de su ficha: solo se miran (no se tocan), así que van finos y juntos. */
-function PasosCompactos({ pasos, actual, etiqueta }: { pasos: readonly string[]; actual: number; etiqueta: string }) {
+function PasosCompactos({ pasos, actual, etiqueta, estado }: { pasos: readonly string[]; actual: number; etiqueta: string; estado?: string }) {
+  const nombreDe = (i: number) => (i === actual && estado ? estado : pasos[i]);
   return (
     <nav aria-label={etiqueta} className="flex flex-col gap-1.5">
       <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${pasos.length}, minmax(0, 1fr))` }}>
@@ -74,14 +77,14 @@ function PasosCompactos({ pasos, actual, etiqueta }: { pasos: readonly string[];
           <li key={nombre} aria-current={i === actual ? "step" : undefined} className="flex min-w-0 flex-col gap-1">
             <span aria-hidden className={cn("h-1 rounded-full", i < actual ? "bg-tinta-suave" : i === actual ? "bg-tinta" : "bg-border")} />
             <span className={cn("truncate text-xs @max-3xl:sr-only", i === actual ? "font-semibold text-tinta" : i < actual ? "text-tinta-media" : "text-tinta-suave")}>
-              {nombre}
+              {nombreDe(i)}
               {i < actual && <span className="sr-only">, hecho</span>}
             </span>
           </li>
         ))}
       </ol>
       <p className="text-xs text-tinta-media @3xl:hidden" aria-hidden>
-        Paso {actual + 1} de {pasos.length} · <span className="font-semibold text-tinta">{pasos[actual]}</span>
+        Paso {actual + 1} de {pasos.length} · <span className="font-semibold text-tinta">{nombreDe(actual)}</span>
       </p>
     </nav>
   );

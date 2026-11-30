@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Alerta } from "@/componentes/panel/alerta";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -11,6 +10,7 @@ import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { Cargando } from "@/componentes/panel/cargando";
 import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
+import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
 import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
@@ -20,7 +20,7 @@ import { EspacioPie, PieFormulario } from "@/componentes/panel/pie-formulario";
 import { PasosTrabajo } from "@/componentes/panel/pasos-trabajo";
 import { Insignia } from "@/componentes/panel/insignia";
 import { buttonVariants } from "@/componentes/ui/button";
-import { diaLegible, diaYHora, fechaEnBolivia, fechaYHoraCorta } from "@/lib/fechas";
+import { diaLegible, diaYHora, fechaConMes, fechaEnBolivia, fechaYHoraCorta } from "@/lib/fechas";
 import { puede, puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
 import { enlaceWhatsApp } from "@/lib/whatsapp";
@@ -30,7 +30,7 @@ import { mostrarMonto } from "@/modulos/catalogo/reglas";
 import { detalleVehiculo } from "@/modulos/clientes/reglas";
 import { obtenerDatosPublicos, obtenerPlantillas } from "@/modulos/configuracion/consultas";
 import { opcionesDeServicio } from "@/modulos/cotizaciones/consultas/servicios";
-import { MasOrden } from "@/modulos/ordenes/componentes/acciones-orden";
+import { ExtenderDesdeAviso, MasOrden } from "@/modulos/ordenes/componentes/acciones-orden";
 import { AgregarAdicional } from "@/modulos/ordenes/componentes/agregar-adicional";
 import { HistorialOrden } from "@/modulos/ordenes/componentes/historial-orden";
 import { EstadoOrden } from "@/modulos/ordenes/componentes/estado-orden";
@@ -172,28 +172,34 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
         volver={volver}
         titulo={o.placa}
         // Los pasos del trabajo (pedido 31) debajo del título (30/11): sin cotización, empiezan en "Reservada"
-        pasos={o.estado !== "cancelado" && <PasosTrabajo paso={pasoDelTrabajo({ trabajo: o.estado }) ?? 0} conCotizacion={o.consultaId !== null} compacto />}
+        // El estado en la línea de los pasos (30/11): "Paso 2 de 4 · Recibida", sin una insignia aparte
+        pasos={
+          o.estado !== "cancelado" && (
+            <PasosTrabajo
+              paso={pasoDelTrabajo({ trabajo: o.estado }) ?? 0}
+              conCotizacion={o.consultaId !== null}
+              compacto
+              estado={o.estado === "recibido" || o.estado === "en_proceso" ? NOMBRE_ESTADO_TRABAJO[o.estado] : undefined}
+            />
+          )
+        }
         imagen={<FotoVehiculo foto={fotoAuto} placa={o.placa} />}
         // Sin subtítulo (30/11): el cliente y el vehículo ya están en Datos, y la foto dice qué auto es
         // El estado, solo si dice algo que los pasos no (20/11): "Recibida" o "En proceso" (los pasos los juntan en "En el
         // taller") y una cancelada (sin pasos). Lista y Entregada ya son su paso: se leían dos veces. Atrasada, en rojo
         // como en la lista y el inicio
-        estado={
-          o.estado !== "listo" && o.estado !== "entregado" ? (
-            <>
-              <Insignia tono={TONO_ESTADO_TRABAJO[o.estado]}>{NOMBRE_ESTADO_TRABAJO[o.estado]}</Insignia>
-              {estaAtrasada(o, hoy) && (
-                <Alerta tipo="atraso" grave>
-                  Atrasada
-                </Alerta>
-              )}
-            </>
-          ) : undefined
-        }
+        // Solo una cancelada lleva insignia (no tiene pasos). Recibida y En proceso van en los pasos; "Atrasada", en su aviso
+        estado={o.estado === "cancelado" ? <Insignia tono={TONO_ESTADO_TRABAJO[o.estado]}>{NOMBRE_ESTADO_TRABAJO[o.estado]}</Insignia> : undefined}
         accion={acciones}
       >
         {contexto}
       </EncabezadoPagina>
+      {/* Atrasada (30/11): un aviso debajo del encabezado, con desde cuándo y cómo seguir, en lugar de una insignia */}
+      {estaAtrasada(o, hoy) && (
+        <AvisoFicha titulo={`Atrasada desde el ${fechaConMes(o.fechaFin, hoy)}`} accion={extender && <ExtenderDesdeAviso id={o.id} extender={extender} />}>
+          Avísale al cliente o extiende la entrega.
+        </AvisoFicha>
+      )}
       {paso && <PieFormulario sinEspacio>{paso}</PieFormulario>}
       {recibido && o.estado === "recibido" && <AvisoFlotante mensaje="Vehículo recibido. La orden está en «Recibidas»." />}
       {entregado && o.estado === "entregado" && (

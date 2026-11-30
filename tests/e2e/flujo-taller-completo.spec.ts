@@ -51,7 +51,7 @@ test("del día de ingreso al próximo mantenimiento agendado", async ({ page }, 
   const pasoActual = page.getByRole("navigation", { name: "Pasos del trabajo" }).locator('[aria-current="step"]');
   await pasos.getByRole("button", { name: "Empezar trabajo" }).click();
   await expect(page.getByRole("main").getByText("En proceso", { exact: true }).first()).toBeVisible();
-  await expect(pasoActual).toHaveText("En el taller");
+  await expect(pasoActual).toHaveText("En proceso");
   // Al empezar, la foto de inicio con todo el vehículo (pedido 27); la subida necesita JavaScript
   await expect(page.getByRole("button", { name: "Tomar foto" }).first()).toBeEnabled();
   await page.getByLabel("Cámara para fotos del inicio").setInputFiles({ name: "frente.png", mimeType: "image/png", buffer: PNG });
