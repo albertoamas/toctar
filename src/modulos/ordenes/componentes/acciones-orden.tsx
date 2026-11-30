@@ -38,7 +38,7 @@ export function MasOrden({ id, anterior, extender, avisada, escribir }: Props) {
   if (acciones.length === 0) return null;
   return (
     <>
-      <MenuMas acciones={acciones} />
+      <MenuMas acciones={acciones} cortoEnCelular />
       {extender && (
         <ModalFormulario titulo="Extender entrega" abierto={abierta === "extender"} alCambiar={cambiar}>
           <ExtenderEntrega id={id} {...extender} />

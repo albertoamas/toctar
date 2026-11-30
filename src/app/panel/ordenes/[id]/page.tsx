@@ -174,8 +174,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
         // Los pasos del trabajo (pedido 31) debajo del título (30/11): sin cotización, empiezan en "Reservada"
         pasos={o.estado !== "cancelado" && <PasosTrabajo paso={pasoDelTrabajo({ trabajo: o.estado }) ?? 0} conCotizacion={o.consultaId !== null} compacto />}
         imagen={<FotoVehiculo foto={fotoAuto} placa={o.placa} />}
-        // Debajo del título, el dato útil (sistema-del-panel.md §2, C7 fase 3): no solo a dónde se vuelve
-        subtitulo={[o.cliente, [o.marca, o.modelo].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
+        // Sin subtítulo (30/11): el cliente y el vehículo ya están en Datos, y la foto dice qué auto es
         // El estado, solo si dice algo que los pasos no (20/11): "Recibida" o "En proceso" (los pasos los juntan en "En el
         // taller") y una cancelada (sin pasos). Lista y Entregada ya son su paso: se leían dos veces. Atrasada, en rojo
         // como en la lista y el inicio
@@ -211,15 +210,16 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
           <Seccion id="datos" titulo="Datos" sinRelleno>
             {/* El nombre, en toda la tarjeta: lo que dice de la orden (también el cliente y el vehículo) */}
             <div role="group" aria-label="Datos de la orden" className="flex flex-col divide-y divide-border">
-              <dl className="flex flex-col gap-2 px-4 py-3">
-                {o.estado !== "entregado" && (
-                  // La entrega aproximada sirve mientras está en el taller; entregada, el encabezado ya dice cuándo
+              {o.estado !== "entregado" && (
+                // La entrega aproximada sirve mientras está en el taller; entregada, no va (30/11: el bloque vacío dejaba dos
+                // líneas seguidas debajo de "Datos")
+                <dl className="flex flex-col gap-2 px-4 py-3">
                   <FilaDato etiqueta="Entrega">
                     <span className="font-semibold">{diaLegible(o.fechaFin, hoy)}</span>
                     <span className="text-sm text-tinta-suave">aproximada</span>
                   </FilaDato>
-                )}
-              </dl>
+                </dl>
+              )}
               <FilaCliente href={verFicha ? conDesde(`/panel/clientes/${o.clienteId}`, desdeAqui) : null} nombre={o.cliente} telefono={o.telefono} conWhatsApp={!escribirEnMas} />
               {/* La ficha del vehículo, para quien ve Clientes (pedido 51) */}
               <FilaVehiculo href={verFicha ? conDesde(rutaVehiculo(o.clienteId, o.vehiculoId), desdeAqui) : null}>{valorVehiculo(detalle, o.tamano)}</FilaVehiculo>
