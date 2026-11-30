@@ -209,6 +209,9 @@ test("la misma regla bloquea \"¿Salir sin guardar?\" y el menú, y no un buscad
   await page.goto("/panel/usuarios/nuevo");
   await hidratada(page);
   await page.getByLabel("Nombre", { exact: true }).fill("A medio escribir");
+  // El panel nota el cambio en el cuadro siguiente (requestAnimationFrame) y recién ahí vigila los clics: dos cuadros,
+  // como una persona que escribe y después toca (30/11: con WebKit 27.2 el clic llegaba antes)
+  await page.evaluate(() => new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo))));
   await page.locator('main a[href="/panel/usuarios"]').first().click();
   const pregunta = page.getByRole("alertdialog", { name: "¿Salir sin guardar?" });
   await expect(pregunta).toBeVisible();
