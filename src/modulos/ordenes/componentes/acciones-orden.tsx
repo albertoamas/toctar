@@ -38,7 +38,7 @@ export function MasOrden({ id, anterior, extender, avisada, escribir }: Props) {
   if (acciones.length === 0) return null;
   return (
     <>
-      <MenuMas acciones={acciones} />
+      <MenuMas acciones={acciones} cortoEnCelular />
       {extender && (
         <ModalFormulario titulo="Extender entrega" abierto={abierta === "extender"} alCambiar={cambiar}>
           <ExtenderEntrega id={id} {...extender} />
@@ -75,5 +75,20 @@ function Volver({ id, anterior, avisada }: { id: number; anterior: NonNullable<P
         <CancelarModal focoInicial />
       </PieModal>
     </form>
+  );
+}
+
+/** "Extender entrega" fuera de "Más": en el aviso de atrasada (30/11), donde es lo que hay que hacer. */
+export function ExtenderDesdeAviso({ id, extender }: { id: number; extender: NonNullable<Props["extender"]> }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="outline" className="bg-fondo" onClick={() => setAbierto(true)}>
+        Extender entrega
+      </Button>
+      <ModalFormulario titulo="Extender entrega" abierto={abierto} alCambiar={setAbierto}>
+        <ExtenderEntrega id={id} {...extender} />
+      </ModalFormulario>
+    </>
   );
 }

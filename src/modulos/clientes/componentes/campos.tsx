@@ -267,15 +267,14 @@ export function CamposVehiculo(props: PropsCampos & { tamanos: Tamano[]; /** Las
       </Campo>
     </>
   );
-  // La foto (pedido 58): a la vista, también en el alta plegada (es lo que sirve para reconocer el auto)
+  // La foto (pedido 58), primero (30/11): el dueño se guía por ella para cotizar, reservar y trabajar; con la foto
+  // tomada, la marca, el color y el tamaño se llenan mirándola. Todo lo demás a la vista
   const foto = !compacto && <CampoFotoVehiculo nombre={n("foto")} actual={props.fotoActual ?? null} error={e[n("foto")]} enviados={estado.valores} />;
-  // Todo a la vista, en todos los formularios de vehículo (30/11: el modal de agregar y editar era el último que plegaba
-  // marca, modelo, año y color); la foto al final
   return (
     <>
+      {foto}
       {principales}
       {opcionales}
-      {foto}
     </>
   );
 }

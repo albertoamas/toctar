@@ -20,10 +20,11 @@ test("en la ficha los datos se leen y se editan en un modal; un teléfono de otr
   await page.goto(`/panel/clientes/${id}`, { waitUntil: "networkidle" });
 
   await expect(page.getByRole("link", { name: "Escribir por WhatsApp" })).toHaveAttribute("href", `https://wa.me/${telefono(info, 2)}`);
-  // En lectura, solo lo que tiene valor: sin correo, no hay fila de correo. Sin el WhatsApp (26/11: está debajo del nombre)
+  // En lectura, el WhatsApp siempre (30/11: antes debajo del nombre) y de lo demás solo lo que tiene valor: sin correo,
+  // no hay fila de correo
   const datos = page.getByRole("region", { name: "Datos" });
-  await expect(datos).toContainText("Sin correo, NIT ni notas.");
-  await expect(datos).not.toContainText("WhatsApp");
+  await expect(datos).toContainText("WhatsApp");
+  await expect(datos).not.toContainText("Correo");
 
   const editar = page.getByRole("button", { name: "Editar datos del cliente" });
   await editar.click();
@@ -139,7 +140,8 @@ test("un cliente se desactiva desde «Más» con confirmación, deja de salir en
   await page.getByRole("menuitem", { name: "Desactivar cliente" }).click();
   await confirmar.getByRole("button", { name: "Sí, desactivar" }).click();
   await expect(page.getByText("Cliente desactivado.")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 }).locator("..")).toContainText("Desactivado");
+  // Desactivado, un aviso debajo del encabezado con «Reactivar cliente» (30/11)
+  await expect(page.getByRole("status").filter({ hasText: "Cliente desactivado" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Más" })).toHaveCount(0);
 
   await page.goto(`/panel/clientes?q=${encodeURIComponent(nombre)}`);

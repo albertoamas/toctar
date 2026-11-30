@@ -1,9 +1,9 @@
 import type { Route } from "next";
 import { Alerta, type TipoAlerta } from "@/componentes/panel/alerta";
-import Image from "next/image";
 import Link from "next/link";
 import { cn } from "cn";
-import { ChevronRightIcon, ImageOffIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
+import { Miniatura } from "@/componentes/panel/miniatura";
 import { Insignia } from "@/componentes/panel/insignia";
 import type { TonoEstado } from "@/lib/tonos";
 
@@ -78,15 +78,7 @@ export function FilaConAcciones({ children }: { children: React.ReactNode }) {
 function FilaLista({ href, titulo, tituloGrande, dato, detalles = [], lineas = [], aviso, tipoAviso, avisoGrave, estado, tonoEstado, atenuada, miniatura, accion }: DatosFila) {
   return (
     <Link href={href} className={cn("flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-superficie/60 focus-visible:-outline-offset-2", atenuada && "text-tinta-suave")}>
-      {miniatura !== undefined && (
-        <span className="flex aspect-[4/3] w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-superficie">
-          {miniatura ? (
-            <Image src={miniatura} alt="" width={64} height={48} unoptimized className="size-full object-cover" />
-          ) : (
-            <ImageOffIcon className="size-5 text-tinta-suave" aria-hidden />
-          )}
-        </span>
-      )}
+      {miniatura !== undefined && <Miniatura url={miniatura} />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className={tituloGrande ? "tt-placa text-base" : "font-semibold"}>{titulo}</span>

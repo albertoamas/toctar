@@ -46,6 +46,7 @@ import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { CabeceraTarjeta, SIN_MARCO_INTERNO } from "@/componentes/panel/cabecera-seccion";
 import { TablaAcciones, type ColumnaAcciones } from "@/componentes/panel/tabla-acciones";
 import { CeldaDoble } from "@/componentes/panel/tabla-lista";
+import { CeldaConFoto, Miniatura } from "@/componentes/panel/miniatura";
 import { conDesde } from "@/lib/volver";
 
 export const metadata: Metadata = { title: "Mantenimientos" };
@@ -135,7 +136,9 @@ async function abiertos(vista: "por-avisar" | "mas-adelante", hoy: string, puede
           clave: m.id,
           ...aCliente(m),
           celdas: [
-            <CeldaDoble key="c" principal={m.cliente} secundario={vehiculoEnLista({ marca: m.marca, modelo: m.modelo, placa: m.placa })} peso="fuerte" />,
+            <CeldaConFoto key="c" miniatura={m.miniatura}>
+              <CeldaDoble principal={m.cliente} secundario={vehiculoEnLista({ marca: m.marca, modelo: m.modelo, placa: m.placa })} peso="fuerte" />
+            </CeldaConFoto>,
             <CeldaDoble key="m" principal={m.servicio} secundario={textoCadaMeses(m.intervaloMeses)} peso="normal" />,
             <span key="v" className="flex flex-col items-start gap-1">
               <span className="font-semibold tabular-nums">{fechaCorta(m.fechaProgramada, hoy)}</span>
@@ -194,7 +197,9 @@ async function cerrados(hoy: string, ve: { ordenes: boolean; agenda: boolean }, 
             href: trabajo?.href,
             etiqueta: etiquetaCerrado(m, trabajo),
             celdas: [
-              <CeldaDoble key="c" principal={m.cliente} secundario={vehiculoEnLista({ marca: m.marca, modelo: m.modelo, placa: m.placa })} peso="fuerte" />,
+              <CeldaConFoto key="c" miniatura={m.miniatura}>
+              <CeldaDoble principal={m.cliente} secundario={vehiculoEnLista({ marca: m.marca, modelo: m.modelo, placa: m.placa })} peso="fuerte" />
+            </CeldaConFoto>,
               <span key="m">{m.servicio}</span>,
               <span key="p">{fechaCorta(m.fechaProgramada, hoy)}</span>,
               <span key="e" className="flex flex-col items-start gap-1">
@@ -294,7 +299,9 @@ function Fila(props: { m: MantenimientoPorAvisar; hoy: string; mensaje: { planti
       {/* Abre la ficha del cliente, como la fila de la tabla */}
       <DatosDeFila href={href} etiqueta={etiqueta}>
         <div className="flex min-w-0 flex-1 items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-col">
+          {/* La foto del vehículo a la izquierda (30/11): se recuerda el auto por la imagen */}
+          <Miniatura url={m.miniatura} className="w-12" />
+          <div className="flex min-w-0 flex-1 flex-col">
             <span className="font-semibold">{m.cliente}</span>
             <span className="text-sm text-tinta-suave">{vehiculoEnLista(vehiculo)}</span>
             {/* El servicio solo ("Pulido y nano cerámico"), el intervalo en gris: C7, 18/11 */}
@@ -366,7 +373,8 @@ function FilaCerrada({ m, hoy, ve }: { m: MantenimientoCerrado; hoy: string; ve:
       {/* Toda la fila abre su reserva u orden, como en Saldos (pulido final, 10/11: era un "Ver la orden" suelto debajo) */}
       <DatosDeFila href={trabajo?.href} etiqueta={etiquetaCerrado(m, trabajo)}>
         <div className="flex items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-col">
+          <Miniatura url={m.miniatura} className="w-12" />
+          <div className="flex min-w-0 flex-1 flex-col">
             <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-semibold">{m.cliente}</span>
               <Insignia>{NOMBRE_ESTADO_RECORDATORIO[m.estado]}</Insignia>

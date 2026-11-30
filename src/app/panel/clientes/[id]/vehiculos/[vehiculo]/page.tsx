@@ -4,12 +4,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { CalendarIcon, FileTextIcon } from "lucide-react";
+import { CalendarPlusIcon, FilePlusIcon } from "lucide-react";
 import { Cargando } from "@/componentes/panel/cargando";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
+import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
+import { EspacioPie, PieFormulario } from "@/componentes/panel/pie-formulario";
+import { FilaDato } from "@/componentes/panel/datos-en-bloques";
 import { ListaFilas } from "@/componentes/panel/fila-lista";
-import { Insignia } from "@/componentes/panel/insignia";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { buttonVariants } from "@/componentes/ui/button";
 import { fechaEnBolivia } from "@/lib/fechas";
@@ -107,6 +109,7 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
   return (
     <>
       <EncabezadoPagina
+        ficha
         volver={volver}
         titulo={v.placa}
         // Su foto, para saber cuál es (pedido 58)
@@ -114,24 +117,29 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
         // Qué vehículo es y de quién (C7, 18/11), como en el prototipo
         // Todo el auto (26/11): sus datos y su tamaño. El dueño, en su tarjeta (antes también aquí, y los datos otra vez
         // en una tarjeta "Datos"); se editan en "Más"
-        subtitulo={[detalle.join(" "), `Tamaño: ${v.tamano}`].filter(Boolean).join(" · ")}
-        estado={!v.activo && <Insignia>Desactivado</Insignia>}
+        // 30/11: solo la marca, el modelo, el año y el color, en un renglón; el tamaño, en Datos
+        subtitulo={detalle.join(" ") || undefined}
         accion={
           <div className="flex flex-wrap gap-2">
-            {/* Cotizar en rojo y reservar con borde, como en la ficha del cliente (26/11) */}
-            {cotizar && (
-              <Link href={conDesde(`/panel/cotizaciones/nueva?cliente=${v.dueno.id}&vehiculo=${v.id}`, desdeAqui)} className={cn(buttonVariants())}>
-                <FileTextIcon />
-                <TextoAccion corto="Cotizar">Nueva cotización</TextoAccion>
-              </Link>
+            {/* Cotizar en rojo y reservar con borde, como en la ficha del cliente: en el celular, fijos abajo (30/11) */}
+            {(cotizar || reservar) && (
+              <PieFormulario sinEspacio>
+                {cotizar && (
+                  <Link href={conDesde(`/panel/cotizaciones/nueva?cliente=${v.dueno.id}&vehiculo=${v.id}`, desdeAqui)} className={cn(buttonVariants(), "max-sm:h-12 max-sm:flex-1")}>
+                    <FilePlusIcon />
+                    <TextoAccion corto="Cotizar">Nueva cotización</TextoAccion>
+                  </Link>
+                )}
+                {reservar && (
+                  <Link href={conDesde(`/panel/agenda/nueva?cliente=${v.dueno.id}&vehiculo=${v.id}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }), "max-sm:h-12 max-sm:flex-1")}>
+                    <CalendarPlusIcon />
+                    <TextoAccion corto="Reservar">Nueva reserva</TextoAccion>
+                  </Link>
+                )}
+              </PieFormulario>
             )}
-            {reservar && (
-              <Link href={conDesde(`/panel/agenda/nueva?cliente=${v.dueno.id}&vehiculo=${v.id}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }))}>
-                <CalendarIcon />
-                <TextoAccion corto="Reservar">Nueva reserva</TextoAccion>
-              </Link>
-            )}
-            {/* También con el dueño desactivado: el vehículo se reactiva o se pasa a otro */}
+            {/* También con el dueño desactivado: el vehículo se pasa a otro. Desactivado, "Reactivar" va en su aviso */}
+            {v.activo && (
             <MasVehiculo
               clienteId={v.dueno.id}
               vehiculoId={v.id}
@@ -140,11 +148,29 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
               cambiarDueno={conDesde(`${rutaVehiculo(v.dueno.id, v.id)}/dueno`, desdeAqui)}
               editar={<FormularioVehiculo clienteId={v.dueno.id} vehiculo={v} tamanos={tamanos} catalogo={catalogo} />}
             />
+            )}
           </div>
         }
-      >
-        {!v.activo && "No se ofrece para reservar ni cotizar."}
-      </EncabezadoPagina>
+      />
+      {/* Desactivado (30/11): un aviso con cómo seguir, en lugar de una insignia junto a la placa */}
+      {!v.activo && (
+        <AvisoFicha
+          tono="neutro"
+          titulo="Vehículo desactivado"
+          accion={
+            <MasVehiculo
+              clienteId={v.dueno.id}
+              vehiculoId={v.id}
+              placa={v.placa}
+              activo={false}
+              cambiarDueno={conDesde(`${rutaVehiculo(v.dueno.id, v.id)}/dueno`, desdeAqui)}
+              editar={null}
+            />
+          }
+        >
+          No se ofrece para reservar ni cotizar.
+        </AvisoFicha>
+      )}
 
       {/* C7 §5.6 (18/11): la historia del vehículo (reservas, órdenes y cotizaciones, también las de un dueño anterior) y
           al costado su mantenimiento, los datos y el dueño (en el celular, en ese orden, debajo de la historia) */}
@@ -185,7 +211,8 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
 
         {/* Al costado, su dueño: toda la fila lleva a su ficha (en el celular, debajo de la historia) */}
         <div className="flex min-w-0 flex-col gap-8 @4xl:col-start-2 @4xl:row-start-1">
-          <Seccion id="dueno" titulo="Dueño" sinRelleno>
+          {/* Datos (30/11): el dueño, una fila que lleva a su ficha, y el tamaño (antes, debajo de la placa) */}
+          <Seccion id="dueno" titulo="Datos" sinRelleno>
             <ListaFilas
               etiqueta="Dueño"
               filas={[
@@ -197,9 +224,14 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
                 },
               ]}
             />
+            <dl className="border-t border-border px-4 py-3">
+              <FilaDato etiqueta="Tamaño">{v.tamano}</FilaDato>
+            </dl>
           </Seccion>
         </div>
       </div>
+      {/* El lugar de los botones fijos abajo en el celular */}
+      {(cotizar || reservar) && <EspacioPie />}
     </>
   );
 }

@@ -97,6 +97,8 @@ export type DetalleCotizacion = {
   sinFecha: boolean;
   motivoPerdida: MotivoPerdida | null;
   detallePerdida: string | null;
+  /** Desde cuándo está así: para "Sin respuesta hace N días" (30/11). */
+  ultimoMovimientoAt: Date;
   /** Para nombrar el vehículo en el mensaje de WhatsApp (pedido 47). */
   marca: string | null;
   modelo: string | null;
@@ -124,6 +126,7 @@ export async function obtenerCotizacion(id: number): Promise<DetalleCotizacion |
         sinFecha,
         motivoPerdida: consulta.motivoPerdida,
         detallePerdida: consulta.detallePerdida,
+        ultimoMovimientoAt: consulta.ultimoMovimientoAt,
       })
       .from(consulta)
       .leftJoin(cliente, eq(consulta.clienteId, cliente.id))

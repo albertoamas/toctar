@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { Miniatura } from "@/componentes/panel/miniatura";
 import { cn } from "cn";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import type { DatosAgenda, ReservaTablero } from "../consultas/tablero";
@@ -236,11 +237,13 @@ export function ListaDesdeHoy({ datos, hoy, hasta, conOrdenes, desde, verMas }: 
               <li key={r.id}>
                 <Link
                   href={conDesde(rutaTrabajo(r.id, r.estado, conOrdenes), desde)}
-                  className="grid grid-cols-[4px_minmax(0,1fr)] gap-2.5 py-2 hover:bg-fondo-panel"
+                  className="grid grid-cols-[4px_auto_minmax(0,1fr)] items-center gap-2.5 py-2 hover:bg-fondo-panel"
                 >
-                  <span aria-hidden className={cn("rounded-full", noLlego(r, hoy) ? "bg-peligro" : "bg-aviso")} />
+                  <span aria-hidden className={cn("self-stretch rounded-full", noLlego(r, hoy) ? "bg-peligro" : "bg-aviso")} />
+                  {/* La foto del vehículo (30/11): se sabe qué auto llega */}
+                  <Miniatura url={r.miniatura ?? null} className="w-12" />
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="flex items-center justify-between gap-2">
+                    <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                       <span className="tt-placa">{r.placa}</span>
                       <Marca r={r} hoy={hoy} className="text-sm" />
                     </span>

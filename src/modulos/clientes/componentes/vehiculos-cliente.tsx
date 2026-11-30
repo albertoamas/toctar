@@ -100,7 +100,7 @@ export function VehiculosCliente({ clienteId, vehiculos, tamanos, catalogo, desd
 
 /**
  * Agregar un vehículo (en la ficha del cliente) o editarlo (en la suya, pedido 51), en un modal: todo a la vista, como
- * en Nuevo cliente, y la foto al final, chica (30/11). Lo poco usado (cambiar de dueño, desactivar) va en "Más" de su ficha.
+ * en Nuevo cliente, y la foto primero, chica (30/11). Lo poco usado (cambiar de dueño, desactivar) va en "Más" de su ficha.
  */
 export function FormularioVehiculo({ clienteId, vehiculo, tamanos, catalogo }: { clienteId: number; vehiculo?: VehiculoCliente; tamanos: Tamano[]; catalogo: CatalogoVehiculos }) {
   const alTerminar = useCerrarModal();

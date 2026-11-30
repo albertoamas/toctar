@@ -1,5 +1,5 @@
-import Image from "next/image";
-import { CheckIcon, ImageOffIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, PlusIcon } from "lucide-react";
+import { Miniatura } from "@/componentes/panel/miniatura";
 import { cn } from "cn";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 
@@ -98,15 +98,6 @@ export function ListaConNuevo({ id, titulo, encima, debajo, etiqueta, opciones, 
       </ul>
       {debajo}
     </Seccion>
-  );
-}
-
-/** La foto de una opción, como las miniaturas de `ListaFilas`: 4:3, y sin foto el recuadro con su ícono. */
-function Miniatura({ url }: { url: string | null }) {
-  return (
-    <span className="flex aspect-[4/3] w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-superficie">
-      {url ? <Image src={url} alt="" width={64} height={48} unoptimized className="size-full object-cover" /> : <ImageOffIcon className="size-5 text-tinta-suave" aria-hidden />}
-    </span>
   );
 }
 

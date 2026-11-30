@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Alerta } from "@/componentes/panel/alerta";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -11,13 +10,17 @@ import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { Cargando } from "@/componentes/panel/cargando";
 import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
+import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
+import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
+import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { BOTON_PASO, PasoSiguiente } from "@/componentes/panel/paso-siguiente";
+import { EspacioPie, PieFormulario } from "@/componentes/panel/pie-formulario";
 import { PasosTrabajo } from "@/componentes/panel/pasos-trabajo";
 import { Insignia } from "@/componentes/panel/insignia";
 import { buttonVariants } from "@/componentes/ui/button";
-import { diaLegible, diaYHora, fechaEnBolivia, fechaYHoraCorta } from "@/lib/fechas";
+import { diaLegible, diaYHora, fechaConMes, fechaEnBolivia, fechaYHoraCorta } from "@/lib/fechas";
 import { puede, puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
 import { enlaceWhatsApp } from "@/lib/whatsapp";
@@ -27,7 +30,7 @@ import { mostrarMonto } from "@/modulos/catalogo/reglas";
 import { detalleVehiculo } from "@/modulos/clientes/reglas";
 import { obtenerDatosPublicos, obtenerPlantillas } from "@/modulos/configuracion/consultas";
 import { opcionesDeServicio } from "@/modulos/cotizaciones/consultas/servicios";
-import { MasOrden } from "@/modulos/ordenes/componentes/acciones-orden";
+import { ExtenderDesdeAviso, MasOrden } from "@/modulos/ordenes/componentes/acciones-orden";
 import { AgregarAdicional } from "@/modulos/ordenes/componentes/agregar-adicional";
 import { HistorialOrden } from "@/modulos/ordenes/componentes/historial-orden";
 import { EstadoOrden } from "@/modulos/ordenes/componentes/estado-orden";
@@ -86,7 +89,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   const conAdicional = abierta && puede(usuario, "agregar_adicional");
   // Publicar sus fotos en la galería del sitio: solo el dueño, ya entregada (HU-41)
   const conGaleria = o.estado === "entregado" && puede(usuario, "publicar_en_galeria");
-  const [fotos, avances, negocio, plantillas, opciones, publicada, revision, firma] = await Promise.all([
+  const [fotos, avances, negocio, plantillas, opciones, publicada, revision, firma, fotoAuto] = await Promise.all([
     fotosDeTrabajo(o.id),
     avancesDeTrabajo(o.id),
     conAviso ? obtenerDatosPublicos() : null,
@@ -95,6 +98,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
     conGaleria ? publicadaDeOrden(o.id) : null,
     revisionDeTrabajo(o.id),
     o.estado === "entregado" ? firmaDeTrabajo(o.id) : null,
+    // La foto del vehículo en el encabezado (30/11), como en su ficha: se reconoce el auto en el taller
+    fotoDeVehiculo(o.vehiculoId),
   ]);
   // Lista: el aviso al cliente por WhatsApp (HU-35) con el mensaje de Configuración (HU-40), con el saldo solo si
   // quien avisa lo ve
@@ -120,8 +125,9 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   const conMas = (abierta && (!!anterior || !!extender)) || !!escribirEnMas;
   const detalle = detalleVehiculo(o);
   // El paso siguiente, uno solo en rojo y grande, y lo que lo acompaña con borde. Lista: avisar y, ya avisada, entregar
+  // En el celular, fijo abajo al alcance del pulgar (prueba del 30/11); en la computadora, debajo del encabezado
   const paso = abierta && (
-    <PasoSiguiente>
+    <PasoSiguiente enPie>
       <EstadoOrden id={o.id} estado={o.estado} editable />
       {entregar && (avisada || !aviso) && <EnlaceEntregar id={o.id} desde={desdeAqui} principal />}
       {aviso && <AvisarPorWhatsApp enlace={aviso.enlace} avisado={aviso.avisado} conDetalle={false} grande registrarAction={registrarAvisoListo.bind(null, { id: o.id })} />}
@@ -162,32 +168,39 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   return (
     <>
       <EncabezadoPagina
+        ficha
         volver={volver}
         titulo={o.placa}
-        // Debajo del título, el dato útil (sistema-del-panel.md §2, C7 fase 3): no solo a dónde se vuelve
-        subtitulo={[o.cliente, [o.marca, o.modelo].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
+        // Los pasos del trabajo (pedido 31) debajo del título (30/11): sin cotización, empiezan en "Reservada"
+        // El estado en la línea de los pasos (30/11): "Paso 2 de 4 · Recibida", sin una insignia aparte
+        pasos={
+          o.estado !== "cancelado" && (
+            <PasosTrabajo
+              paso={pasoDelTrabajo({ trabajo: o.estado }) ?? 0}
+              conCotizacion={o.consultaId !== null}
+              compacto
+              estado={o.estado === "recibido" || o.estado === "en_proceso" ? NOMBRE_ESTADO_TRABAJO[o.estado] : undefined}
+            />
+          )
+        }
+        imagen={<FotoVehiculo foto={fotoAuto} placa={o.placa} />}
+        // Sin subtítulo (30/11): el cliente y el vehículo ya están en Datos, y la foto dice qué auto es
         // El estado, solo si dice algo que los pasos no (20/11): "Recibida" o "En proceso" (los pasos los juntan en "En el
         // taller") y una cancelada (sin pasos). Lista y Entregada ya son su paso: se leían dos veces. Atrasada, en rojo
         // como en la lista y el inicio
-        estado={
-          o.estado !== "listo" && o.estado !== "entregado" ? (
-            <>
-              <Insignia tono={TONO_ESTADO_TRABAJO[o.estado]}>{NOMBRE_ESTADO_TRABAJO[o.estado]}</Insignia>
-              {estaAtrasada(o, hoy) && (
-                <Alerta tipo="atraso" grave>
-                  Atrasada
-                </Alerta>
-              )}
-            </>
-          ) : undefined
-        }
+        // Solo una cancelada lleva insignia (no tiene pasos). Recibida y En proceso van en los pasos; "Atrasada", en su aviso
+        estado={o.estado === "cancelado" ? <Insignia tono={TONO_ESTADO_TRABAJO[o.estado]}>{NOMBRE_ESTADO_TRABAJO[o.estado]}</Insignia> : undefined}
         accion={acciones}
       >
         {contexto}
       </EncabezadoPagina>
-      {/* Los pasos del trabajo (pedido 31): sin cotización, empieza en "Reservada" */}
-      {o.estado !== "cancelado" && <PasosTrabajo paso={pasoDelTrabajo({ trabajo: o.estado }) ?? 0} conCotizacion={o.consultaId !== null} />}
-      {paso}
+      {/* Atrasada (30/11): un aviso debajo del encabezado, con desde cuándo y cómo seguir, en lugar de una insignia */}
+      {estaAtrasada(o, hoy) && (
+        <AvisoFicha titulo={`Atrasada desde el ${fechaConMes(o.fechaFin, hoy)}`} accion={extender && <ExtenderDesdeAviso id={o.id} extender={extender} />}>
+          Avísale al cliente o extiende la entrega.
+        </AvisoFicha>
+      )}
+      {paso && <PieFormulario sinEspacio>{paso}</PieFormulario>}
       {recibido && o.estado === "recibido" && <AvisoFlotante mensaje="Vehículo recibido. La orden está en «Recibidas»." />}
       {entregado && o.estado === "entregado" && (
         <AvisoFlotante mensaje={o.saldoAlEntregar && o.montos && o.autorizoSaldo ? `Vehículo entregado con saldo de ${mostrarMonto(o.saldoAlEntregar)} Bs.` : "Vehículo entregado."} />
@@ -203,15 +216,16 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
           <Seccion id="datos" titulo="Datos" sinRelleno>
             {/* El nombre, en toda la tarjeta: lo que dice de la orden (también el cliente y el vehículo) */}
             <div role="group" aria-label="Datos de la orden" className="flex flex-col divide-y divide-border">
-              <dl className="flex flex-col gap-2 px-4 py-3">
-                {o.estado !== "entregado" && (
-                  // La entrega aproximada sirve mientras está en el taller; entregada, el encabezado ya dice cuándo
+              {o.estado !== "entregado" && (
+                // La entrega aproximada sirve mientras está en el taller; entregada, no va (30/11: el bloque vacío dejaba dos
+                // líneas seguidas debajo de "Datos")
+                <dl className="flex flex-col gap-2 px-4 py-3">
                   <FilaDato etiqueta="Entrega">
                     <span className="font-semibold">{diaLegible(o.fechaFin, hoy)}</span>
                     <span className="text-sm text-tinta-suave">aproximada</span>
                   </FilaDato>
-                )}
-              </dl>
+                </dl>
+              )}
               <FilaCliente href={verFicha ? conDesde(`/panel/clientes/${o.clienteId}`, desdeAqui) : null} nombre={o.cliente} telefono={o.telefono} conWhatsApp={!escribirEnMas} />
               {/* La ficha del vehículo, para quien ve Clientes (pedido 51) */}
               <FilaVehiculo href={verFicha ? conDesde(rutaVehiculo(o.clienteId, o.vehiculoId), desdeAqui) : null}>{valorVehiculo(detalle, o.tamano)}</FilaVehiculo>
@@ -280,6 +294,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
           </div>
         )}
       </div>
+      {/* El lugar del paso siguiente, fijo abajo en el celular */}
+      {paso && <EspacioPie />}
     </>
   );
 }
@@ -287,9 +303,10 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
 /** "Entregar vehículo": un enlace con forma de botón que lleva a la entrega, con el saldo y el cobro. */
 function EnlaceEntregar({ id, desde, principal }: { id: number; desde: string; principal?: boolean }) {
   return (
-    <Link href={conDesde(`/panel/ordenes/${id}/entregar`, desde)} className={cn(buttonVariants({ variant: principal ? "default" : "outline", size: principal ? "paso" : "default" }), principal && BOTON_PASO)}>
+    <Link href={conDesde(`/panel/ordenes/${id}/entregar`, desde)} className={cn(buttonVariants({ variant: principal ? "default" : "outline", size: principal ? "paso" : "default" }), principal ? BOTON_PASO : "max-sm:h-auto max-sm:flex-none! max-sm:px-3")}>
       <KeyRoundIcon />
-      Entregar vehículo
+      {/* En el pie del celular, junto a "Avisar": corto, para que los dos entren */}
+      Entregar<span className={cn(!principal && "max-sm:sr-only")}> vehículo</span>
     </Link>
   );
 }

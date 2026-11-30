@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { Insignia } from "@/componentes/panel/insignia";
 import { Alerta } from "@/componentes/panel/alerta";
 import { CeldaDoble, TablaLista, type ColumnaTabla } from "@/componentes/panel/tabla-lista";
+import { CeldaConFoto } from "@/componentes/panel/miniatura";
 import { cantidad } from "@/lib/cantidad";
 import { fechaConMes, fechaEnBolivia } from "@/lib/fechas";
 import type { FilaCotizacion } from "../consultas/lista";
@@ -46,13 +47,17 @@ export function ListaCotizaciones({ cotizaciones, umbral, sinCliente = false, co
       titulo: "Cliente",
       ancho: "minmax(0,1fr)",
       movil: "titulo",
-      celda: (c) => (
-        <CeldaDoble
-          principal={c.cliente}
-          // De un interesado (P31b): todavía no está en Clientes. El número, en su columna (en el celular, en la ficha)
-          secundario={[c.placa, c.vehiculo, c.interesado && "Sin registrar"].filter(Boolean).join(", ")}
-        />
-      ),
+      celda: (c) => {
+        const celda = (
+          <CeldaDoble
+            principal={c.cliente}
+            // De un interesado (P31b): todavía no está en Clientes. El número, en su columna (en el celular, en la ficha)
+            secundario={[c.placa, c.vehiculo, c.interesado && "Sin registrar"].filter(Boolean).join(", ")}
+          />
+        );
+        // Con la foto del vehículo cuando la lista la trae (Cotizaciones, 30/11): se recuerda el auto por la imagen
+        return c.miniatura === undefined ? celda : <CeldaConFoto miniatura={c.miniatura}>{celda}</CeldaConFoto>;
+      },
     },
     // De ancho fijo: la placa y el modelo entran, y el estado queda en una línea
     sinCliente && { titulo: "Vehículo", ancho: "8.5rem", movil: "detalle", celda: (c) => <CeldaDoble principal={c.placa} secundario={c.vehiculo} peso="placa" /> },

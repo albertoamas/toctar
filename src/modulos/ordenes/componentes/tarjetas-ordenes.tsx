@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { BarraPasos } from "@/componentes/panel/barra-pasos";
 import { Alerta } from "@/componentes/panel/alerta";
 import { Insignia } from "@/componentes/panel/insignia";
+import { Miniatura } from "@/componentes/panel/miniatura";
 import { conDesde } from "@/lib/volver";
 import { mostrarMonto } from "@/modulos/catalogo/reglas";
 import { NOMBRE_ESTADO_TRABAJO, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
@@ -57,12 +58,16 @@ function Tarjeta({ orden: o, hoy, href }: { orden: OrdenEnLista; hoy: string; hr
       href={href}
       className="tt-tarjeta-panel flex w-full flex-col gap-3 p-4 hover:bg-fondo-panel/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-5"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="min-w-0">
-          <span className="tt-placa text-lg font-semibold">{o.placa}</span>
-          {o.vehiculo && <span className="ml-2 text-sm text-tinta-suave">{o.vehiculo}</span>}
-        </p>
-        <span className="text-sm">{marca}</span>
+      {/* La foto del vehículo a la izquierda (30/11): el auto se reconoce de un vistazo en el taller */}
+      <div className="flex items-center gap-3">
+        <Miniatura url={o.miniatura} />
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <p className="min-w-0">
+            <span className="tt-placa text-lg font-semibold">{o.placa}</span>
+            {o.vehiculo && <span className="ml-2 text-sm text-tinta-suave">{o.vehiculo}</span>}
+          </p>
+          <span className="text-sm">{marca}</span>
+        </div>
       </div>
       {/* Con varios servicios, el primero y cuántos más (20/11); todos, al pasar el mouse y en la ficha */}
       <p className="text-sm text-tinta-suave" title={o.servicios.length > 1 ? o.servicios.join(", ") : undefined}>

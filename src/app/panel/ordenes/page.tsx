@@ -9,6 +9,7 @@ import { Paginacion } from "@/componentes/panel/paginacion";
 import { ajustarPagina, conPagina, leerPagina } from "@/lib/paginacion";
 import { Pestanas } from "@/componentes/panel/pestanas";
 import { CeldaDoble, TablaLista, type ColumnaTabla, type FilaTabla } from "@/componentes/panel/tabla-lista";
+import { CeldaConFoto } from "@/componentes/panel/miniatura";
 import { fechaConMes, fechaEnBolivia } from "@/lib/fechas";
 import { puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
@@ -153,7 +154,10 @@ function filaEntregada(o: OrdenEntregada, hoy: string): FilaTabla {
   return {
     href: `/panel/ordenes/${o.id}`,
     celdas: [
-      <CeldaDoble key="v" principal={o.placa} secundario={o.vehiculo} peso="placa" />,
+      // Con la foto (30/11): el personal se acuerda del auto por la imagen
+      <CeldaConFoto key="v" miniatura={o.miniatura}>
+        <CeldaDoble principal={o.placa} secundario={o.vehiculo} peso="placa" />
+      </CeldaConFoto>,
       o.cliente,
       // Con varios, el primero y cuántos más (20/11); todos, al pasar el mouse y en la ficha
       <span key="s" title={o.servicios.length > 1 ? o.servicios.join(", ") : undefined}>

@@ -7,7 +7,11 @@ import { ClipboardCheckIcon } from "lucide-react";
 import { AvisoFlotante } from "@/componentes/panel/aviso-flotante";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { Cargando } from "@/componentes/panel/cargando";
+import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
+import { EspacioPie, PieFormulario } from "@/componentes/panel/pie-formulario";
+import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
+import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
 import { Insignia } from "@/componentes/panel/insignia";
 import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
@@ -18,7 +22,7 @@ import { buttonVariants } from "@/componentes/ui/button";
 import { diaLegible, fechaConDia, fechaConMes, fechaEnBolivia } from "@/lib/fechas";
 import { puede, puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
-import { MasReserva } from "@/modulos/agenda/componentes/acciones-reserva";
+import { MasReserva, ReprogramarDesdeAviso } from "@/modulos/agenda/componentes/acciones-reserva";
 import { obtenerReserva } from "@/modulos/agenda/consultas/reserva";
 import { pasoDelTrabajo } from "@/modulos/agenda/pasos";
 import { NOMBRE_ESTADO_TRABAJO, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
@@ -56,11 +60,15 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
   const conPagos = puedeVerModulo(usuario, "pagos");
   const r = await obtenerReserva(Number(id), conPagos);
   if (!r) notFound();
+  // La foto del vehículo en el encabezado (30/11), como en su ficha: se sabe qué auto llega
+  const foto = await fotoDeVehiculo(r.vehiculoId);
   const verFicha = puedeVerModulo(usuario, "clientes");
   const verCotizacion = puedeVerModulo(usuario, "cotizaciones");
   const unDia = r.fechaInicio === r.fechaFin;
   const hoy = fechaEnBolivia();
   const cancelada = r.estado === "cancelado";
+  // Agendada y su día de ingreso ya pasó: el auto no llegó (en la agenda va hoy, en rojo)
+  const noLlego = r.estado === "agendado" && r.fechaInicio < hoy;
   const verOrdenes = puedeVerModulo(usuario, "ordenes");
   const orden = esOrden(r.estado);
   // Pedido 43: "Volver" a la pantalla de la que se vino; los enlaces que salen de aquí dicen que vienen de esta reserva
@@ -131,10 +139,13 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
   return (
     <>
       <EncabezadoPagina
+        ficha
         volver={volver}
         titulo={r.placa}
-        // Debajo del título, el dato útil (sistema-del-panel.md §2, C7 fase 3): no solo a dónde se vuelve
-        subtitulo={[r.cliente, [r.marca, r.modelo].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
+        imagen={<FotoVehiculo foto={foto} placa={r.placa} />}
+        // Sin subtítulo (30/11, como la orden): el cliente y el vehículo ya están en Datos. Los pasos del trabajo (pedido 31),
+        // debajo del título: una reserva sin cotización empieza en "Reservada"; una cancelada no avanza
+        pasos={!cancelada && <PasosTrabajo paso={pasoDelTrabajo({ trabajo: r.estado }) ?? 0} conCotizacion={r.consultaId !== null} compacto />}
         // El estado, solo cuando no están los pasos (una cancelada): con ellos, "Reservada" se leía dos veces (20/11)
         estado={cancelada ? <Insignia tono={TONO_ESTADO_TRABAJO[r.estado]}>{NOMBRE_ESTADO_TRABAJO[r.estado]}</Insignia> : undefined}
         // Arriba, solo "Más": escribirle por WhatsApp va en la fila del cliente (20/11)
@@ -146,10 +157,21 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
       >
         {cancelada && r.motivoCancelacion ? `Cancelada: ${r.motivoCancelacion}` : orden && !verOrdenes ? "Ya se recibió: es una orden del taller." : null}
       </EncabezadoPagina>
-      {/* Los pasos del trabajo (pedido 31): una reserva sin cotización empieza en "Reservada"; una cancelada no avanza */}
-      {!cancelada && <PasosTrabajo paso={pasoDelTrabajo({ trabajo: r.estado }) ?? 0} conCotizacion={r.consultaId !== null} />}
-      {/* El paso siguiente, grande debajo del encabezado (§3): recibir el vehículo */}
-      {principal && <PasoSiguiente>{principal}</PasoSiguiente>}
+      {/* No llegó en su día (30/11): un aviso con desde cuándo y cómo seguir, como "Atrasada" en la orden */}
+      {noLlego && (
+        <AvisoFicha
+          titulo={`No llegó: debía ingresar el ${fechaConMes(r.fechaInicio, hoy)}`}
+          accion={<ReprogramarDesdeAviso id={r.id} fechaInicio={r.fechaInicio} fechaFin={r.fechaFin} hoy={hoy} pagado={r.montos?.saldo.pagado ?? null} />}
+        >
+          Escríbele al cliente o reprograma la reserva.
+        </AvisoFicha>
+      )}
+      {/* El paso siguiente (§3): recibir el vehículo. En el celular, fijo abajo al alcance del pulgar (30/11, como la orden) */}
+      {principal && (
+        <PieFormulario sinEspacio>
+          <PasoSiguiente enPie>{principal}</PasoSiguiente>
+        </PieFormulario>
+      )}
       {/* Solo mientras siga agendada: tras cancelarla (o en un enlace viejo) ya no corresponde */}
       {agendada && r.estado === "agendado" && (
         <AvisoFlotante mensaje={`Reservada para el ${fechaConDia(r.fechaInicio).toLowerCase()}.`} />
@@ -175,6 +197,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
           {nota}
         </PartesIguales>
       )}
+      {/* El lugar del paso siguiente, fijo abajo en el celular */}
+      {principal && <EspacioPie />}
     </>
   );
 }

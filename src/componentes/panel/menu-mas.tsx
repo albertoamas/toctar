@@ -3,6 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { ChevronDownIcon, EllipsisIcon } from "lucide-react";
+import { cn } from "cn";
 import { useHidratado } from "@/componentes/hidratado";
 import { Button } from "@/componentes/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/componentes/ui/dropdown-menu";
@@ -28,21 +29,24 @@ type Props = {
   acciones: AccionMas[];
   /** Mientras una de sus acciones corre. */
   deshabilitado?: boolean;
+  /** En el encabezado de una ficha (30/11): en el celular, solo "⋯" con borde (su nombre sigue siendo "Más"); desde 640 px, "Más ▾". */
+  cortoEnCelular?: boolean;
 } & ({ /** Con varios en la pantalla, de cuál es: "Más: Pulido en una Hilux". */ etiqueta?: string; icono?: false } | { etiqueta: string; icono: true });
 
-export function MenuMas({ acciones, deshabilitado = false, etiqueta, icono = false }: Props) {
+export function MenuMas({ acciones, deshabilitado = false, etiqueta, icono = false, cortoEnCelular = false }: Props) {
   const hidratado = useHidratado();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button type="button" variant={icono ? "ghost" : "outline"} size={icono ? "icon" : "default"} disabled={!hidratado || deshabilitado} aria-label={etiqueta} className={icono ? "text-tinta-suave" : undefined} />}
+        render={<Button type="button" variant={icono ? "ghost" : "outline"} size={icono ? "icon" : "default"} disabled={!hidratado || deshabilitado} aria-label={etiqueta} className={icono ? "text-tinta-suave" : cortoEnCelular ? "max-sm:aspect-square max-sm:px-0" : undefined} />}
       >
         {icono ? (
           <EllipsisIcon />
         ) : (
           <>
-            Más
-            <ChevronDownIcon />
+            <span className={cn(cortoEnCelular && "max-sm:sr-only")}>Más</span>
+            <ChevronDownIcon className={cn(cortoEnCelular && "max-sm:hidden")} />
+            {cortoEnCelular && <EllipsisIcon className="sm:hidden" />}
           </>
         )}
       </DropdownMenuTrigger>
