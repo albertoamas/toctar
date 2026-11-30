@@ -8,6 +8,7 @@ import { CalendarIcon, FileTextIcon } from "lucide-react";
 import { AvisoFlotante } from "@/componentes/panel/aviso-flotante";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
+import { EspacioPie, PieFormulario } from "@/componentes/panel/pie-formulario";
 import { TextoAccion } from "@/componentes/panel/texto-accion";
 import { ListaDatos } from "@/componentes/panel/lista-datos";
 import { SeccionConEditar } from "@/componentes/panel/seccion-con-editar";
@@ -33,6 +34,9 @@ import { aqui, conDesde, volverDesde } from "@/lib/volver";
 import { resumenDeVehiculo } from "@/modulos/clientes/resumen-vehiculos";
 
 export const metadata: Metadata = { title: "Cliente" };
+
+/** Un botón del pie: en el celular, los dos llenan el ancho, a la altura del pulgar. */
+const BOTON_PIE = "max-sm:h-12 max-sm:flex-1";
 
 // HU-23: ficha del cliente: datos, vehículos, WhatsApp y desactivar. Pedido 23: sus cotizaciones y "Nueva cotización",
 // si quien entra tiene el módulo. HU-32: sus reservas, con el saldo de cada una para quien ve pagos; desde C4 son también sus
@@ -94,7 +98,10 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
       }),
     ]),
   );
-  // Sin el WhatsApp (26/11): ya está debajo del nombre y en "Escribir por WhatsApp" (se edita en "Editar")
+  const cotizarCliente = c.activo && cotiza;
+  const reservarCliente = verAgenda && c.activo && verPagos;
+  const conBotones = cotizarCliente || reservarCliente;
+  // El WhatsApp primero, con su botón (30/11: antes debajo del nombre); se edita en "Editar"
   const datos: [string, string | null][] = [
     ["Correo", c.correo],
     ["NIT", c.nit],
@@ -106,25 +113,10 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
   return (
     <>
       <EncabezadoPagina
+        ficha
         volver={volver}
         titulo={c.nombre}
-        // Su WhatsApp debajo del nombre (C7, 18/11), con el botón para escribirle al lado (26/11, como en la reserva: el
-        // encabezado queda para cotizar y reservar)
-        subtitulo={
-          <span className="inline-flex items-center gap-1.5">
-            <span className="tabular-nums">{formatearWhatsApp(c.telefono)}</span>
-            <a
-              href={enlaceWhatsApp(c.telefono)}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`Escribir por WhatsApp a ${c.nombre}`}
-              title="Escribir por WhatsApp"
-              className={cn(buttonVariants({ variant: "accion", size: "icon-sm" }), "text-tinta")}
-            >
-              <IconoWhatsApp />
-            </a>
-          </span>
-        }
+        // El WhatsApp, en Datos (30/11, como el cliente en la orden): el encabezado, en una fila
         estado={
           (!c.activo || debe) && (
             <span className="flex flex-wrap gap-2">
@@ -139,19 +131,24 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
         accion={
           <div className="flex flex-wrap gap-2">
             {!c.activo && <ReactivarCliente id={c.id} />}
-            {/* A un cliente desactivado no se le cotiza: se reactiva primero */}
-            {c.activo && cotiza && (
-              <Link href={conDesde(`/panel/cotizaciones/nueva?cliente=${c.id}`, desdeAqui)} className={cn(buttonVariants())}>
-                <FileTextIcon />
-                <TextoAccion corto="Cotizar">Nueva cotización</TextoAccion>
-              </Link>
-            )}
-            {/* La reserva directa lleva precios: la arma quien ve pagos (las demás salen de una cotización) */}
-            {verAgenda && c.activo && verPagos && (
-              <Link href={conDesde(`/panel/agenda/nueva?cliente=${c.id}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }))}>
-                <CalendarIcon />
-                <TextoAccion corto="Reservar">Nueva reserva</TextoAccion>
-              </Link>
+            {/* Cotizar y reservar: en la computadora, aquí; en el celular, fijos abajo al alcance del pulgar (30/11) */}
+            {conBotones && (
+              <PieFormulario sinEspacio>
+                {/* A un cliente desactivado no se le cotiza: se reactiva primero */}
+                {cotizarCliente && (
+                  <Link href={conDesde(`/panel/cotizaciones/nueva?cliente=${c.id}`, desdeAqui)} className={cn(buttonVariants(), BOTON_PIE)}>
+                    <FileTextIcon />
+                    <TextoAccion corto="Cotizar">Nueva cotización</TextoAccion>
+                  </Link>
+                )}
+                {/* La reserva directa lleva precios: la arma quien ve pagos (las demás salen de una cotización) */}
+                {reservarCliente && (
+                  <Link href={conDesde(`/panel/agenda/nueva?cliente=${c.id}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }), BOTON_PIE)}>
+                    <CalendarIcon />
+                    <TextoAccion corto="Reservar">Nueva reserva</TextoAccion>
+                  </Link>
+                )}
+              </PieFormulario>
             )}
             {c.activo && <MasCliente id={c.id} nombre={c.nombre} />}
           </div>
@@ -175,13 +172,30 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
           etiquetaEditar="Editar datos del cliente"
           tituloModal="Datos del cliente"
           lectura={
-            // Solo lo que tiene valor: un dato vacío no ocupa una fila (se carga desde "Editar")
-            conValores.length === 0 ? (
-              <p className="text-tinta-suave">Sin correo, NIT ni notas.</p>
-            ) : (
-              // La lista de datos de todo el panel (26/11; antes, una armada aquí, sin las líneas entre dato y dato)
-              <ListaDatos nombre="Datos del cliente" filas={conValores.map(([etiqueta, valor]) => [etiqueta, <span key={etiqueta} className="whitespace-pre-line">{valor}</span>])} />
-            )
+            // La lista de datos de todo el panel: el WhatsApp siempre, y de lo demás solo lo que tiene valor (un dato vacío no
+            // ocupa una fila: se carga desde "Editar")
+            <ListaDatos
+              nombre="Datos del cliente"
+              filas={[
+                [
+                  "WhatsApp",
+                  <span key="whatsapp" className="inline-flex items-center gap-1.5">
+                    <span className="tabular-nums">{formatearWhatsApp(c.telefono)}</span>
+                    <a
+                      href={enlaceWhatsApp(c.telefono)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Escribir por WhatsApp a ${c.nombre}`}
+                      title="Escribir por WhatsApp"
+                      className={cn(buttonVariants({ variant: "accion", size: "icon-sm" }), "text-tinta")}
+                    >
+                      <IconoWhatsApp />
+                    </a>
+                  </span>,
+                ],
+                ...conValores.map(([etiqueta, valor]): [string, React.ReactNode] => [etiqueta, <span key={etiqueta} className="whitespace-pre-line">{valor}</span>]),
+              ]}
+            />
           }
         >
           <FormularioDatosCliente
@@ -197,6 +211,8 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
           />
         </SeccionConEditar>
       </div>
+      {/* El lugar de los botones fijos abajo en el celular */}
+      {conBotones && <EspacioPie />}
     </>
   );
 }

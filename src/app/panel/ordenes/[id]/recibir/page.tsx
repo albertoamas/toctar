@@ -59,7 +59,7 @@ async function Recepcion({ params, searchParams }: Pick<PageProps<"/panel/ordene
   return (
     <>
       {/* Con la foto del vehículo (30/11): se confirma que se recibe el auto correcto */}
-      <EncabezadoPagina titulo={`Recibir ${o.placa}`} imagen={<FotoVehiculo foto={await fotoDeVehiculo(o.vehiculoId)} placa={o.placa} />} volver={volverDesde(busqueda.volver, verAgenda ? { href: `/panel/agenda/${o.id}`, texto: "Reserva" } : { href: "/panel/ordenes", texto: "Órdenes" }, usuario)} />
+      <EncabezadoPagina titulo={`Recibir ${o.placa}`} imagen={<FotoVehiculo foto={await fotoDeVehiculo(o.vehiculoId)} placa={o.placa} chica />} volver={volverDesde(busqueda.volver, verAgenda ? { href: `/panel/agenda/${o.id}`, texto: "Reserva" } : { href: "/panel/ordenes", texto: "Órdenes" }, usuario)} />
       {!puedeRecibirse(o, hoy) ? (
         <p className="rounded-sm border border-aviso p-3">
           Esa reserva todavía no llega a su día de ingreso ({formatearFecha(o.fechaInicio)}): reprográmala.{" "}

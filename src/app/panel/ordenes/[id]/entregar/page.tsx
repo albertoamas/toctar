@@ -60,7 +60,7 @@ async function Entrega({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   return (
     <>
       {/* Con la foto del vehículo (30/11): se confirma que se entrega el auto correcto */}
-      <EncabezadoPagina titulo={`Entregar ${o.placa}`} imagen={<FotoVehiculo foto={await fotoDeVehiculo(o.vehiculoId)} placa={o.placa} />} volver={volverDesde(busqueda.volver, { href: `/panel/ordenes/${o.id}`, texto: "Orden" }, usuario)} />
+      <EncabezadoPagina titulo={`Entregar ${o.placa}`} imagen={<FotoVehiculo foto={await fotoDeVehiculo(o.vehiculoId)} placa={o.placa} chica />} volver={volverDesde(busqueda.volver, { href: `/panel/ordenes/${o.id}`, texto: "Orden" }, usuario)} />
       {/* Lo que se entrega al costado en la computadora; en el celular, arriba de la firma */}
       <PasoConCostado
         etiqueta="Lo que se entrega"

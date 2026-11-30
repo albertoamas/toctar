@@ -49,6 +49,7 @@ export function MasVehiculo({ clienteId, vehiculoId, placa, activo, cambiarDueno
           { texto: "Cambiar de dueño", href: cambiarDueno, mismaPestana: true },
           { texto: "Desactivar vehículo", alElegir: () => setDesactivando(true) },
         ]}
+        cortoEnCelular
       />
       <ModalFormulario titulo={`Editar ${placa}`} abierto={editando} alCambiar={setEditando}>
         {editar}
