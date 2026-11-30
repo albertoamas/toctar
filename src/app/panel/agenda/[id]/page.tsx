@@ -8,6 +8,8 @@ import { AvisoFlotante } from "@/componentes/panel/aviso-flotante";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
+import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
+import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
 import { Insignia } from "@/componentes/panel/insignia";
 import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
@@ -56,6 +58,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
   const conPagos = puedeVerModulo(usuario, "pagos");
   const r = await obtenerReserva(Number(id), conPagos);
   if (!r) notFound();
+  // La foto del vehículo en el encabezado (30/11), como en su ficha: se sabe qué auto llega
+  const foto = await fotoDeVehiculo(r.vehiculoId);
   const verFicha = puedeVerModulo(usuario, "clientes");
   const verCotizacion = puedeVerModulo(usuario, "cotizaciones");
   const unDia = r.fechaInicio === r.fechaFin;
@@ -133,6 +137,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
       <EncabezadoPagina
         volver={volver}
         titulo={r.placa}
+        imagen={<FotoVehiculo foto={foto} placa={r.placa} />}
         // Debajo del título, el dato útil (sistema-del-panel.md §2, C7 fase 3): no solo a dónde se vuelve
         subtitulo={[r.cliente, [r.marca, r.modelo].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
         // El estado, solo cuando no están los pasos (una cancelada): con ellos, "Reservada" se leía dos veces (20/11)

@@ -97,6 +97,15 @@ export type VehiculoCliente = {
 const COLUMNAS_FOTO = { fotoClave: archivo.clave, fotoMiniatura: archivo.miniaturaClave, fotoAncho: archivo.ancho, fotoAlto: archivo.alto };
 type ConColumnasFoto = { fotoClave: string | null; fotoMiniatura: string | null; fotoAncho: number | null; fotoAlto: number | null };
 
+/**
+ * La foto de un vehículo, sola (30/11): para el encabezado de las fichas que lo muestran (cotización, reserva), donde
+ * el dueño se guía por ella. Sin foto, `null`.
+ */
+export async function fotoDeVehiculo(vehiculoId: number): Promise<UrlsFoto | null> {
+  const [fila] = await db.select(COLUMNAS_FOTO).from(vehiculo).innerJoin(archivo, eq(vehiculo.fotoArchivoId, archivo.id)).where(eq(vehiculo.id, vehiculoId)).limit(1);
+  return fila ? (await conFoto(fila)).foto : null;
+}
+
 /** Cambia las columnas de la foto por sus direcciones (privadas). */
 async function conFoto<T extends ConColumnasFoto>({ fotoClave, fotoMiniatura, fotoAncho, fotoAlto, ...resto }: T): Promise<Omit<T, keyof ConColumnasFoto> & { foto: UrlsFoto | null }> {
   const foto = fotoClave ? await urlsFotoPrivada({ clave: fotoClave, miniaturaClave: fotoMiniatura, ancho: fotoAncho, alto: fotoAlto }) : null;

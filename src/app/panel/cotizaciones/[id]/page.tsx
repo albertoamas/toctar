@@ -9,6 +9,8 @@ import { AbrirFoto } from "@/componentes/panel/abrir-foto";
 import { AvisoFlotante } from "@/componentes/panel/aviso-flotante";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
+import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
+import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
 import { Alerta } from "@/componentes/panel/alerta";
 import { Insignia } from "@/componentes/panel/insignia";
 import { PasosTrabajo } from "@/componentes/panel/pasos-trabajo";
@@ -75,6 +77,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
     conEnvio ? obtenerDatosPublicos() : null,
   ]);
   if (!c) notFound();
+  // La foto del vehículo en el encabezado (30/11), como en su ficha: el dueño se guía por ella
+  const foto = c.vehiculoId ? await fotoDeVehiculo(c.vehiculoId) : null;
   // Pedido 43: "Volver" a la pantalla de la que se vino; los enlaces que salen de aquí dicen que vienen de esta cotización
   const volver = volverDesde(parametros.volver, { href: "/panel/cotizaciones", texto: "Cotizaciones" }, usuario);
   const desdeAqui = aqui(`/panel/cotizaciones/${c.id}`, parametros);
@@ -150,6 +154,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
         volver={volver}
         // La placa, como en Reserva y Orden (sin placa, una de antes del 22/11 de un interesado: el número)
         titulo={c.placa ?? `Cotización ${c.numero}`}
+        imagen={c.vehiculoId && c.placa ? <FotoVehiculo foto={foto} placa={c.placa} /> : undefined}
         // Debajo, el número y el estado; el cliente ya está en Datos
         subtitulo={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
