@@ -47,7 +47,7 @@ export function CabeceraTarjeta(props: {
 }
 
 /** Una tarjeta dentro de otra (una lista en su sección) pierde su borde, su sombra y sus esquinas. */
-export const SIN_MARCO_INTERNO = "[&_.tt-tarjeta-panel]:rounded-none [&_.tt-tarjeta-panel]:border-0 [&_.tt-tarjeta-panel]:shadow-none";
+const SIN_MARCO_INTERNO = "[&_.tt-tarjeta-panel]:rounded-none [&_.tt-tarjeta-panel]:border-0 [&_.tt-tarjeta-panel]:shadow-none";
 
 /**
  * Una sección del panel en su tarjeta, con el título adentro (`CabeceraTarjeta`) y su acción al lado. `sinRelleno`: la

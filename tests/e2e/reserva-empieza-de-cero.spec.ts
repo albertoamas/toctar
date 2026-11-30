@@ -29,7 +29,7 @@ async function recordatorio(placa: string): Promise<number> {
 }
 
 const precio = (page: Page) => page.getByLabel("Precio del servicio 1");
-const fila = (page: Page, placa: string) => page.getByRole("list", { name: "Vencidos" }).getByRole("listitem").filter({ hasText: placa });
+const fila = (page: Page, placa: string) => page.getByRole("list", { name: /^Atrasados/ }).getByRole("listitem").filter({ hasText: placa });
 
 /** Llena el mantenimiento hasta la fecha, sin reservar. */
 async function llenar(page: Page) {

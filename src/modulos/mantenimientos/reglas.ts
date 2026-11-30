@@ -97,7 +97,7 @@ export function planesAlEntregar({
 }
 
 /** Las pestañas de Mantenimientos (pedido 20): lo de hoy, lo que viene después y lo cerrado. */
-export const VISTAS_MANTENIMIENTOS = ["por-avisar", "mas-adelante", "cerrados"] as const;
+const VISTAS_MANTENIMIENTOS = ["por-avisar", "mas-adelante", "cerrados"] as const;
 export type VistaMantenimientos = (typeof VISTAS_MANTENIMIENTOS)[number];
 
 /** Agrupa por el mes de la fecha, en el orden en que llegan (ya vienen por fecha): "Más adelante". */

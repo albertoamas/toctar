@@ -1,22 +1,22 @@
-import type { Metadata } from "next";
-import { Alerta } from "@/componentes/panel/alerta";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { CalendarIcon, ChevronRightIcon } from "lucide-react";
+import { CalendarIcon, ChevronDownIcon, ChevronRightIcon, TriangleAlertIcon } from "lucide-react";
 import { AvisarPorWhatsApp } from "@/componentes/panel/avisar-whatsapp";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { Paginacion } from "@/componentes/panel/paginacion";
 import { conPagina, leerPagina } from "@/lib/paginacion";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
-import { Pestanas } from "@/componentes/panel/pestanas";
+import { BarraLista } from "@/componentes/panel/barra-lista";
+import { Filtros } from "@/componentes/panel/filtros";
 import { buttonVariants } from "@/componentes/ui/button";
-import { diaYHora, fechaCorta, fechaEnBolivia } from "@/lib/fechas";
+import { diaYHora, fechaConMes, fechaEnBolivia } from "@/lib/fechas";
 import { puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
 import { enlaceWhatsApp } from "@/lib/whatsapp";
-import { vehiculoEnLista } from "@/modulos/clientes/reglas";
+import { rutaVehiculo, vehiculoEnLista } from "@/modulos/clientes/reglas";
 import { obtenerDatosPublicos, obtenerPlantillas } from "@/modulos/configuracion/consultas";
 import { avisarMantenimiento } from "@/modulos/mantenimientos/acciones";
 import { NoLeInteresa } from "@/modulos/mantenimientos/componentes/no-le-interesa";
@@ -35,15 +35,12 @@ import {
   NOMBRE_ESTADO_RECORDATORIO,
   seccionMantenimiento,
   textoVencimiento,
-  VISTAS_MANTENIMIENTOS,
-  type VistaMantenimientos,
 } from "@/modulos/mantenimientos/reglas";
 import { enlaceTrabajo } from "@/modulos/ordenes/reglas";
 import { mensajeMantenimiento } from "@/modulos/ordenes/mensajes";
 import { Insignia } from "@/componentes/panel/insignia";
-import { DatosDeFila, FilaConAcciones, ListaEnTarjeta } from "@/componentes/panel/fila-lista";
+import { DatosDeFila, ListaEnTarjeta } from "@/componentes/panel/fila-lista";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
-import { CabeceraTarjeta, SIN_MARCO_INTERNO } from "@/componentes/panel/cabecera-seccion";
 import { TablaAcciones, type ColumnaAcciones } from "@/componentes/panel/tabla-acciones";
 import { CeldaDoble } from "@/componentes/panel/tabla-lista";
 import { CeldaConFoto, Miniatura } from "@/componentes/panel/miniatura";
@@ -62,7 +59,6 @@ export const metadata: Metadata = { title: "Mantenimientos" };
 export default function PaginaMantenimientos({ searchParams }: PageProps<"/panel/mantenimientos">) {
   return (
     <PaginaPanel tipo="lista">
-      <EncabezadoPagina titulo="Mantenimientos" />
       <Suspense fallback={<Cargando />}>
         <Listas searchParams={searchParams} />
       </Suspense>
@@ -70,112 +66,187 @@ export default function PaginaMantenimientos({ searchParams }: PageProps<"/panel
   );
 }
 
-const TITULOS: Record<VistaMantenimientos, string> = { "por-avisar": "Por avisar", "mas-adelante": "Más adelante", cerrados: "Cerrados" };
-const enlace = (vista: VistaMantenimientos) => (vista === "por-avisar" ? "/panel/mantenimientos" : `/panel/mantenimientos?vista=${vista}`);
-/** Su reserva u orden, si quien mira puede abrirla, y que vuelva a "Cerrados" (pedido 43). */
+/** Qué se ve en la línea de tiempo (30/11): por defecto, a quién falta avisar (la tarea del día). */
+const MOSTRAR = { "sin-avisar": "Sin avisar", avisados: "Avisados", todos: "Todos" } as const;
+type Mostrar = keyof typeof MOSTRAR;
+const RUTA = "/panel/mantenimientos";
+const enlace = (mostrar: Mostrar) => (mostrar === "sin-avisar" ? RUTA : `${RUTA}?mostrar=${mostrar}`);
+const HISTORIAL = `${RUTA}?vista=cerrados`;
+/** Su reserva u orden, si quien mira puede abrirla, y que vuelva al historial (pedido 43). */
 function trabajoCerrado(m: MantenimientoCerrado, ve: { ordenes: boolean; agenda: boolean }) {
   const t = m.trabajo && enlaceTrabajo(m.trabajo.id, m.trabajo.estado, ve);
-  return t ? { ...t, href: conDesde(t.href, enlace("cerrados")) } : null;
+  return t ? { ...t, href: conDesde(t.href, HISTORIAL) } : null;
 }
 const cantidad = (n: number) => (n === 1 ? "1 mantenimiento" : `${n} mantenimientos`);
 
 async function Listas({ searchParams }: Pick<PageProps<"/panel/mantenimientos">, "searchParams">) {
   const usuario = await exigirModulo("mantenimientos");
   const parametros = await searchParams;
-  const pedida = parametros.vista;
-  const vista = VISTAS_MANTENIMIENTOS.find((v) => v === pedida) ?? "por-avisar";
   const hoy = fechaEnBolivia();
-  // Las cantidades y la lista a la vez, no una detrás de otra
-  const [cantidades, contenido] = await Promise.all([
-    contarPorVista(hoy),
-    vista === "cerrados"
-      ? cerrados(hoy, { ordenes: puedeVerModulo(usuario, "ordenes"), agenda: puedeVerModulo(usuario, "agenda") }, leerPagina(parametros.pagina), (p) => conPagina("/panel/mantenimientos", parametros, p))
-      : abiertos(vista, hoy, puedeVerModulo(usuario, "agenda") && puedeVerModulo(usuario, "pagos"), puedeVerModulo(usuario, "clientes")),
-  ]);
-
+  // El historial (los cerrados), aparte: es consulta, no trabajo (30/11, antes la pestaña "Cerrados")
+  if (parametros.vista === "cerrados") {
+    return (
+      <>
+        <EncabezadoPagina titulo="Historial de mantenimientos" volver={{ href: RUTA, texto: "Mantenimientos" }} />
+        {await cerrados(hoy, { ordenes: puedeVerModulo(usuario, "ordenes"), agenda: puedeVerModulo(usuario, "agenda") }, leerPagina(parametros.pagina), (p) => conPagina(RUTA, parametros, p))}
+      </>
+    );
+  }
+  const mostrar = (Object.keys(MOSTRAR) as Mostrar[]).find((m) => m === parametros.mostrar) ?? "sin-avisar";
   return (
     <>
-      <Pestanas
-        etiqueta="Mantenimientos"
-        activa={enlace(vista)}
-        pestanas={VISTAS_MANTENIMIENTOS.map((v) => ({ href: enlace(v), texto: TITULOS[v], cuenta: cantidades[v] }))}
-      />
-      {contenido}
+      <EncabezadoPagina titulo="Mantenimientos" />
+      {await lineaDeTiempo(mostrar, hoy, puedeVerModulo(usuario, "agenda") && puedeVerModulo(usuario, "pagos"), puedeVerModulo(usuario, "clientes"))}
     </>
   );
 }
 
 /**
- * "Por avisar" (vencidos y próximos) y "Más adelante" (por mes): las mismas filas. En "Más adelante" no se avisa: el
- * mensaje dice que ya le toca, y avisado antes de tiempo, no figuraría "Sin avisar" cuando de verdad le toque.
+ * Una sola línea de tiempo (30/11, a pedido del desarrollador: tres pestañas partían lo mismo y la frontera de los 15
+ * días no se entendía), de lo más urgente a lo más lejano, con la forma de la Agenda del celular (el día a la izquierda):
+ * "Atrasados" (en rojo) y "Próximos 15 días", con "Avisar"; después cada mes, plegado con su cantidad, solo con
+ * "Reservar" (antes de los 15 días no se avisa: el mensaje dice que ya le toca). Arriba, sin avisar, avisados o todos;
+ * al final, el historial.
  */
-async function abiertos(vista: "por-avisar" | "mas-adelante", hoy: string, puedeAgendar: boolean, verClientes: boolean) {
-  const [lista, negocio, plantillas] = await Promise.all([
-    vista === "por-avisar" ? mantenimientosPorAvisar(hoy) : mantenimientosMasAdelante(hoy),
+async function lineaDeTiempo(mostrar: Mostrar, hoy: string, puedeAgendar: boolean, verClientes: boolean) {
+  const [porAvisar, masAdelante, cuentas, negocio, plantillas] = await Promise.all([
+    mantenimientosPorAvisar(hoy),
+    mantenimientosMasAdelante(hoy),
+    contarPorVista(hoy),
     obtenerDatosPublicos(),
     obtenerPlantillas(),
   ]);
-  if (lista.length === 0) {
-    return <EstadoVacio>{vista === "por-avisar" ? `Nadie para avisar: ningún mantenimiento vencido ni que venza en los próximos ${DIAS_PROXIMOS} días.` : `Ninguno vence después de los próximos ${DIAS_PROXIMOS} días.`}</EstadoVacio>;
-  }
+  const todos = [...porAvisar, ...masAdelante];
+  const cuenta = { "sin-avisar": todos.filter((m) => !m.avisadoAt).length, avisados: todos.filter((m) => m.avisadoAt).length, todos: todos.length };
+  const visibles = todos.filter((m) => (mostrar === "todos" ? true : mostrar === "avisados" ? !!m.avisadoAt : !m.avisadoAt));
   const mensaje = { plantilla: plantillas.mantenimiento, negocio: negocio.nombre };
-  // Un mantenimiento no tiene ficha propia: la fila abre la del cliente, donde están sus mantenimientos y sus vehículos
-  // (pulido final, 10/11: toda fila de una tabla abre algo), si quien mira ve Clientes
-  const aCliente = (m: MantenimientoPorAvisar) =>
-    verClientes ? { href: conDesde(`/panel/clientes/${m.clienteId}`, enlace(vista)), etiqueta: etiquetaAbierto(m, hoy, conAviso) } : {};
-  const conAviso = vista === "por-avisar";
-  const fila = (m: MantenimientoPorAvisar) => <Fila key={m.id} m={m} hoy={hoy} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={conAviso} {...aCliente(m)} />;
-  // En la computadora, una tabla con sus acciones, como Saldos (inventario-pantallas.md, cambio 1)
-  const tabla = (titulo: string, elementos: MantenimientoPorAvisar[]) => (
-    <TablaAcciones
-      etiqueta={titulo}
-      columnas={COLUMNAS}
-      anchoAcciones={conAviso ? "21rem" : "11rem"}
-      filas={elementos.map((m) => {
-        return {
-          clave: m.id,
-          ...aCliente(m),
-          celdas: [
-            <CeldaConFoto key="c" miniatura={m.miniatura}>
-              <CeldaDoble principal={m.cliente} secundario={vehiculoEnLista({ marca: m.marca, modelo: m.modelo, placa: m.placa })} peso="fuerte" />
-            </CeldaConFoto>,
-            <CeldaDoble key="m" principal={m.servicio} secundario={textoCadaMeses(m.intervaloMeses)} peso="normal" />,
-            <span key="v" className="flex flex-col items-start gap-1">
-              <span className="font-semibold tabular-nums">{fechaCorta(m.fechaProgramada, hoy)}</span>
-              <Estado m={m} hoy={hoy} conAviso={conAviso} />
-              <Avisado m={m} />
-            </span>,
-          ],
-          acciones: <Acciones m={m} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={conAviso} enTabla />,
-        };
-      })}
-    />
+  // La fila abre la ficha del vehículo, donde están sus mantenimientos y su historia (30/11; antes, la del cliente)
+  const aVehiculo = (m: MantenimientoPorAvisar) =>
+    verClientes ? { href: conDesde(rutaVehiculo(m.clienteId, m.vehiculoId), enlace(mostrar)), etiqueta: etiquetaAbierto(m, hoy) } : {};
+  const fila = (m: MantenimientoPorAvisar) => (
+    <FilaLinea key={m.id} m={m} hoy={hoy} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={seccionMantenimiento(m.fechaProgramada, hoy) !== null} {...aVehiculo(m)} />
   );
-
-  if (vista === "mas-adelante") {
-    return agruparPorMes(lista, (m) => m.fechaProgramada).map((g) => (
-      <Seccion key={g.mes} titulo={g.titulo} cantidad={g.elementos.length} tabla={tabla(g.titulo, g.elementos)}>
-        {g.elementos.map(fila)}
-      </Seccion>
-    ));
-  }
-  const vencidos = lista.filter((m) => seccionMantenimiento(m.fechaProgramada, hoy) === "vencido");
-  const proximos = lista.filter((m) => seccionMantenimiento(m.fechaProgramada, hoy) === "proximo");
+  const atrasados = visibles.filter((m) => m.fechaProgramada < hoy);
+  const proximos = visibles.filter((m) => seccionMantenimiento(m.fechaProgramada, hoy) === "proximo");
+  const despues = agruparPorMes(
+    visibles.filter((m) => seccionMantenimiento(m.fechaProgramada, hoy) === null),
+    (m) => m.fechaProgramada,
+  );
+  const vacio = visibles.length === 0;
   return (
     <>
-      {/* Una sección vacía no se muestra (pulido final, 10/11: "Vencidos (0)" con "Ninguno vencido." era lo primero que se
-          veía); las dos vacías, ya lo dice el aviso de arriba */}
-      {vencidos.length > 0 && (
-        <Seccion titulo="Vencidos" cantidad={vencidos.length} tabla={tabla("Vencidos", vencidos)}>
-          {vencidos.map(fila)}
-        </Seccion>
+      {/* En la barra de las listas: en el celular, deslizable (en 360 px no entraban) */}
+      <BarraLista filtros={<Filtros etiqueta="Mostrar" filtros={(Object.keys(MOSTRAR) as Mostrar[]).map((m) => ({ href: enlace(m) as Route, texto: MOSTRAR[m], cuenta: cuenta[m], activo: m === mostrar }))} />} />
+      {vacio && (
+        <EstadoVacio>{mostrar === "sin-avisar" ? "Nadie para avisar: todos los mantenimientos abiertos ya se avisaron." : mostrar === "avisados" ? "Todavía no se avisó ninguno." : "No hay mantenimientos abiertos."}</EstadoVacio>
+      )}
+      {atrasados.length > 0 && (
+        <Tramo titulo="Atrasados" cantidad={atrasados.length} rojo>
+          {atrasados.map(fila)}
+        </Tramo>
       )}
       {proximos.length > 0 && (
-        <Seccion titulo={`Próximos ${DIAS_PROXIMOS} días`} cantidad={proximos.length} tabla={tabla(`Próximos ${DIAS_PROXIMOS} días`, proximos)}>
+        <Tramo titulo={`Próximos ${DIAS_PROXIMOS} días`} cantidad={proximos.length}>
           {proximos.map(fila)}
-        </Seccion>
+        </Tramo>
+      )}
+      {despues.map((g) => (
+        <Tramo key={g.mes} titulo={g.titulo} cantidad={g.elementos.length} plegado>
+          {g.elementos.map(fila)}
+        </Tramo>
+      ))}
+      {cuentas.cerrados > 0 && (
+        <Link href={HISTORIAL} className="tt-tarjeta-panel flex min-h-11 items-center justify-between gap-3 px-4 py-3 font-medium hover:bg-superficie/60">
+          <span>
+            Ver historial <span className="font-normal text-tinta-suave">({cuentas.cerrados === 1 ? "1 cerrado" : `${cuentas.cerrados} cerrados`})</span>
+          </span>
+          <ChevronRightIcon className="size-4 text-tinta-suave" aria-hidden />
+        </Link>
       )}
     </>
+  );
+}
+
+/** Un tramo de la línea de tiempo, en su tarjeta: los meses lejanos, plegados (se ve el ritmo: "Enero 2027 (8)"). */
+function Tramo({ titulo, cantidad: n, rojo = false, plegado = false, children }: { titulo: string; cantidad: number; rojo?: boolean; plegado?: boolean; children: React.ReactNode }) {
+  const cabecera = (
+    <>
+      <span className={cn("tt-titulo-sub", rojo && "text-peligro")}>
+        {rojo && <TriangleAlertIcon className="mr-1.5 inline size-4 -translate-y-px" aria-hidden />}
+        {titulo} <span className="font-normal tabular-nums text-tinta-suave">({n})</span>
+      </span>
+    </>
+  );
+  const lista = (
+    <ul aria-label={`${titulo}, ${cantidad(n)}`} className="flex flex-col divide-y divide-border border-t border-border">
+      {children}
+    </ul>
+  );
+  if (plegado) {
+    return (
+      <details className="group tt-tarjeta-panel overflow-hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-superficie/60 [&::-webkit-details-marker]:hidden">
+          {cabecera}
+          <ChevronDownIcon className="size-4 text-tinta-suave group-open:rotate-180" aria-hidden />
+        </summary>
+        {lista}
+      </details>
+    );
+  }
+  return (
+    <section aria-label={`${titulo}, ${cantidad(n)}`} className="tt-tarjeta-panel overflow-hidden">
+      <div className="flex min-h-12 items-center px-4 py-3">{cabecera}</div>
+      {lista}
+    </section>
+  );
+}
+
+/** El día, a la izquierda, como en la Agenda: el número grande y el mes debajo (en rojo si ya venció). */
+function Dia({ fecha, hoy }: { fecha: string; hoy: string }) {
+  const mes = new Date(`${fecha}T12:00:00Z`).toLocaleDateString("es-BO", { month: "short", timeZone: "UTC" }).replace(".", "");
+  const otroAnio = fecha.slice(0, 4) !== hoy.slice(0, 4);
+  return (
+    <span aria-hidden className={cn("flex w-11 shrink-0 flex-col items-center leading-tight", fecha < hoy && "text-peligro")}>
+      <span className="text-xl font-bold tabular-nums">{Number(fecha.slice(8, 10))}</span>
+      <span className="text-[0.6875rem] font-semibold tracking-wide uppercase">{mes}</span>
+      {otroAnio && <span className="text-[0.6875rem] tabular-nums text-tinta-suave">{fecha.slice(0, 4)}</span>}
+    </span>
+  );
+}
+
+/**
+ * Una fila de la línea de tiempo: el día, la foto, de quién y qué, cuándo (en rojo si ya venció) y si ya se le avisó; las
+ * acciones a la derecha en la computadora y debajo en el celular. Toda la fila abre la ficha del vehículo.
+ */
+function FilaLinea(props: { m: MantenimientoPorAvisar; hoy: string; mensaje: { plantilla: string; negocio: string }; puedeAgendar: boolean; conAviso: boolean; href?: string; etiqueta?: string }) {
+  const { m, hoy, mensaje, puedeAgendar, conAviso, href, etiqueta } = props;
+  const texto = textoVencimiento(m.fechaProgramada, hoy);
+  return (
+    <li className="flex flex-col gap-3 px-4 py-3 @3xl:flex-row @3xl:items-center @3xl:gap-6">
+      <DatosDeFila href={href} etiqueta={etiqueta}>
+        <span className="flex items-center gap-3">
+          <Dia fecha={m.fechaProgramada} hoy={hoy} />
+          <Miniatura url={m.miniatura} className="w-12" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="font-semibold">{m.cliente}</span>
+            <span className="truncate text-sm text-tinta-suave">{vehiculoEnLista({ marca: m.marca, modelo: m.modelo, placa: m.placa })}</span>
+            <span className="text-sm">
+              {m.servicio} <span className="text-tinta-suave">· {textoCadaMeses(m.intervaloMeses)}</span>
+            </span>
+            <span className="text-sm">
+              <span className={cn(m.fechaProgramada < hoy ? "font-semibold text-peligro" : "text-tinta-suave")}>{texto.charAt(0).toUpperCase() + texto.slice(1)}</span>
+              {m.avisadoAt && (
+                <>
+                  <span className="text-tinta-suave"> · </span>
+                  <Avisado m={m} />
+                </>
+              )}
+            </span>
+          </span>
+        </span>
+      </DatosDeFila>
+      <Acciones m={m} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={conAviso} />
+    </li>
   );
 }
 
@@ -201,7 +272,7 @@ async function cerrados(hoy: string, ve: { ordenes: boolean; agenda: boolean }, 
               <CeldaDoble principal={m.cliente} secundario={vehiculoEnLista({ marca: m.marca, modelo: m.modelo, placa: m.placa })} peso="fuerte" />
             </CeldaConFoto>,
               <span key="m">{m.servicio}</span>,
-              <span key="p">{fechaCorta(m.fechaProgramada, hoy)}</span>,
+              <span key="p">{fechaConMes(m.fechaProgramada, hoy)}</span>,
               <span key="e" className="flex flex-col items-start gap-1">
                 <Insignia>{NOMBRE_ESTADO_RECORDATORIO[m.estado]}</Insignia>
                 {m.nota && <span className="text-xs text-tinta-suave">Nota: {m.nota}</span>}
@@ -222,12 +293,6 @@ async function cerrados(hoy: string, ve: { ordenes: boolean; agenda: boolean }, 
   );
 }
 
-// "Sin avisar" o cuándo se avisó va debajo de la fecha: así entran los tres botones desde una laptop de 1280
-const COLUMNAS: ColumnaAcciones[] = [
-  { titulo: "Cliente y vehículo", ancho: "minmax(0,1.3fr)" },
-  { titulo: "Mantenimiento", ancho: "minmax(0,1.2fr)" },
-  { titulo: "Vence", ancho: "minmax(0,1fr)" },
-];
 const COLUMNAS_CERRADOS: ColumnaAcciones[] = [
   { titulo: "Cliente y vehículo", ancho: "minmax(0,1.2fr)" },
   { titulo: "Mantenimiento", ancho: "minmax(0,1.2fr)" },
@@ -247,79 +312,13 @@ function textoAvisado(m: MantenimientoPorAvisar): string | null {
 function Avisado({ m }: { m: MantenimientoPorAvisar }) {
   const completo = textoAvisado(m);
   if (!completo || !m.avisadoAt) return null;
-  const dia = fechaEnBolivia(m.avisadoAt);
+  // "3 jun.", como en todo el panel (30/11; antes "03/06")
+  const dia = fechaConMes(fechaEnBolivia(m.avisadoAt), fechaEnBolivia());
   return (
     <span className="text-sm text-tinta-suave" title={completo}>
-      <span aria-hidden>
-        Avisado el {dia.slice(8, 10)}/{dia.slice(5, 7)}
-      </span>
+      <span aria-hidden>Avisado el {dia}</span>
       <span className="sr-only">{completo}</span>
     </span>
-  );
-}
-
-/** Lo que decide la fila, en insignias: cuándo vence (en ámbar si ya venció) y si falta avisar. */
-function Estado({ m, hoy, conAviso }: { m: MantenimientoPorAvisar; hoy: string; conAviso: boolean }) {
-  const texto = textoVencimiento(m.fechaProgramada, hoy);
-  return (
-    <span className="flex flex-wrap gap-1.5">
-      <Insignia tono={seccionMantenimiento(m.fechaProgramada, hoy) === "vencido" ? "aviso" : undefined}>{texto.charAt(0).toUpperCase() + texto.slice(1)}</Insignia>
-      {conAviso && !m.avisadoAt && <Alerta tipo="avisar">Sin avisar</Alerta>}
-    </span>
-  );
-}
-
-/** La tabla (`tabla`, desde @4xl) y, más angosto, las tarjetas (`children`). */
-function Seccion({ titulo, cantidad: n, tabla, children }: { titulo: string; cantidad: number; tabla: React.ReactNode; children: React.ReactNode }) {
-  return (
-    // El lector oye la sección como "Vencidos, 2 mantenimientos"; a la vista, "Vencidos (2)"
-    // Con el título adentro, como las demás secciones del panel (C7, 18/11); la tabla y las tarjetas, sin su propio marco
-    <section aria-label={`${titulo}, ${cantidad(n)}`} className={cn("tt-tarjeta-panel flex flex-col overflow-hidden", SIN_MARCO_INTERNO)}>
-      <CabeceraTarjeta
-        angosta
-        titulo={
-          <>
-            {titulo} <span className="tabular-nums text-tinta-suave">({n})</span>
-          </>
-        }
-      />
-      {tabla}
-      <div className="@4xl:hidden">
-        <ListaEnTarjeta etiqueta={titulo}>{children}</ListaEnTarjeta>
-      </div>
-    </section>
-  );
-}
-
-function Fila(props: { m: MantenimientoPorAvisar; hoy: string; mensaje: { plantilla: string; negocio: string }; puedeAgendar: boolean; conAviso: boolean; href?: string; etiqueta?: string }) {
-  const { m, hoy, mensaje, puedeAgendar, conAviso, href, etiqueta } = props;
-  const vehiculo = { marca: m.marca, modelo: m.modelo, placa: m.placa };
-  return (
-    <FilaConAcciones>
-      {/* Abre la ficha del cliente, como la fila de la tabla */}
-      <DatosDeFila href={href} etiqueta={etiqueta}>
-        <div className="flex min-w-0 flex-1 items-start justify-between gap-4">
-          {/* La foto del vehículo a la izquierda (30/11): se recuerda el auto por la imagen */}
-          <Miniatura url={m.miniatura} className="w-12" />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="font-semibold">{m.cliente}</span>
-            <span className="text-sm text-tinta-suave">{vehiculoEnLista(vehiculo)}</span>
-            {/* El servicio solo ("Pulido y nano cerámico"), el intervalo en gris: C7, 18/11 */}
-            <span className="mt-1 text-sm">
-              {m.servicio} <span className="text-tinta-suave">· {textoCadaMeses(m.intervaloMeses)}</span>
-            </span>
-            <span className="mt-1.5 flex flex-col items-start gap-1">
-              <Estado m={m} hoy={hoy} conAviso={conAviso} />
-              <Avisado m={m} />
-            </span>
-          </div>
-          {/* La fecha es lo que ordena la lista: se lee primero, como el monto en Saldos pendientes */}
-          <span className="tt-placa shrink-0 text-xl whitespace-nowrap">{fechaCorta(m.fechaProgramada, hoy)}</span>
-          {href && <ChevronRightIcon className="size-5 shrink-0 self-center text-tinta-suave" aria-hidden />}
-        </div>
-      </DatosDeFila>
-      <Acciones m={m} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={conAviso} />
-    </FilaConAcciones>
   );
 }
 
@@ -339,7 +338,7 @@ function Acciones({ m, mensaje, puedeAgendar, conAviso, enTabla = false }: { m: 
         />
       )}
       {puedeAgendar && (
-        <Link href={conDesde(`/panel/agenda/nueva?${agendar.toString()}`, enlace(conAviso ? "por-avisar" : "mas-adelante"))} className={cn(buttonVariants({ variant: "outline" }))}>
+        <Link href={conDesde(`/panel/agenda/nueva?${agendar.toString()}`, RUTA)} className={cn(buttonVariants({ variant: "outline" }))}>
           <CalendarIcon />
           Reservar
         </Link>
@@ -380,13 +379,11 @@ function FilaCerrada({ m, hoy, ve }: { m: MantenimientoCerrado; hoy: string; ve:
               <Insignia>{NOMBRE_ESTADO_RECORDATORIO[m.estado]}</Insignia>
             </span>
             <span className="text-sm text-tinta-suave">{vehiculoEnLista({ marca: m.marca, modelo: m.modelo, placa: m.placa })}</span>
-            <span className="text-sm">Mantenimiento de {m.servicio}</span>
+            {/* El servicio solo y la fecha "17 nov." (30/11; antes "Mantenimiento de …" y "17/11 programado") */}
+            <span className="text-sm">{m.servicio}</span>
             {m.nota && <span className="text-sm text-tinta-suave">Nota: {m.nota}</span>}
           </div>
-          <span className="flex shrink-0 flex-col items-end">
-            <span className="tt-placa text-xl whitespace-nowrap">{fechaCorta(m.fechaProgramada, hoy)}</span>
-            <span className="text-sm whitespace-nowrap text-tinta-suave">programado</span>
-          </span>
+          <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">{fechaConMes(m.fechaProgramada, hoy)}</span>
           {trabajo && <ChevronRightIcon className="size-5 shrink-0 self-center text-tinta-suave" aria-hidden />}
         </div>
       </DatosDeFila>
@@ -398,9 +395,9 @@ function FilaCerrada({ m, hoy, ve }: { m: MantenimientoCerrado; hoy: string; ve:
  * El nombre del enlace de un mantenimiento abierto (a la ficha del cliente), el mismo en la tabla y en la tarjeta: de
  * quién, cuándo vence y si falta avisar, así el lector de pantalla oye lo que decide la fila sin leerla entera.
  */
-function etiquetaAbierto(m: MantenimientoPorAvisar, hoy: string, conAviso: boolean): string {
-  const aviso = conAviso ? (m.avisadoAt ? ", avisado" : ", sin avisar") : "";
-  return `Ver el cliente: ${m.cliente}, ${m.placa}, ${m.servicio}, ${textoVencimiento(m.fechaProgramada, hoy)}${aviso}`;
+function etiquetaAbierto(m: MantenimientoPorAvisar, hoy: string): string {
+  const aviso = m.avisadoAt ? ", avisado" : ", sin avisar";
+  return `Ver el vehículo: ${m.placa}, ${m.cliente}, ${m.servicio}, ${textoVencimiento(m.fechaProgramada, hoy)}${aviso}`;
 }
 
 /** El de uno cerrado (a su reserva u orden): de quién, el servicio y cómo se cerró. */
