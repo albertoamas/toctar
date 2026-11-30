@@ -23,16 +23,16 @@
     "manual:armar": "node scripts/manual-armar.mjs"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1176.0",
-    "@aws-sdk/s3-request-presigner": "^3.1176.0",
+    "@aws-sdk/client-s3": "^3.1178.0",
+    "@aws-sdk/s3-request-presigner": "^3.1178.0",
     "@base-ui/react": "^1.9.0",
-    "@better-auth/drizzle-adapter": "^1.7.27",
-    "@react-pdf/renderer": "4.9.0",
-    "better-auth": "^1.7.27",
+    "@better-auth/drizzle-adapter": "^1.7.28",
+    "@react-pdf/renderer": "4.9.2",
+    "better-auth": "^1.7.28",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
-    "lucide-react": "^1.78.0",
+    "lucide-react": "^1.81.0",
     "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.3.1",
@@ -56,9 +56,9 @@
     "eslint": "^10",
     "eslint-config-next": "16.4.6",
     "knip": "^6.48.0",
-    "shadcn": "^4.23.0",
+    "shadcn": "^4.23.1",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
