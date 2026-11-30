@@ -37,7 +37,7 @@ export default function PaginaNuevaReserva({ searchParams }: PageProps<"/panel/a
       <Suspense
         fallback={
           <>
-            <EncabezadoPagina titulo="Nueva reserva" volver={{ href: "/panel/agenda", texto: "Agenda" }} />
+            <EncabezadoPagina titulo="Nueva reserva" volver={{ href: "/panel/agenda", texto: "Reservas" }} />
             <Cargando />
           </>
         }
@@ -53,7 +53,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/agenda/nueva">
   const conPagos = puedeVerModulo(usuario, "pagos");
   const parametros = await searchParams;
   const texto = (clave: string) => (typeof parametros[clave] === "string" ? (parametros[clave] as string) : "");
-  const volver = volverDesde(parametros.volver, { href: "/panel/agenda", texto: "Agenda" }, usuario);
+  const volver = volverDesde(parametros.volver, { href: "/panel/agenda", texto: "Reservas" }, usuario);
   // El origen va en cada paso y en el formulario: la reserva creada vuelve ahí (pedido 43)
   const origen = leerDesde(parametros.volver);
   const numero = (clave: string) => (/^\d+$/.test(texto(clave)) ? Number(texto(clave)) : null);

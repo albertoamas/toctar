@@ -97,6 +97,35 @@ export type VehiculoCliente = {
 const COLUMNAS_FOTO = { fotoClave: archivo.clave, fotoMiniatura: archivo.miniaturaClave, fotoAncho: archivo.ancho, fotoAlto: archivo.alto };
 type ConColumnasFoto = { fotoClave: string | null; fotoMiniatura: string | null; fotoAncho: number | null; fotoAlto: number | null };
 
+/**
+ * La foto de un vehículo, sola (30/11): para el encabezado de las fichas que lo muestran (cotización, reserva), donde
+ * el dueño se guía por ella. Sin foto, `null`.
+ */
+export async function fotoDeVehiculo(vehiculoId: number): Promise<UrlsFoto | null> {
+  const [fila] = await db.select(COLUMNAS_FOTO).from(vehiculo).innerJoin(archivo, eq(vehiculo.fotoArchivoId, archivo.id)).where(eq(vehiculo.id, vehiculoId)).limit(1);
+  return fila ? (await conFoto(fila)).foto : null;
+}
+
+/**
+ * Las miniaturas de varios vehículos de una vez (30/11), para las tarjetas de la agenda y del taller: una consulta para
+ * todos. Solo los que tienen foto.
+ */
+export async function miniaturasDeVehiculos(ids: number[]): Promise<Map<number, string>> {
+  if (ids.length === 0) return new Map();
+  const filas = await db
+    .select({ id: vehiculo.id, ...COLUMNAS_FOTO })
+    .from(vehiculo)
+    .innerJoin(archivo, eq(vehiculo.fotoArchivoId, archivo.id))
+    .where(inArray(vehiculo.id, [...new Set(ids)]));
+  return new Map(await Promise.all(filas.map(async ({ id, ...f }) => [id, (await conFoto(f)).foto!.miniatura] as const)));
+}
+
+/** Le suma a cada fila la miniatura de su vehículo (30/11), con una consulta para todas; null si no tiene foto o vehículo. */
+export async function conMiniaturas<T extends { vehiculoId: number | null }>(filas: T[]): Promise<(T & { miniatura: string | null })[]> {
+  const miniaturas = await miniaturasDeVehiculos(filas.flatMap((f) => (f.vehiculoId === null ? [] : [f.vehiculoId])));
+  return filas.map((f) => ({ ...f, miniatura: f.vehiculoId === null ? null : (miniaturas.get(f.vehiculoId) ?? null) }));
+}
+
 /** Cambia las columnas de la foto por sus direcciones (privadas). */
 async function conFoto<T extends ConColumnasFoto>({ fotoClave, fotoMiniatura, fotoAncho, fotoAlto, ...resto }: T): Promise<Omit<T, keyof ConColumnasFoto> & { foto: UrlsFoto | null }> {
   const foto = fotoClave ? await urlsFotoPrivada({ clave: fotoClave, miniaturaClave: fotoMiniatura, ancho: fotoAncho, alto: fotoAlto }) : null;

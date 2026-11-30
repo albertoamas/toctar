@@ -51,7 +51,7 @@ test("del día de ingreso al próximo mantenimiento agendado", async ({ page }, 
   const pasoActual = page.getByRole("navigation", { name: "Pasos del trabajo" }).locator('[aria-current="step"]');
   await pasos.getByRole("button", { name: "Empezar trabajo" }).click();
   await expect(page.getByRole("main").getByText("En proceso", { exact: true }).first()).toBeVisible();
-  await expect(pasoActual).toHaveText("En el taller");
+  await expect(pasoActual).toHaveText("En proceso");
   // Al empezar, la foto de inicio con todo el vehículo (pedido 27); la subida necesita JavaScript
   await expect(page.getByRole("button", { name: "Tomar foto" }).first()).toBeEnabled();
   await page.getByLabel("Cámara para fotos del inicio").setInputFiles({ name: "frente.png", mimeType: "image/png", buffer: PNG });
@@ -86,8 +86,8 @@ test("del día de ingreso al próximo mantenimiento agendado", async ({ page }, 
 
   // 5. Pasan los meses (se adelanta la fecha en la base): le toca el mantenimiento y se agenda
   await consultar("update recordatorio_mantenimiento set fecha_programada = $2::date - 1 where id = $1", [recordatorioId, hoy()]);
-  await page.goto("/panel/mantenimientos");
-  const fila = page.getByRole("list", { name: "Vencidos" }).getByRole("listitem").filter({ hasText: placa });
+  await page.goto("/panel/mantenimientos?ver=atrasados");
+  const fila = page.getByRole("list", { name: /^Atrasados/ }).getByRole("listitem").filter({ hasText: placa });
   await expect(fila).toContainText("venció ayer", { ignoreCase: true });
   await fila.getByRole("link", { name: "Reservar" }).click();
   // Llega con su servicio de mantenimiento ya elegido (pedido 21); es un servicio cobrado del catálogo (RN-09) y el

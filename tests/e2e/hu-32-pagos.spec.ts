@@ -128,13 +128,15 @@ test("registrar un pago con comprobante, no pasar el saldo y anular con motivo",
   await expect(enLaHistoria).toContainText("500 Bs");
   await expect(enLaHistoria).not.toContainText("Debe");
   await page.goto(`/panel/clientes/${clienteId}`);
-  // Lo que debe, en el encabezado (pulido 8.3), como en Saldos pendientes: una reserva por venir todavía no se debe;
-  // entregada con saldo, sí
-  const encabezado = page.getByRole("heading", { level: 1 }).locator("..");
-  await expect(encabezado).not.toContainText("Debe");
+  // Lo que debe, en un aviso debajo del encabezado (30/11; antes junto al nombre), como en Saldos pendientes: una reserva
+  // por venir todavía no se debe; entregada con saldo, sí
+  const debe = page.getByRole("status").filter({ hasText: /^Debe / });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(debe).toHaveCount(0);
   await consultar("update trabajo set estado = 'entregado', recibido_at = now(), listo_at = now(), entregado_at = now() where id = $1", [id]);
   await page.reload();
-  await expect(encabezado).toContainText("Debe 300 Bs");
+  await expect(debe).toContainText("Debe 300 Bs");
+  await expect(debe.getByRole("link", { name: "Ver saldos" })).toBeVisible();
 });
 
 test("pagada por completo no ofrece más pagos; sin Pagos no se ven montos", async ({ page }, info) => {

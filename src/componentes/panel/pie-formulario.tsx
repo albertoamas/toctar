@@ -15,7 +15,17 @@ import { CELULAR } from "./celular";
 // estirar al final de la página, el rebote del iPhone movía la posición cuadro a cuadro, el pie cambiaba el alto de la
 // página en pleno rebote y la página "tironeaba" contra el dedo. Desde que está siempre fijo abajo, lo que ocupa es su alto.
 
-export function PieFormulario({ children, pegado = false }: { children: React.ReactNode; /** En los flujos de pasos: pegado abajo también en la computadora mientras se baja (24/11). */ pegado?: boolean }) {
+export function PieFormulario({
+  children,
+  pegado = false,
+  sinEspacio = false,
+}: {
+  children: React.ReactNode;
+  /** En los flujos de pasos: pegado abajo también en la computadora mientras se baja (24/11). */
+  pegado?: boolean;
+  /** Sin el espacio de abajo aquí: la página lo pone al final con `EspacioPie` (el pie va arriba en la computadora, 30/11). */
+  sinEspacio?: boolean;
+}) {
   const pie = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const raiz = document.documentElement;
@@ -68,7 +78,12 @@ export function PieFormulario({ children, pegado = false }: { children: React.Re
       >
         {children}
       </div>
-      <div aria-hidden className="h-(--alto-pie-movil) sm:hidden" />
+      {!sinEspacio && <EspacioPie />}
     </>
   );
+}
+
+/** El lugar del pie fijo al final de la página en el celular: lo último no queda tapado. */
+export function EspacioPie() {
+  return <div aria-hidden className="h-(--alto-pie-movil) sm:hidden" />;
 }

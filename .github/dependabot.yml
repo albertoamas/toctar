@@ -20,6 +20,13 @@ updates:
     groups:
       menores-y-parches:
         update-types: [minor, patch]
+    # Lo que todavía no se puede subir (30/11/2026): TypeScript 7 no lo soporta typescript-eslint, y los tipos de Node
+    # siguen a la versión del servidor (Node 24, en el Dockerfile). Se quitan cuando cambie eso
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7"]
+      - dependency-name: "@types/node"
+        versions: [">=25"]
 
   # Las acciones de GitHub del workflow
   - package-ecosystem: github-actions

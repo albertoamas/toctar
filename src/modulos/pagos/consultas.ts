@@ -1,6 +1,7 @@
 import "server-only";
 import { asc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { conMiniaturas } from "@/modulos/clientes/consultas";
 import { cliente, pago, trabajo, trabajoLinea, vehiculo } from "@/db/esquema";
 
 // Lecturas de los pagos (C4). Quien las llama ya pasó por exigirModulo("pagos"). Especificación:
@@ -15,6 +16,10 @@ export type SaldoPendiente = {
   placa: string;
   marca: string | null;
   modelo: string | null;
+  /** Para su foto en la lista (30/11). */
+  vehiculoId: number;
+  /** La miniatura de la foto del vehículo; null si no tiene. */
+  miniatura: string | null;
 };
 
 /**
@@ -62,6 +67,7 @@ export async function saldosPendientes(): Promise<SaldoPendiente[]> {
       placa: vehiculo.placa,
       marca: vehiculo.marca,
       modelo: vehiculo.modelo,
+      vehiculoId: vehiculo.id,
     })
     .from(conSaldo)
     .innerJoin(cliente, eq(conSaldo.clienteId, cliente.id))
@@ -69,5 +75,5 @@ export async function saldosPendientes(): Promise<SaldoPendiente[]> {
     .where(gt(conSaldo.saldo, sql`0`))
     .orderBy(asc(conSaldo.entregadoAt), asc(conSaldo.id));
   // Una entregada siempre tiene su fecha de entrega (restricción `trabajo_entregado_con_fecha`)
-  return filas.map((f) => ({ ...f, entregadoAt: f.entregadoAt! }));
+  return conMiniaturas(filas.map((f) => ({ ...f, entregadoAt: f.entregadoAt! })));
 }

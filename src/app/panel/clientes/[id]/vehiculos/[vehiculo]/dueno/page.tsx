@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { Seccion } from "@/componentes/panel/cabecera-seccion";
+import { TriangleAlertIcon } from "lucide-react";
+import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
@@ -13,9 +14,9 @@ import { puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
 import { conDesde, leerDesde, volverDesde } from "@/lib/volver";
 import { ConfirmarCambioDueno } from "@/modulos/clientes/componentes/cambiar-dueno";
-import { DatosVehiculo } from "@/modulos/clientes/componentes/datos-vehiculo";
+import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
 import { ElegirCliente } from "@/modulos/clientes/componentes/elegir-cliente";
-import { datosCambioDueno, obtenerCliente } from "@/modulos/clientes/consultas";
+import { datosCambioDueno, fotoDeVehiculo, obtenerCliente } from "@/modulos/clientes/consultas";
 import { detalleVehiculo } from "@/modulos/clientes/reglas";
 import { enlaceTrabajo } from "@/modulos/ordenes/reglas";
 
@@ -57,17 +58,19 @@ async function Contenido({ params, searchParams }: Pick<PageProps<"/panel/client
   const volver = desdeComprador && nuevo
     ? { href: `/panel/clientes/${nuevo.id}` as Route, texto: nuevo.nombre }
     : volverDesde(parametros.volver, { href: `/panel/clientes/${clienteId}` as Route, texto: v.dueno }, usuario);
+  // 30/11: como las demás fichas, la foto y el vehículo en el encabezado (sin la tarjeta "Vehículo", que lo repetía) y de
+  // quién es ahora, siempre
+  const foto = await fotoDeVehiculo(vehiculoId);
   const encabezado = (
-    <>
-      <EncabezadoPagina titulo={`Cambiar de dueño ${v.placa}`} volver={volver} />
-      <Seccion id="vehiculo" titulo="Vehículo">
-        <span className="flex flex-col">
-          <DatosVehiculo placa={v.placa} detalle={detalleVehiculo(v)} tamano={v.tamano} />
-          {/* El dueño ya está debajo del título cuando se vuelve a su ficha; si se vino del comprador, aquí */}
-          {desdeComprador && <span className="text-sm text-tinta-suave">Ahora es de {v.dueno}</span>}
-        </span>
-      </Seccion>
-    </>
+    <EncabezadoPagina
+      ficha
+      titulo="Cambiar de dueño"
+      volver={volver}
+      imagen={<FotoVehiculo foto={foto} placa={v.placa} chica />}
+      subtitulo={[v.placa, detalleVehiculo(v).join(" ")].filter(Boolean).join(" · ")}
+    >
+      Ahora es de {v.dueno}
+    </EncabezadoPagina>
   );
   const ve = { ordenes: puedeVerModulo(usuario, "ordenes"), agenda: puedeVerModulo(usuario, "agenda") };
 
@@ -143,16 +146,22 @@ async function Contenido({ params, searchParams }: Pick<PageProps<"/panel/client
   );
 }
 
-/** Lo que frena el cambio, en un aviso (no en el recuadro de "no hay nada") y, si hay, el botón para resolverlo. */
+/** Lo que frena el cambio, en el aviso de las fichas (30/11) y, si hay, el botón para resolverlo. */
 function Bloqueo({ accion, children }: { accion?: { href: Route; texto: string } | null; children: React.ReactNode }) {
   return (
-    <div role="status" className="flex flex-col items-start gap-3 rounded-sm border border-aviso bg-aviso-fondo p-4">
-      <p>{children}</p>
-      {accion && (
-        <Link href={accion.href} className={cn(buttonVariants({ variant: "outline" }), "bg-fondo")}>
-          {accion.texto}
-        </Link>
-      )}
-    </div>
+    <AvisoFicha
+      tono="aviso"
+      icono={TriangleAlertIcon}
+      titulo="Todavía no se puede cambiar de dueño"
+      accion={
+        accion && (
+          <Link href={accion.href} className={cn(buttonVariants({ variant: "outline" }), "bg-fondo")}>
+            {accion.texto}
+          </Link>
+        )
+      }
+    >
+      {children}
+    </AvisoFicha>
   );
 }

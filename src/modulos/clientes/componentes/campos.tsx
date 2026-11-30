@@ -154,7 +154,7 @@ function MasDatosCliente({ estado, iniciales = {} }: PropsCampos) {
 }
 
 export function CamposVehiculo(props: PropsCampos & { tamanos: Tamano[]; /** Las marcas de la lista (pedido 52). */ catalogo: CatalogoVehiculos }) {
-  const { estado, iniciales = {}, prefijo = "", compacto, plegar, enlaceExistente, cambioDeDueno, alCambiarTamano, tamanos, catalogo } = props;
+  const { estado, iniciales = {}, prefijo = "", compacto, enlaceExistente, cambioDeDueno, alCambiarTamano, tamanos, catalogo } = props;
   const v = estado.valores ?? iniciales;
   const e = estado.errores ?? {};
   const n = (campo: string) => prefijo + campo;
@@ -267,29 +267,14 @@ export function CamposVehiculo(props: PropsCampos & { tamanos: Tamano[]; /** Las
       </Campo>
     </>
   );
-  // La foto (pedido 58): a la vista, también en el alta plegada (es lo que sirve para reconocer el auto)
+  // La foto (pedido 58), primero (30/11): el dueño se guía por ella para cotizar, reservar y trabajar; con la foto
+  // tomada, la marca, el color y el tamaño se llenan mirándola. Todo lo demás a la vista
   const foto = !compacto && <CampoFotoVehiculo nombre={n("foto")} actual={props.fotoActual ?? null} error={e[n("foto")]} enviados={estado.valores} />;
-  if (!plegar || !opcionales) return (
-    <>
-      {principales}
-      {opcionales}
-      {foto}
-    </>
-  );
   return (
     <>
-      {principales}
       {foto}
-      {/* Al editar un vehículo, lo guardado no se borra al cerrar: "Listo" en lugar de "Quitar" */}
-      <MasDatos
-        texto="Agregar marca, modelo, año y color"
-        titulo="Marca, modelo, año y color"
-        modo={Object.keys(iniciales).length > 0 ? "cambiar" : "agregar"}
-        abierto={conAlgo(v, e, ["marca", "modelo", "anio", "color"].map(n))}
-        conError={conError(e, ["marca", "modelo", "anio", "color"].map(n))}
-      >
-        {opcionales}
-      </MasDatos>
+      {principales}
+      {opcionales}
     </>
   );
 }
@@ -344,7 +329,7 @@ function CampoFotoVehiculo({ nombre, actual, error, enviados }: { nombre: string
       <p className="text-sm font-medium">
         Foto del vehículo <span className="font-normal text-tinta-suave">(opcional)</span>
       </p>
-      <ElegirFoto id={nombre} de="del vehículo" vista={vista ?? actual} alElegir={elegir} quitable={!!archivo} error={error ?? errorLocal} />
+      <ElegirFoto id={nombre} de="del vehículo" vista={vista ?? actual} alElegir={elegir} quitable={!!archivo} error={error ?? errorLocal} chica />
       <input ref={campo} type="file" name={nombre} accept="image/*" hidden tabIndex={-1} aria-hidden />
     </div>
   );

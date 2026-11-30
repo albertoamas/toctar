@@ -1,10 +1,10 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, lte, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
+import { conMiniaturas } from "@/modulos/clientes/consultas";
 import { cliente, recordatorioMantenimiento as recordatorio, servicio, trabajo, usuario, vehiculo, type EstadoRecordatorio, type EstadoTrabajo } from "@/db/esquema";
-import { ESTADOS_PLAN_ABIERTO, ESTADOS_RECORDATORIO_ABIERTO, ESTADOS_RECORDATORIO_CERRADO, hastaProximos, type VistaMantenimientos } from "./reglas";
-import { ajustarPagina, POR_PAGINA } from "@/lib/paginacion";
+import { ESTADOS_PLAN_ABIERTO, ESTADOS_RECORDATORIO_ABIERTO, hastaProximos } from "./reglas";
 
 // Lecturas de los recordatorios de mantenimiento (HU-38). Quien las llama ya pasó por exigirModulo("mantenimientos").
 // Especificación: docs/08-desarrollo/etapas/C4-taller-entrega.md §6.
@@ -25,14 +25,10 @@ export type MantenimientoPorAvisar = {
   placa: string;
   marca: string | null;
   modelo: string | null;
+  /** La miniatura de la foto del vehículo (30/11); null si no tiene. */
+  miniatura: string | null;
 };
 
-/** Uno cerrado (pedido 20): agendado, con su reserva; hecho, con su orden (pedido 21); o "No le interesa", con su nota. */
-export type MantenimientoCerrado = MantenimientoPorAvisar & {
-  nota: string | null;
-  /** La reserva con que se agendó o la orden que lo hizo, y su estado (para abrirla donde corresponde). */
-  trabajo: { id: number; estado: EstadoTrabajo } | null;
-};
 
 const avisador = alias(usuario, "avisador");
 
@@ -47,53 +43,6 @@ export async function mantenimientosPorAvisar(hoy: string): Promise<Mantenimient
 /** Pedido 20: los abiertos que vencen después de los próximos 15 días, el más cercano primero (para planificar). */
 export async function mantenimientosMasAdelante(hoy: string): Promise<MantenimientoPorAvisar[]> {
   return listar(masAdelante(hoy), [asc(recordatorio.fechaProgramada), asc(recordatorio.id)]);
-}
-
-/**
- * Pedido 20: los agendados, hechos y de "No le interesa", el que se cerró más recién primero, de a páginas (17/11: antes,
- * los últimos 50).
- */
-export async function mantenimientosCerrados(pedida: number): Promise<{ cerrados: MantenimientoCerrado[]; total: number; pagina: number; paginas: number }> {
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(recordatorio)
-    .innerJoin(cliente, eq(recordatorio.clienteId, cliente.id))
-    .innerJoin(vehiculo, eq(recordatorio.vehiculoId, vehiculo.id))
-    .where(cerrados);
-  const { pagina, paginas } = ajustarPagina(pedida, total);
-  const filas = await db
-    .select({ ...CAMPOS, nota: recordatorio.nota, trabajoId: trabajo.id, trabajoEstado: trabajo.estado })
-    .from(recordatorio)
-    .innerJoin(cliente, eq(recordatorio.clienteId, cliente.id))
-    .innerJoin(vehiculo, eq(recordatorio.vehiculoId, vehiculo.id))
-    .innerJoin(servicio, eq(recordatorio.servicioId, servicio.id))
-    .leftJoin(avisador, eq(recordatorio.avisadoPor, avisador.id))
-    // La reserva con que se agendó o, ya hecho, la orden que lo hizo (nunca las dos: la base lo exige)
-    .leftJoin(trabajo, eq(trabajo.id, sql`coalesce(${recordatorio.trabajoAgendadoId}, ${recordatorio.trabajoHechoId})`))
-    .where(cerrados)
-    .orderBy(desc(recordatorio.updatedAt), desc(recordatorio.id))
-    .limit(POR_PAGINA)
-    .offset((pagina - 1) * POR_PAGINA);
-  return {
-    cerrados: filas.map(({ trabajoId, trabajoEstado, ...f }) => ({ ...f, trabajo: trabajoId && trabajoEstado ? { id: trabajoId, estado: trabajoEstado } : null })),
-    total,
-    pagina,
-    paginas,
-  };
-}
-
-/** Cuántos hay en cada pestaña, con las mismas condiciones que sus listas: el número y la lista no se separan. */
-export async function contarPorVista(hoy: string): Promise<Record<VistaMantenimientos, number>> {
-  const [cuenta] = await db
-    .select({
-      "por-avisar": sql<number>`(count(*) filter (where ${porAvisar(hoy)}))::int`,
-      "mas-adelante": sql<number>`(count(*) filter (where ${masAdelante(hoy)}))::int`,
-      cerrados: sql<number>`(count(*) filter (where ${cerrados}))::int`,
-    })
-    .from(recordatorio)
-    .innerJoin(cliente, eq(recordatorio.clienteId, cliente.id))
-    .innerJoin(vehiculo, eq(recordatorio.vehiculoId, vehiculo.id));
-  return cuenta;
 }
 
 const CAMPOS = {
@@ -113,8 +62,8 @@ const CAMPOS = {
   modelo: vehiculo.modelo,
 };
 
-function listar(condicion: SQL | undefined, orden: SQL[]): Promise<MantenimientoPorAvisar[]> {
-  return db
+async function listar(condicion: SQL | undefined, orden: SQL[]): Promise<MantenimientoPorAvisar[]> {
+  const filas = await db
     .select(CAMPOS)
     .from(recordatorio)
     .innerJoin(cliente, eq(recordatorio.clienteId, cliente.id))
@@ -123,6 +72,7 @@ function listar(condicion: SQL | undefined, orden: SQL[]): Promise<Mantenimiento
     .leftJoin(avisador, eq(recordatorio.avisadoPor, avisador.id))
     .where(condicion)
     .orderBy(...orden);
+  return conMiniaturas(filas);
 }
 
 /** Del cliente y vehículo activos: los de uno desactivado no se avisan ni se agendan (siguen en la ficha del cliente). */
@@ -134,7 +84,6 @@ const porAvisar = (hoy: string) => and(inArray(recordatorio.estado, [...ESTADOS_
 /** Abiertos que todavía no entran en la lista de hoy. */
 const masAdelante = (hoy: string) => and(inArray(recordatorio.estado, [...ESTADOS_RECORDATORIO_ABIERTO]), gt(recordatorio.fechaProgramada, hastaProximos(hoy)), activos);
 
-const cerrados = and(inArray(recordatorio.estado, [...ESTADOS_RECORDATORIO_CERRADO]), activos);
 
 /**
  * Cuántos de la lista de Mantenimientos todavía no se avisaron, vencidos y próximos (HU-39: el inicio). La misma

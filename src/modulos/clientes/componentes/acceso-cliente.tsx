@@ -18,7 +18,7 @@ export function MasCliente({ id, nombre }: { id: number; nombre: string }) {
   const [confirmando, setConfirmando] = useState(false);
   return (
     <>
-      <MenuMas acciones={[{ texto: "Desactivar cliente", alElegir: () => setConfirmando(true) }]} />
+      <MenuMas acciones={[{ texto: "Desactivar cliente", alElegir: () => setConfirmando(true) }]} cortoEnCelular />
       <ModalFormulario titulo="Desactivar cliente" abierto={confirmando} alCambiar={setConfirmando}>
         <ConfirmarDesactivar id={id} nombre={nombre} />
       </ModalFormulario>

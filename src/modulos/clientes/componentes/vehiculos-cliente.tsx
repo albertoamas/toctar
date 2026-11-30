@@ -99,8 +99,8 @@ export function VehiculosCliente({ clienteId, vehiculos, tamanos, catalogo, desd
 }
 
 /**
- * Agregar un vehículo (en la ficha del cliente) o editarlo (en la suya, pedido 51), en un modal: placa y tamaño a la vista
- * y lo demás plegado, como en el alta. Lo poco usado (cambiar de dueño, desactivar) va en "Más" de su ficha.
+ * Agregar un vehículo (en la ficha del cliente) o editarlo (en la suya, pedido 51), en un modal: todo a la vista, como
+ * en Nuevo cliente, y la foto primero, chica (30/11). Lo poco usado (cambiar de dueño, desactivar) va en "Más" de su ficha.
  */
 export function FormularioVehiculo({ clienteId, vehiculo, tamanos, catalogo }: { clienteId: number; vehiculo?: VehiculoCliente; tamanos: Tamano[]; catalogo: CatalogoVehiculos }) {
   const alTerminar = useCerrarModal();
@@ -134,7 +134,6 @@ export function FormularioVehiculo({ clienteId, vehiculo, tamanos, catalogo }: {
         prefijo={prefijo}
         tamanos={opciones}
         catalogo={catalogo}
-        plegar
         fotoActual={vehiculo?.foto?.miniatura}
         // Al agregar una placa que es de otro cliente: el auto cambió de dueño y se pasa a este (pedido 37)
         // (si la placa ya es de este mismo cliente, no hay a quién pasarla)

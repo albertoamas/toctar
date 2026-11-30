@@ -40,9 +40,9 @@ test("el perfil Taller trabaja cualquier orden, sin asignarla y sin ver precios:
   await page.getByRole("link", { name: new RegExp(`^${placa}`) }).click();
   await expect(page.getByRole("heading", { level: 1, name: placa })).toBeVisible();
   const pasos = page.getByRole("form", { name: "Estado de la orden" });
-  // Los pasos del trabajo (pedido 31): recibida y en proceso son "En el taller"; la insignia dice cuál
+  // Los pasos del trabajo (pedido 31): recibida y en proceso son el paso "En el taller", que en la orden dice cuál (30/11)
   const pasoActual = page.getByRole("navigation", { name: "Pasos del trabajo" }).locator('[aria-current="step"]');
-  await expect(pasoActual).toHaveText("En el taller");
+  await expect(pasoActual).toHaveText("Recibida");
   await expect(page.getByRole("main").getByText("Recibida", { exact: true }).first()).toBeVisible();
   // Sin Pagos: los servicios sin precio (RN-12); y nada dice a quién está asignada (pedido 32)
   await expect(page.getByRole("main")).not.toContainText(" Bs");
@@ -53,7 +53,7 @@ test("el perfil Taller trabaja cualquier orden, sin asignarla y sin ver precios:
 
   await pasos.getByRole("button", { name: "Empezar trabajo" }).click();
   await expect(page.getByText("La orden está en proceso.")).toBeVisible();
-  await expect(pasoActual).toHaveText("En el taller");
+  await expect(pasoActual).toHaveText("En proceso");
   await expect(page.getByRole("main").getByText("En proceso", { exact: true }).first()).toBeVisible();
 
   // Fotos del inicio
@@ -108,7 +108,7 @@ test("el perfil Taller trabaja cualquier orden, sin asignarla y sin ver precios:
   await volver.getByRole("button", { name: "Sí, volver a en proceso" }).click();
   await expect(volver).toHaveCount(0);
   // El aviso de antes puede seguir a la vista: se espera el paso, que sí cambia
-  await expect(pasoActual).toHaveText("En el taller");
+  await expect(pasoActual).toHaveText("En proceso");
   await expect(page.getByRole("main").getByText("En proceso", { exact: true }).first()).toBeVisible();
   const [vuelta] = await consultar<{ fin: string; avisada: boolean }>("select to_char(fecha_fin, 'YYYY-MM-DD') as fin, avisado_listo_at is not null as avisada from trabajo where id = $1", [id]);
   expect(vuelta).toEqual({ fin: await dia(3), avisada: false });

@@ -56,7 +56,9 @@ test("desde la ficha del vehículo: pasa al comprador con su mantenimiento y se 
     if (await opcion.isVisible()) await opcion.click({ timeout: 1000 });
     await expect(page).toHaveURL(/\/dueno(?:\?|$)/, { timeout: 1000 });
   }).toPass({ timeout: 10000 });
-  await expect(page.getByRole("heading", { name: `Cambiar de dueño ${d.placa}` })).toBeVisible();
+  // El título y, debajo, la placa (30/11, con la foto del vehículo)
+  await expect(page.getByRole("heading", { level: 1, name: "Cambiar de dueño" })).toBeVisible();
+  await expect(page.getByRole("main").getByText(new RegExp(`^${d.placa}`)).first()).toBeVisible();
 
   // Se elige al comprador con el buscador de Clientes
   // (el dueño actual no se ofrece)
@@ -64,8 +66,9 @@ test("desde la ficha del vehículo: pasa al comprador con su mantenimiento y se 
   await expect(page.getByRole("radiogroup", { name: "Elegir cliente" }).getByRole("radio")).toHaveCount(0);
   await page.goto(`${new URL(page.url()).pathname}?q=${encodeURIComponent(d.nuevo)}`);
   await elegirEnLista(page, "Elegir cliente", new RegExp(d.nuevo));
-  // El vehículo en su tarjeta y, en lo que pasa, a quién (cambio 4c: "De … a …" iba en el encabezado)
-  await expect(page.getByRole("region", { name: "Vehículo" })).toContainText(d.placa);
+  // El vehículo y de quién es ahora, en el encabezado (30/11); en lo que pasa, a quién
+  await expect(page.getByRole("main").getByText(new RegExp(`^${d.placa}`)).first()).toBeVisible();
+  await expect(page.getByText(/^Ahora es de /)).toBeVisible();
   await expect(page.locator('dt:text-is("Nuevo dueño") + dd')).toHaveText(d.nuevo);
   await expect(page.getByText("1 mantenimiento por avisar")).toBeVisible();
   await expect(page.getByText("1 cotización abierta")).toBeVisible();
@@ -110,8 +113,9 @@ test("desde la placa repetida al agregar un vehículo en la ficha del comprador"
   await dialogo.getByRole("link", { name: "Cambiar de dueño a este cliente" }).click();
   // Desde su placa repetida, "Cancelar" vuelve a la ficha del comprador
   await expect(page.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", `/panel/clientes/${d.nuevoId}`);
-  // El vehículo en su tarjeta y, en lo que pasa, a quién (cambio 4c: "De … a …" iba en el encabezado)
-  await expect(page.getByRole("region", { name: "Vehículo" })).toContainText(d.placa);
+  // El vehículo y de quién es ahora, en el encabezado (30/11); en lo que pasa, a quién
+  await expect(page.getByRole("main").getByText(new RegExp(`^${d.placa}`)).first()).toBeVisible();
+  await expect(page.getByText(/^Ahora es de /)).toBeVisible();
   await expect(page.locator('dt:text-is("Nuevo dueño") + dd')).toHaveText(d.nuevo);
   await page.getByRole("button", { name: "Cambiar de dueño" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/clientes/${d.nuevoId}\\?recibido=${d.placa}(?:[?&]volver=[^&#]*)?$`));

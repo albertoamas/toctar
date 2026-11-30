@@ -42,7 +42,8 @@ const habilitado = (selectores: string[]) => selectores.map((c) => `${c}:not(:di
 const primerControl = (modal: HTMLElement | null, sinTeclado: boolean) =>
   modal?.querySelector<HTMLElement>("[data-foco-inicial]") ??
   (sinTeclado && window.matchMedia("(pointer: coarse)").matches ? modal : null) ??
-  modal?.querySelector<HTMLElement>(habilitado(["input:not([type=hidden])", "textarea", "select"])) ??
+  // Sin los de archivo: la foto (el del vehículo va primero, 30/11) se elige con sus botones, el campo está oculto
+  modal?.querySelector<HTMLElement>(habilitado(["input:not([type=hidden]):not([type=file])", "textarea", "select"])) ??
   modal?.querySelector<HTMLElement>(habilitado(["button"])) ??
   true;
 

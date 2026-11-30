@@ -7,13 +7,14 @@ test("Nosotros muestra la historia, cómo trabajan y por qué elegirlos", async 
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "Nosotros" }).click();
   await expect(page).toHaveURL(/\/nosotros$/);
-  await expect(page).toHaveTitle("Nosotros · TocTar Detailing");
+  await expect(page).toHaveTitle("Nosotros | TocTar Detailing");
   await expect(page.getByRole("main")).toContainText("TocTar Detailing empezó el 22 de junio de 2024");
   await expect(page.getByRole("region", { name: "Cómo trabajamos", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Por qué elegirnos" })).toContainText("Revisamos tu vehículo antes de darte un precio.");
   // Termina con el cierre común: un solo WhatsApp a la vista y, al lado, las preguntas frecuentes (pulido 2.5)
   await expect(page.getByRole("heading", { name: "¿Hablamos de tu vehículo?" })).toBeAttached();
-  const mandarFotos = page.getByRole("link", { name: "Mandar fotos de mi vehículo por WhatsApp" });
+  // La visible: Next guarda la página anterior oculta (la portada, con el mismo cierre) y a veces son dos (30/11)
+  const mandarFotos = page.getByRole("link", { name: "Mandar fotos de mi vehículo por WhatsApp" }).filter({ visible: true });
   await mandarFotos.scrollIntoViewIfNeeded();
   await expect(mandarFotos).toBeInViewport();
   await expect(page.getByRole("link", { name: "Escribir a TocTar por WhatsApp" })).toBeHidden();
@@ -45,7 +46,7 @@ test("las preguntas frecuentes se abren y se cierran una por una", async ({ page
 
 test("Contacto muestra la dirección con el mapa, el horario y el WhatsApp", async ({ page }) => {
   await page.goto("/contacto");
-  await expect(page).toHaveTitle("Contacto · TocTar Detailing");
+  await expect(page).toHaveTitle("Contacto | TocTar Detailing");
   const donde = page.getByRole("region", { name: "Dónde estamos" });
   // Pedido 38: la ficha del taller (o, sin ella, las coordenadas): siempre Google Maps
   await expect(donde.getByRole("link").first()).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\//);

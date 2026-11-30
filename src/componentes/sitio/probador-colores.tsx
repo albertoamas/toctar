@@ -42,13 +42,14 @@ export function ProbadorColores({ servicio, colores, whatsapp }: Props) {
   };
 
   return (
-    // Una sección más de la página (21/11: en una caja gris parecía pegada encima): sobre el negro, con el título como
-    // "Cómo lo hacemos" y el aro con una luz suave detrás
+    // Una sección más de la página, con el título como "Cómo lo hacemos"; el aro, en su tarjeta (30/11)
     <section aria-labelledby={`${id}-titulo`} className="grid items-center gap-8 md:grid-cols-[1.1fr_1fr] md:gap-12">
-      <div className="relative mx-auto aspect-square w-full max-w-[340px] md:max-w-[500px]" style={{ "--aro": color.hex } as React.CSSProperties}>
-        {/* La luz detrás: el aro se lee aunque sea negro */}
-        <div aria-hidden className="pointer-events-none absolute -inset-[12%] rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.2)_0%,rgb(255_255_255/0.07)_42%,transparent_68%)]" />
-        <div className="relative size-full">
+      {/* El aro sobre su fondo (pedido 59, 30/11): una tarjeta gris con un foco de luz detrás y su sombra en el piso, así
+          los colores oscuros (negro, grafito) se recortan y no se pierden en el negro del sitio */}
+      <div className="relative mx-auto w-full max-w-[380px] overflow-hidden rounded-2xl border border-border bg-superficie p-[9%] md:max-w-[540px]" style={{ "--aro": color.hex } as React.CSSProperties}>
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgb(255_255_255/0.22)_0%,rgb(255_255_255/0.08)_40%,transparent_72%)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-[20%] bottom-[4%] h-[8%] rounded-[50%] bg-fondo/70 blur-xl" />
+        <div className="relative aspect-square w-full">
           <Aro id={id} luz={luz.luz} reflejo={luz.reflejo} />
           <div ref={pasada} aria-hidden className="tt-pasada pointer-events-none absolute inset-0 overflow-hidden rounded-full" />
         </div>

@@ -20,10 +20,11 @@ test("en la ficha los datos se leen y se editan en un modal; un teléfono de otr
   await page.goto(`/panel/clientes/${id}`, { waitUntil: "networkidle" });
 
   await expect(page.getByRole("link", { name: "Escribir por WhatsApp" })).toHaveAttribute("href", `https://wa.me/${telefono(info, 2)}`);
-  // En lectura, solo lo que tiene valor: sin correo, no hay fila de correo. Sin el WhatsApp (26/11: está debajo del nombre)
+  // En lectura, el WhatsApp siempre (30/11: antes debajo del nombre) y de lo demás solo lo que tiene valor: sin correo,
+  // no hay fila de correo
   const datos = page.getByRole("region", { name: "Datos" });
-  await expect(datos).toContainText("Sin correo, NIT ni notas.");
-  await expect(datos).not.toContainText("WhatsApp");
+  await expect(datos).toContainText("WhatsApp");
+  await expect(datos).not.toContainText("Correo");
 
   const editar = page.getByRole("button", { name: "Editar datos del cliente" });
   await editar.click();
@@ -83,24 +84,19 @@ test("los vehículos se agregan en la ficha del cliente y se editan, desactivan 
   // Tocar el vehículo abre su ficha (pedido 51): ahí se edita
   await vehiculos.getByRole("link", { name: new RegExp(`FIC${s}1`) }).click();
   await expect(page.getByRole("heading", { level: 1, name: `FIC${s}1` })).toBeVisible();
-  // Editar, desde "Más" (26/11): marca, modelo, año y color están plegados porque el vehículo no los tiene
+  // Editar, desde "Más" (26/11): marca, modelo, año y color a la vista (30/11, como en Nuevo cliente)
   const edicion = await editarVehiculo(page, `FIC${s}1`);
-  await edicion.getByText("Agregar marca, modelo, año y color").click();
   // El color, escrito (20/11)
   await edicion.getByLabel("Color").fill("Rojo");
   await edicion.getByRole("button", { name: "Guardar vehículo" }).click();
   await expect(edicion).toBeHidden();
   // Se ve debajo de la placa (26/11: ya sin la tarjeta "Datos")
   await expect(page.getByRole("main").getByText(/Rojo/).first()).toBeVisible();
-  // Al volver a abrirlo trae lo guardado, ya desplegado
+  // Al volver a abrirlo trae lo guardado, y nada se pliega ni se quita
   await editarVehiculo(page, `FIC${s}1`);
   await expect(edicion.getByLabel("Color")).toHaveValue("Rojo");
-  // Al editar, cerrarlo es "Listo" y no borra lo guardado (pulido final del 10/11: "Quitar" lo habría vaciado)
   await expect(edicion.getByRole("button", { name: /^Quitar/ })).toHaveCount(0);
-  await edicion.getByRole("button", { name: "Listo Marca, modelo, año y color" }).click();
-  await expect(edicion.getByLabel("Color")).toBeHidden();
-  await edicion.getByText("Agregar marca, modelo, año y color").click();
-  await expect(edicion.getByLabel("Color")).toHaveValue("Rojo");
+  await expect(edicion.getByRole("button", { name: /^Listo/ })).toHaveCount(0);
 
   await edicion.getByRole("button", { name: "Cancelar" }).click();
   await expect(edicion).toBeHidden();
@@ -144,7 +140,8 @@ test("un cliente se desactiva desde «Más» con confirmación, deja de salir en
   await page.getByRole("menuitem", { name: "Desactivar cliente" }).click();
   await confirmar.getByRole("button", { name: "Sí, desactivar" }).click();
   await expect(page.getByText("Cliente desactivado.")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 }).locator("..")).toContainText("Desactivado");
+  // Desactivado, un aviso debajo del encabezado con «Reactivar cliente» (30/11)
+  await expect(page.getByRole("status").filter({ hasText: "Cliente desactivado" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Más" })).toHaveCount(0);
 
   await page.goto(`/panel/clientes?q=${encodeURIComponent(nombre)}`);

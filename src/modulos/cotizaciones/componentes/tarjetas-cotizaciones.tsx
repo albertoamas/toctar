@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { CalendarIcon } from "lucide-react";
 import { Alerta } from "@/componentes/panel/alerta";
 import { Insignia } from "@/componentes/panel/insignia";
+import { Miniatura } from "@/componentes/panel/miniatura";
 import { buttonVariants } from "@/componentes/ui/button";
 import { cantidad } from "@/lib/cantidad";
 import { fechaConMes, fechaEnBolivia } from "@/lib/fechas";
@@ -75,23 +76,29 @@ function Tarjeta({ c, umbral, hoy, ahora, href, reservar }: { c: FilaCotizacion;
     // Toda la tarjeta abre la cotización con un enlace que la cubre; «Reservar» va encima, con su propio enlace (un
     // enlace dentro de otro no vale)
     <div className="tt-tarjeta-panel relative flex w-full flex-col gap-2.5 p-4 has-[a[data-tarjeta]:hover]:bg-fondo-panel/60 sm:p-5">
-      <p className="min-w-0">
-        <Link
-          href={href}
-          data-tarjeta
-          className="after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
-        >
-          {c.placa && <span className="tt-placa text-lg font-semibold">{c.placa}</span>}
-          {/* De un interesado (P31b): todavía no está en Clientes */}
-          {(c.vehiculo || c.interesado) && <span className="ml-2 text-sm text-tinta-suave">{c.interesado ? "Sin registrar" : c.vehiculo}</span>}
-        </Link>
-      </p>
-      {/* Con varios servicios, el primero y cuántos más; todos, al pasar el mouse y en la ficha */}
-      <p className="text-sm text-tinta-suave" title={c.listaServicios.length > 1 ? c.servicios : undefined}>
-        <span className="font-medium text-tinta">{c.cliente}</span>
-        {c.listaServicios.length > 0 && ` · ${resumenServicios(c.listaServicios)}`}
-      </p>
-      <div className="text-sm">{marca}</div>
+      {/* La foto del vehículo a la izquierda (30/11), como en el taller: se recuerda el auto por la imagen */}
+      <div className="flex items-start gap-3">
+        {c.miniatura !== undefined && <Miniatura url={c.miniatura} />}
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+          <p className="min-w-0">
+            <Link
+              href={href}
+              data-tarjeta
+              className="after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+            >
+              {c.placa && <span className="tt-placa text-lg font-semibold">{c.placa}</span>}
+              {/* De un interesado (P31b): todavía no está en Clientes */}
+              {(c.vehiculo || c.interesado) && <span className="ml-2 text-sm text-tinta-suave">{c.interesado ? "Sin registrar" : c.vehiculo}</span>}
+            </Link>
+          </p>
+          {/* Con varios servicios, el primero y cuántos más; todos, al pasar el mouse y en la ficha */}
+          <p className="text-sm text-tinta-suave" title={c.listaServicios.length > 1 ? c.servicios : undefined}>
+            <span className="font-medium text-tinta">{c.cliente}</span>
+            {c.listaServicios.length > 0 && ` · ${resumenServicios(c.listaServicios)}`}
+          </p>
+          <div className="text-sm">{marca}</div>
+        </div>
+      </div>
       <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3 text-sm">
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-tinta-suave tabular-nums">{c.numero}</span>

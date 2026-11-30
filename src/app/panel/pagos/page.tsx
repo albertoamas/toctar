@@ -25,6 +25,7 @@ import { saldosPendientes } from "@/modulos/pagos/consultas";
 import { filtrarSaldos, ORDENES_SALDOS, ordenarSaldos, type OrdenSaldos } from "@/modulos/pagos/reglas";
 import { TablaAcciones } from "@/componentes/panel/tabla-acciones";
 import { CeldaDoble } from "@/componentes/panel/tabla-lista";
+import { CeldaConFoto } from "@/componentes/panel/miniatura";
 import { BarraLista, ResumenLista } from "@/componentes/panel/barra-lista";
 import { Ordenar } from "@/componentes/panel/ordenar";
 import { aqui, conDesde } from "@/lib/volver";
@@ -127,7 +128,9 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
                 href: trabajo?.href,
                 etiqueta: etiquetaSaldo(s, trabajo, hoy),
                 celdas: [
-                  <CeldaDoble key="c" principal={s.cliente} secundario={vehiculoEnLista(vehiculo)} peso="fuerte" />,
+                  <CeldaConFoto key="c" miniatura={s.miniatura}>
+                    <CeldaDoble principal={s.cliente} secundario={vehiculoEnLista(vehiculo)} peso="fuerte" />
+                  </CeldaConFoto>,
                   <CeldaDoble key="e" principal={fechaCorta(entregada, hoy)} secundario={textoHace(entregada, hoy)} peso="normal" />,
                   <span key="s" className="font-semibold whitespace-nowrap tabular-nums">
                     {mostrarMonto(s.saldo)} Bs
@@ -151,10 +154,12 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
               const datos = (
                 <>
                   <div className="flex items-start justify-between gap-4">
-                    <div className="flex min-w-0 flex-col">
-                      <span className="font-semibold">{s.cliente}</span>
-                      <span className="text-sm text-tinta-suave">{vehiculoEnLista(vehiculo)}</span>
-                    </div>
+                    <CeldaConFoto miniatura={s.miniatura}>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="font-semibold">{s.cliente}</span>
+                        <span className="text-sm text-tinta-suave">{vehiculoEnLista(vehiculo)}</span>
+                      </span>
+                    </CeldaConFoto>
                     <span className="flex shrink-0 items-center gap-1">
                       <span className="tt-placa text-xl whitespace-nowrap">{mostrarMonto(s.saldo)} Bs</span>
                       {/* La tarjeta se ve solo sin la tabla: lleva su "›" siempre */}

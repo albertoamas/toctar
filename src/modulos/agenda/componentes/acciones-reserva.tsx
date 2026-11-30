@@ -43,6 +43,7 @@ export function MasReserva(props: Props) {
           { texto: "Reprogramar", alElegir: () => setAbierta("reprogramar") },
           { texto: "Cancelar reserva", alElegir: () => setAbierta("cancelar") },
         ]}
+        cortoEnCelular
       />
       <ModalFormulario titulo="Reprogramar" abierto={abierta === "reprogramar"} alCambiar={cambiar}>
         <Reprogramar {...props} />
@@ -55,6 +56,21 @@ export function MasReserva(props: Props) {
 }
 
 /** Al terminar: cierra el modal y, si está, quita "?agendada=1" (el aviso de recién agendada ya no corresponde). */
+/** "Reprogramar" fuera de "Más": en el aviso de una reserva que no llegó (30/11), donde es lo que hay que hacer. */
+export function ReprogramarDesdeAviso(props: Props) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="outline" className="bg-fondo" onClick={() => setAbierto(true)}>
+        Reprogramar
+      </Button>
+      <ModalFormulario titulo="Reprogramar" abierto={abierto} alCambiar={setAbierto}>
+        <Reprogramar {...props} />
+      </ModalFormulario>
+    </>
+  );
+}
+
 function useAlTerminar() {
   const cerrar = useCerrarModal();
   const router = useRouter();

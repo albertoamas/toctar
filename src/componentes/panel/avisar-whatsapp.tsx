@@ -63,7 +63,14 @@ export function AvisarPorWhatsApp({ enlace, avisado, conDetalle = true, enLista,
         className={grande && !avisado ? BOTON_PASO : "self-start"}
         disabled={!listo || enCurso || registrando} onClick={avisar}>
         <IconoWhatsApp />
-        {avisado ? "Volver a avisar" : "Avisar por WhatsApp"}
+        {/* En una lista del celular, "Avisar" corto (30/11): entra junto a "Reservar" y "⋯"; el lector oye el nombre entero */}
+        {avisado ? "Volver a avisar" : enLista ? (
+          <>
+            Avisar<span className="max-sm:sr-only"> por WhatsApp</span>
+          </>
+        ) : (
+          "Avisar por WhatsApp"
+        )}
       </Button>
       {avisado && conDetalle && <p className="text-sm text-tinta-suave">{avisado}</p>}
     </div>

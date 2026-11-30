@@ -49,7 +49,7 @@ export function MasCotizacion({ id, nuevaVersion, cambios, escribir, resumen }: 
   if (acciones.length === 0) return null;
   return (
     <>
-      <MenuMas acciones={acciones} />
+      <MenuMas acciones={acciones} cortoEnCelular />
       <ModalFormulario titulo="Rechazar la cotización" abierto={abierta === "rechazar"} alCambiar={cerrar}>
         <FormularioRechazar id={id} resumen={resumen} />
       </ModalFormulario>

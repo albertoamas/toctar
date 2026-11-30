@@ -113,8 +113,8 @@ test("rechazar desde «Más», con motivo, y volver a pendiente; «Otro» pide e
   await formulario.getByRole("button", { name: "Sí, rechazar" }).click();
   await expect(page.getByText("Cotización rechazada.")).toBeVisible();
   await expect(formulario).toBeHidden();
-  // El motivo, en una línea bajo el título; ya no se agenda ni se hace otra versión
-  await expect(page.getByText("Rechazada: Otro. Lo hizo en otro taller.")).toBeVisible();
+  // El motivo, en una línea bajo «Rechazada» (30/11); ya no se agenda ni se hace otra versión
+  await expect(page.getByText("Otro. Lo hizo en otro taller.", { exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByText("Rechazada", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /reservar/i })).toHaveCount(0);
 
@@ -148,7 +148,7 @@ test("las direcciones de Consultas llevan a Cotizaciones; una consulta vieja sin
   await expect(fila(page, `Solo consultó ${s}`)).toHaveCount(0);
   await page.goto(`/panel/consultas/${id}`);
   await expect(page).toHaveURL(new RegExp(`/panel/cotizaciones/${id}(?:[?&]volver=[^&#]*)?$`));
-  await expect(page.getByRole("main").getByText(`Cotización 2043-${n}001`)).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Cotización 2043-${n}001`, exact: true })).toBeVisible();
   await page.goto(`/panel/consultas/${id}/cotizar`);
   await expect(page).toHaveURL(new RegExp(`/panel/cotizaciones/${id}(?:[?&]volver=[^&#]*)?$`));
   // La vieja no es una cotización: no se encuentra, dentro del panel

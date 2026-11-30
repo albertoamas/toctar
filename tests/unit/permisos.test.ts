@@ -157,8 +157,8 @@ test("Pagos se llama «Saldos pendientes» en el menú y su casilla dice lo que 
   expect(MODULOS.pagos.nombre).toBe("Pagos");
   // La casilla del encargado dice lo que da (C5 §0); las demás, el nombre del módulo
   expect(permisosAsignables().find((p) => p.permiso === "pagos")?.nombre).toBe("Pagos (cobrar y ver saldos)");
-  expect(permisosAsignables().find((p) => p.permiso === "agenda")?.nombre).toBe("Agenda");
-  expect(nombreEnMenu("agenda")).toBe("Agenda");
+  expect(permisosAsignables().find((p) => p.permiso === "agenda")?.nombre).toBe("Reservas");
+  expect(nombreEnMenu("agenda")).toBe("Reservas");
   expect(nombreEnMenu("ordenes")).toBe("Taller");
   expect(modulosDelMenu({ rol: "encargado", permisos: ["pagos"] })).toEqual(["inicio", "pagos"]);
 });

@@ -22,7 +22,7 @@ const titular = Barlow_Condensed({
 export const metadata: Metadata = {
   title: {
     default: "TocTar Detailing",
-    template: "%s · TocTar Detailing",
+    template: "%s | TocTar Detailing",
   },
   description: "Detailing automotriz en Tarija, Bolivia",
   // SITIO_URL y SITIO_INDEXABLE se leen en el build: en Coolify van marcadas como variables de build.

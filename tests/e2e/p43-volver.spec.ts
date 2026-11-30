@@ -101,7 +101,7 @@ test("al recibir, la orden vuelve a donde se estaba antes de abrir la reserva y 
   await expect(page.getByText(/Faltan? \d+ partes? del checklist/)).toHaveCount(0);
   await page.getByRole("button", { name: "Recibir vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?recibido=1&volver=%2Fpanel%2Fagenda$`));
-  await expect(volverA(page, "Agenda")).toHaveAttribute("href", "/panel/agenda");
+  await expect(volverA(page, "Reservas")).toHaveAttribute("href", "/panel/agenda");
   // "Atrás" del navegador: Recibir quedó reemplazado en el historial
   await page.goBack();
   await expect(page).not.toHaveURL(/\/recibir/);
