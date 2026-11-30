@@ -37,17 +37,12 @@ const estadoDe = async (id: number) =>
     [id],
   ))[0];
 
-/** "2026-12-05" → "Diciembre 2026": el grupo de "Más adelante" (pedido 20). */
-const mes = (fecha: string) => {
-  const t = new Intl.DateTimeFormat("es-BO", { timeZone: "UTC", month: "long", year: "numeric" }).formatToParts(new Date(`${fecha}T12:00:00Z`));
-  const m = t.find((p) => p.type === "month")!.value;
-  return `${m.charAt(0).toUpperCase()}${m.slice(1)} ${t.find((p) => p.type === "year")!.value}`;
-};
 
-// Una sola línea de tiempo (30/11): "Atrasados", "Próximos 15 días" y cada mes plegado; arriba, "Sin avisar" (por defecto),
-// "Avisados" y "Todos"
+// Un calendario (30/11): los atrasados se abren desde su franja roja; lo demás, tocando su día
 const vencidos = (page: Page) => page.getByRole("list", { name: /^Atrasados/ });
-const proximos = (page: Page) => page.getByRole("list", { name: "Próximos 15 días" });
+const verAtrasados = (page: Page) => page.goto("/panel/mantenimientos?ver=atrasados");
+const verDia = (page: Page, fecha: string) => page.goto(`/panel/mantenimientos?mes=${fecha.slice(0, 7)}&dia=${fecha}`);
+const enLaLista = (page: Page, placa: string) => page.getByRole("main").getByRole("listitem").filter({ hasText: placa });
 
 test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la reserva, vuelve)", async ({ page }, info) => {
   const s = sufijo(info);
@@ -64,40 +59,40 @@ test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la 
   await ingresarComoDueno(page);
   await page.getByRole("link", { name: "Mantenimientos" }).first().click();
   await expect(page).toHaveURL(/\/panel\/mantenimientos$/);
+  // Los atrasados, desde su franja
+  await page.getByRole("link", { name: /^Atrasados: / }).click();
+  await expect(page).toHaveURL(/ver=atrasados/);
 
   const filaV = vencidos(page).getByRole("listitem").filter({ hasText: placaV });
   await expect(filaV).toContainText(`Lucía Vencida ${s}`);
   await expect(filaV).toContainText("Pulido y nano cerámico");
   await expect(filaV).toContainText("venció hace 10 días", { ignoreCase: true });
-  // Sin avisar: lo dice el filtro elegido
-  await expect(page.getByRole("navigation", { name: "Mostrar" }).getByRole("link", { name: /^Sin avisar/ })).toHaveAttribute("aria-current", "page");
-  await expect(proximos(page).getByRole("listitem").filter({ hasText: placaP })).toContainText("vence en 5 días", { ignoreCase: true });
-  // A 16 días todavía no se avisa: está más abajo, bajo su mes plegado (pedido 20; 30/11, en la misma línea de tiempo)
-  await expect(page.getByText(placaL)).toBeHidden();
-  const nombreMes = mes(await dia(16));
-  await page.locator("summary").filter({ hasText: nombreMes }).click();
-  const lejano = page.getByRole("list", { name: new RegExp(`^${nombreMes}, \\d+ mantenimientos?$`) }).getByRole("listitem").filter({ hasText: placaL });
+  // Los que vienen, en su día del calendario
+  await verDia(page, await dia(5));
+  await expect(enLaLista(page, placaP)).toContainText("vence en 5 días", { ignoreCase: true });
+  // A 16 días todavía no se avisa (pedido 20)
+  await verDia(page, await dia(16));
+  const lejano = enLaLista(page, placaL);
   await expect(lejano).toContainText("vence en 16 días", { ignoreCase: true });
   // Todavía no le toca: no se avisa (se agenda o se cierra)
   await expect(lejano.getByRole("button", { name: "Avisar por WhatsApp" })).toHaveCount(0);
   await expect(lejano.getByRole("link", { name: "Reservar" })).toBeVisible();
 
   // Avisar: abre WhatsApp con el mensaje y queda registrado
+  await verAtrasados(page);
   const enlace = await abrirWhatsApp(page, filaV.getByRole("button", { name: "Avisar por WhatsApp" }));
   expect(enlace).toMatch(/^https:\/\/wa\.me\/591\d{8}\?text=/);
   expect(enlace).toContain(`Hola Lucía, te escribimos de`);
   expect(enlace).toContain(`a tu vehículo (placa ${placaV}) le toca el mantenimiento de Pulido y nano cerámico. ¿Te agendamos un día?`);
   await expect.poll(async () => (await estadoDe(vencido)).avisado).toBe(true);
   expect(await estadoDe(vencido)).toMatchObject({ estado: "avisado", avisado: true });
-  // Avisado, sale de "Sin avisar" y queda en "Avisados", con cuándo y quién, y "Volver a avisar"
-  await expect(filaV).toHaveCount(0);
-  await page.goto("/panel/mantenimientos?mostrar=avisados");
+  // Avisado: con cuándo y quién, y "Volver a avisar"
   await expect(filaV).toContainText(/Avisado el \d{2}\/\d{2} a las \d{2}:\d{2} por Dueño de prueba/);
   await expect(filaV.getByRole("button", { name: "Volver a avisar" })).toBeVisible();
-  await page.goto("/panel/mantenimientos");
 
   // No le interesa, con nota: se cierra y deja la lista
-  const filaN = proximos(page).getByRole("listitem").filter({ hasText: placaN });
+  await verDia(page, await dia(7));
+  const filaN = enLaLista(page, placaN);
   // En el "⋯" de la fila (C7, 18/11): se usa poco
   await filaN.getByRole("button", { name: /^Más: / }).click();
   await page.getByRole("menuitem", { name: "No le interesa" }).click();
@@ -120,7 +115,7 @@ test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la 
   await expect(page.getByText("Ese mantenimiento ya se reservó o se cerró.")).toBeVisible();
 
   // Reservar: una reserva directa del cliente y su vehículo, con el aviso del mantenimiento (ya avisado: en "Avisados")
-  await page.goto("/panel/mantenimientos?mostrar=avisados");
+  await verAtrasados(page);
   await filaV.getByRole("link", { name: "Reservar" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/agenda/nueva\\?cliente=${clienteV}&vehiculo=\\d+&recordatorio=${vencido}(?:[?&]volver=[^&#]*)?$`));
   // El mantenimiento que se agenda, con su vencimiento en una insignia (pulido 10.2)
@@ -148,7 +143,7 @@ test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la 
   expect(await estadoDe(vencido)).toMatchObject({ estado: "agendado", trabajo: reservaId });
 
   // Ya no está abierto; en la ficha del cliente, agendado y con su reserva
-  await page.goto("/panel/mantenimientos?mostrar=todos");
+  await verAtrasados(page);
   await expect(page.getByRole("heading", { level: 1, name: "Mantenimientos" })).toBeVisible();
   await expect(page.getByText(placaV)).toHaveCount(0);
   // En "Cerrados", agendado y con su reserva (pedido 20)
@@ -174,7 +169,7 @@ test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la 
   await form.getByRole("button", { name: "Cancelar reserva" }).click();
   await expect(page.getByText("Reserva cancelada.")).toBeVisible();
   expect(await estadoDe(vencido)).toMatchObject({ estado: "avisado", trabajo: null });
-  await page.goto("/panel/mantenimientos?mostrar=avisados");
+  await verAtrasados(page);
   await expect(vencidos(page).getByRole("listitem").filter({ hasText: placaV })).toContainText(/Avisado el/);
 });
 
@@ -187,6 +182,7 @@ test("solo con Mantenimientos se entra; sin Agenda y Pagos no se agenda; el perf
   await ingresar(page, `mant-hu38-${s}`, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
   await page.getByRole("link", { name: "Mantenimientos" }).first().click();
+  await page.getByRole("link", { name: /^Atrasados: / }).click();
   const fila = vencidos(page).getByRole("listitem").filter({ hasText: placa });
   await expect(fila.getByRole("button", { name: "Avisar por WhatsApp" })).toBeVisible();
   await expect(fila.getByRole("button", { name: /^Más: / })).toBeVisible();
@@ -282,7 +278,7 @@ test("en la ficha del vehículo: agregar un mantenimiento anterior al sistema, e
   await cargar();
   await expect(agregar.getByText("Ese vehículo ya tiene un mantenimiento de ese servicio por hacer: está en su lista.")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.goto("/panel/mantenimientos");
+  await verAtrasados(page);
   await expect(vencidos(page).getByRole("listitem").filter({ hasText: placa })).toContainText("cada 3 meses");
 
   // Editar: cada 2 meses y otra fecha

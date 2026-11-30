@@ -2,17 +2,16 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { CalendarIcon, ChevronDownIcon, ChevronRightIcon, TriangleAlertIcon } from "lucide-react";
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, TriangleAlertIcon } from "lucide-react";
 import { AvisarPorWhatsApp } from "@/componentes/panel/avisar-whatsapp";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { Paginacion } from "@/componentes/panel/paginacion";
 import { conPagina, leerPagina } from "@/lib/paginacion";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
-import { BarraLista } from "@/componentes/panel/barra-lista";
-import { Filtros } from "@/componentes/panel/filtros";
 import { buttonVariants } from "@/componentes/ui/button";
-import { diaYHora, fechaConMes, fechaEnBolivia } from "@/lib/fechas";
+import { diaYHora, fechaConMes, fechaEnBolivia, mesYAnio } from "@/lib/fechas";
+import { DIA_CORTO, diaDeLaSemana } from "@/modulos/agenda/reglas";
 import { puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
 import { enlaceWhatsApp } from "@/lib/whatsapp";
@@ -29,8 +28,6 @@ import {
   type MantenimientoPorAvisar,
 } from "@/modulos/mantenimientos/consultas";
 import {
-  agruparPorMes,
-  DIAS_PROXIMOS,
   textoCadaMeses,
   NOMBRE_ESTADO_RECORDATORIO,
   seccionMantenimiento,
@@ -66,11 +63,7 @@ export default function PaginaMantenimientos({ searchParams }: PageProps<"/panel
   );
 }
 
-/** Qué se ve en la línea de tiempo (30/11): por defecto, a quién falta avisar (la tarea del día). */
-const MOSTRAR = { "sin-avisar": "Sin avisar", avisados: "Avisados", todos: "Todos" } as const;
-type Mostrar = keyof typeof MOSTRAR;
 const RUTA = "/panel/mantenimientos";
-const enlace = (mostrar: Mostrar) => (mostrar === "sin-avisar" ? RUTA : `${RUTA}?mostrar=${mostrar}`);
 const HISTORIAL = `${RUTA}?vista=cerrados`;
 /** Su reserva u orden, si quien mira puede abrirla, y que vuelva al historial (pedido 43). */
 function trabajoCerrado(m: MantenimientoCerrado, ve: { ordenes: boolean; agenda: boolean }) {
@@ -78,6 +71,23 @@ function trabajoCerrado(m: MantenimientoCerrado, ve: { ordenes: boolean; agenda:
   return t ? { ...t, href: conDesde(t.href, HISTORIAL) } : null;
 }
 const cantidad = (n: number) => (n === 1 ? "1 mantenimiento" : `${n} mantenimientos`);
+/** Un mes de la dirección ("2026-12") o, si no sirve, el de hoy. */
+const leerMes = (texto: unknown, hoy: string) => (typeof texto === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(texto) ? texto : hoy.slice(0, 7));
+/** Un día de la dirección ("2026-12-03"), si es válido. */
+const leerDia = (texto: unknown) => (typeof texto === "string" && /^\d{4}-\d{2}-\d{2}$/.test(texto) && !Number.isNaN(Date.parse(texto)) ? texto : null);
+const enlaceMes = (mes: string, dia?: string | null, atrasados = false) => {
+  const q = new URLSearchParams({ mes });
+  if (dia) q.set("dia", dia);
+  if (atrasados) q.set("ver", "atrasados");
+  return `${RUTA}?${q.toString()}` as Route;
+};
+/** "2026-12" más o menos meses. */
+function otroMes(mes: string, delta: number): string {
+  const [a, m] = mes.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+const NOMBRE_DIA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 async function Listas({ searchParams }: Pick<PageProps<"/panel/mantenimientos">, "searchParams">) {
   const usuario = await exigirModulo("mantenimientos");
@@ -92,23 +102,29 @@ async function Listas({ searchParams }: Pick<PageProps<"/panel/mantenimientos">,
       </>
     );
   }
-  const mostrar = (Object.keys(MOSTRAR) as Mostrar[]).find((m) => m === parametros.mostrar) ?? "sin-avisar";
   return (
     <>
       <EncabezadoPagina titulo="Mantenimientos" />
-      {await lineaDeTiempo(mostrar, hoy, puedeVerModulo(usuario, "agenda") && puedeVerModulo(usuario, "pagos"), puedeVerModulo(usuario, "clientes"))}
+      {await calendario({
+        mes: leerMes(parametros.mes, hoy),
+        dia: leerDia(parametros.dia),
+        verAtrasados: parametros.ver === "atrasados",
+        hoy,
+        puedeAgendar: puedeVerModulo(usuario, "agenda") && puedeVerModulo(usuario, "pagos"),
+        verClientes: puedeVerModulo(usuario, "clientes"),
+      })}
     </>
   );
 }
 
 /**
- * Una sola línea de tiempo (30/11, a pedido del desarrollador: tres pestañas partían lo mismo y la frontera de los 15
- * días no se entendía), de lo más urgente a lo más lejano, con la forma de la Agenda del celular (el día a la izquierda):
- * "Atrasados" (en rojo) y "Próximos 15 días", con "Avisar"; después cada mes, plegado con su cantidad, solo con
- * "Reservar" (antes de los 15 días no se avisa: el mensaje dice que ya le toca). Arriba, sin avisar, avisados o todos;
- * al final, el historial.
+ * Mantenimientos en un calendario (30/11, elegido entre cinco prototipos: el dueño lo usa sobre todo en la computadora).
+ * Arriba, los atrasados en una franja roja que se abre (lo más urgente, y no caben en un mes); el mes con los días que
+ * vence algo (en la computadora, con los nombres; en el celular, un punto) y, al costado o debajo, la lista del día
+ * elegido con sus acciones. "Avisar" solo hasta 15 días antes (el mensaje dice que ya le toca); al final, el historial.
  */
-async function lineaDeTiempo(mostrar: Mostrar, hoy: string, puedeAgendar: boolean, verClientes: boolean) {
+async function calendario(o: { mes: string; dia: string | null; verAtrasados: boolean; hoy: string; puedeAgendar: boolean; verClientes: boolean }) {
+  const { mes, verAtrasados, hoy, puedeAgendar, verClientes } = o;
   const [porAvisar, masAdelante, cuentas, negocio, plantillas] = await Promise.all([
     mantenimientosPorAvisar(hoy),
     mantenimientosMasAdelante(hoy),
@@ -116,45 +132,55 @@ async function lineaDeTiempo(mostrar: Mostrar, hoy: string, puedeAgendar: boolea
     obtenerDatosPublicos(),
     obtenerPlantillas(),
   ]);
-  const todos = [...porAvisar, ...masAdelante];
-  const cuenta = { "sin-avisar": todos.filter((m) => !m.avisadoAt).length, avisados: todos.filter((m) => m.avisadoAt).length, todos: todos.length };
-  const visibles = todos.filter((m) => (mostrar === "todos" ? true : mostrar === "avisados" ? !!m.avisadoAt : !m.avisadoAt));
+  const abiertos = [...porAvisar, ...masAdelante];
+  const atrasados = abiertos.filter((m) => m.fechaProgramada < hoy);
+  const porDia = new Map<string, MantenimientoPorAvisar[]>();
+  for (const m of abiertos) if (m.fechaProgramada >= hoy) porDia.set(m.fechaProgramada, [...(porDia.get(m.fechaProgramada) ?? []), m]);
+  // El día elegido: el de la dirección; si no, hoy (en el mes de hoy) o el primero del mes con algo
+  const delMes = [...porDia.keys()].filter((d) => d.startsWith(mes)).sort();
+  const dia = o.dia?.startsWith(mes) ? o.dia : mes === hoy.slice(0, 7) ? hoy : (delMes[0] ?? `${mes}-01`);
   const mensaje = { plantilla: plantillas.mantenimiento, negocio: negocio.nombre };
+  const aqui = enlaceMes(mes, dia, verAtrasados);
   // La fila abre la ficha del vehículo, donde están sus mantenimientos y su historia (30/11; antes, la del cliente)
-  const aVehiculo = (m: MantenimientoPorAvisar) =>
-    verClientes ? { href: conDesde(rutaVehiculo(m.clienteId, m.vehiculoId), enlace(mostrar)), etiqueta: etiquetaAbierto(m, hoy) } : {};
-  const fila = (m: MantenimientoPorAvisar) => (
-    <FilaLinea key={m.id} m={m} hoy={hoy} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={seccionMantenimiento(m.fechaProgramada, hoy) !== null} {...aVehiculo(m)} />
+  const aVehiculo = (m: MantenimientoPorAvisar) => (verClientes ? { href: conDesde(rutaVehiculo(m.clienteId, m.vehiculoId), aqui), etiqueta: etiquetaAbierto(m, hoy) } : {});
+  const fila = (m: MantenimientoPorAvisar, conFecha: boolean) => (
+    <FilaMantenimiento key={m.id} m={m} hoy={hoy} conFecha={conFecha} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={seccionMantenimiento(m.fechaProgramada, hoy) !== null} desde={aqui} {...aVehiculo(m)} />
   );
-  const atrasados = visibles.filter((m) => m.fechaProgramada < hoy);
-  const proximos = visibles.filter((m) => seccionMantenimiento(m.fechaProgramada, hoy) === "proximo");
-  const despues = agruparPorMes(
-    visibles.filter((m) => seccionMantenimiento(m.fechaProgramada, hoy) === null),
-    (m) => m.fechaProgramada,
+  const delDia = porDia.get(dia) ?? [];
+  const proximos = abiertos.filter((m) => m.fechaProgramada > dia).slice(0, 5);
+  const tituloDia = `${dia === hoy ? "Hoy, " : ""}${NOMBRE_DIA[diaDeLaSemana(dia) - 1]} ${Number(dia.slice(8, 10))} de ${mesYAnio(dia).split(" ")[0].toLowerCase()}`;
+  const lista = verAtrasados ? (
+    <ListaDelDia titulo={`Atrasados (${atrasados.length})`} rojo>
+      {atrasados.map((m) => fila(m, true))}
+    </ListaDelDia>
+  ) : delDia.length > 0 ? (
+    <ListaDelDia titulo={tituloDia}>{delDia.map((m) => fila(m, false))}</ListaDelDia>
+  ) : (
+    // Un día sin nada no deja la lista vacía: muestra lo que viene, con su fecha
+    <ListaDelDia titulo={`${tituloDia}: nada vence`} subtitulo="Lo próximo" vacio="No hay mantenimientos que vengan.">
+      {proximos.map((m) => fila(m, true))}
+    </ListaDelDia>
   );
-  const vacio = visibles.length === 0;
   return (
     <>
-      {/* En la barra de las listas: en el celular, deslizable (en 360 px no entraban) */}
-      <BarraLista filtros={<Filtros etiqueta="Mostrar" filtros={(Object.keys(MOSTRAR) as Mostrar[]).map((m) => ({ href: enlace(m) as Route, texto: MOSTRAR[m], cuenta: cuenta[m], activo: m === mostrar }))} />} />
-      {vacio && (
-        <EstadoVacio>{mostrar === "sin-avisar" ? "Nadie para avisar: todos los mantenimientos abiertos ya se avisaron." : mostrar === "avisados" ? "Todavía no se avisó ninguno." : "No hay mantenimientos abiertos."}</EstadoVacio>
-      )}
       {atrasados.length > 0 && (
-        <Tramo titulo="Atrasados" cantidad={atrasados.length} rojo>
-          {atrasados.map(fila)}
-        </Tramo>
+        <Link
+          href={enlaceMes(mes, dia, !verAtrasados)}
+          scroll={false}
+          aria-current={verAtrasados ? "true" : undefined}
+          className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-peligro/25 bg-peligro-fondo px-4 py-3 font-semibold text-peligro hover:bg-peligro-fondo/70"
+        >
+          <span className="flex items-center gap-2">
+            <TriangleAlertIcon className="size-4" aria-hidden />
+            Atrasados: {cantidad(atrasados.length)}
+          </span>
+          <span className="text-sm">{verAtrasados ? "Ver el día" : "Ver ›"}</span>
+        </Link>
       )}
-      {proximos.length > 0 && (
-        <Tramo titulo={`Próximos ${DIAS_PROXIMOS} días`} cantidad={proximos.length}>
-          {proximos.map(fila)}
-        </Tramo>
-      )}
-      {despues.map((g) => (
-        <Tramo key={g.mes} titulo={g.titulo} cantidad={g.elementos.length} plegado>
-          {g.elementos.map(fila)}
-        </Tramo>
-      ))}
+      <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_24rem] @4xl:gap-6">
+        <Mes mes={mes} dia={verAtrasados ? null : dia} hoy={hoy} porDia={porDia} />
+        <div className="@4xl:sticky @4xl:top-4">{lista}</div>
+      </div>
       {cuentas.cerrados > 0 && (
         <Link href={HISTORIAL} className="tt-tarjeta-panel flex min-h-11 items-center justify-between gap-3 px-4 py-3 font-medium hover:bg-superficie/60">
           <span>
@@ -167,65 +193,115 @@ async function lineaDeTiempo(mostrar: Mostrar, hoy: string, puedeAgendar: boolea
   );
 }
 
-/** Un tramo de la línea de tiempo, en su tarjeta: los meses lejanos, plegados (se ve el ritmo: "Enero 2027 (8)"). */
-function Tramo({ titulo, cantidad: n, rojo = false, plegado = false, children }: { titulo: string; cantidad: number; rojo?: boolean; plegado?: boolean; children: React.ReactNode }) {
-  const cabecera = (
-    <>
-      <span className={cn("tt-titulo-sub", rojo && "text-peligro")}>
-        {rojo && <TriangleAlertIcon className="mr-1.5 inline size-4 -translate-y-px" aria-hidden />}
-        {titulo} <span className="font-normal tabular-nums text-tinta-suave">({n})</span>
-      </span>
-    </>
-  );
-  const lista = (
-    <ul aria-label={`${titulo}, ${cantidad(n)}`} className="flex flex-col divide-y divide-border border-t border-border">
-      {children}
-    </ul>
-  );
-  if (plegado) {
-    return (
-      <details className="group tt-tarjeta-panel overflow-hidden">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-superficie/60 [&::-webkit-details-marker]:hidden">
-          {cabecera}
-          <ChevronDownIcon className="size-4 text-tinta-suave group-open:rotate-180" aria-hidden />
-        </summary>
-        {lista}
-      </details>
-    );
-  }
+/** El mes: siete columnas desde el lunes. En la computadora, cada día con los nombres; en el celular, un punto. */
+function Mes({ mes, dia, hoy, porDia }: { mes: string; dia: string | null; hoy: string; porDia: Map<string, MantenimientoPorAvisar[]> }) {
+  const primero = `${mes}-01`;
+  const [a, m] = mes.split("-").map(Number);
+  const diasDelMes = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const huecos = diaDeLaSemana(primero) - 1;
+  const titulo = mesYAnio(primero);
+  const dias = Array.from({ length: diasDelMes }, (_, k) => `${mes}-${String(k + 1).padStart(2, "0")}`);
   return (
-    <section aria-label={`${titulo}, ${cantidad(n)}`} className="tt-tarjeta-panel overflow-hidden">
-      <div className="flex min-h-12 items-center px-4 py-3">{cabecera}</div>
-      {lista}
+    <section aria-label={`Calendario de ${titulo}`} className="tt-tarjeta-panel overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-2">
+        <Link href={enlaceMes(otroMes(mes, -1))} scroll={false} aria-label="Mes anterior" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
+          <ChevronLeftIcon />
+        </Link>
+        <h2 className="tt-titulo-seccion">{titulo}</h2>
+        <Link href={enlaceMes(otroMes(mes, 1))} scroll={false} aria-label="Mes siguiente" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
+          <ChevronRightIcon />
+        </Link>
+      </div>
+      <div className="grid grid-cols-7 gap-px bg-border @4xl:gap-1 @4xl:bg-transparent @4xl:p-2">
+        {DIA_CORTO.map((d) => (
+          <span key={d} aria-hidden className="bg-fondo py-1.5 text-center text-xs font-semibold text-tinta-suave @4xl:bg-transparent">
+            {d}
+          </span>
+        ))}
+        {Array.from({ length: huecos }, (_, k) => (
+          <span key={`h${k}`} aria-hidden className="bg-fondo @4xl:bg-transparent" />
+        ))}
+        {dias.map((d) => {
+          const items = porDia.get(d) ?? [];
+          const elegido = d === dia;
+          const esHoy = d === hoy;
+          const pasado = d < hoy;
+          return (
+            <Link
+              key={d}
+              href={enlaceMes(mes, d)}
+              scroll={false}
+              aria-current={elegido ? "date" : undefined}
+              aria-label={`${Number(d.slice(8))}${esHoy ? ", hoy" : ""}${items.length ? `, ${cantidad(items.length)}` : ""}`}
+              className={cn(
+                "flex min-h-11 flex-col items-center justify-center gap-1 bg-fondo py-1.5 hover:bg-fondo-panel",
+                "@4xl:min-h-24 @4xl:items-stretch @4xl:justify-start @4xl:rounded-md @4xl:border @4xl:border-border @4xl:p-1.5",
+                elegido && "bg-neutro-fondo @4xl:border-tinta @4xl:bg-fondo-panel",
+                pasado && "text-tinta-suave",
+              )}
+            >
+              <span className={cn("grid size-7 place-items-center rounded-full text-sm tabular-nums", esHoy && "bg-tinta font-bold text-fondo", elegido && !esHoy && "font-bold")}>{Number(d.slice(8))}</span>
+              {/* En el celular, un punto; en la computadora, los nombres (hasta tres y cuántos más) */}
+              {items.length > 0 && <span aria-hidden className="size-1.5 rounded-full bg-rojo @4xl:hidden" />}
+              {items.length > 0 && (
+                <span aria-hidden className="hidden min-w-0 flex-col gap-0.5 @4xl:flex">
+                  {items.slice(0, 3).map((x) => (
+                    <span key={x.id} className={cn("truncate rounded-sm px-1 text-xs", x.avisadoAt ? "bg-neutro-fondo text-tinta-media" : "bg-info-fondo text-info")}>
+                      {x.cliente.split(" ")[0]}
+                    </span>
+                  ))}
+                  {items.length > 3 && <span className="px-1 text-xs text-tinta-suave">+{items.length - 3} más</span>}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+        {/* Hasta completar la última semana: en el celular, sin huecos grises */}
+        {Array.from({ length: (7 - ((huecos + diasDelMes) % 7)) % 7 }, (_, k) => (
+          <span key={`f${k}`} aria-hidden className="bg-fondo @4xl:bg-transparent" />
+        ))}
+      </div>
     </section>
   );
 }
 
-/** El día, a la izquierda, como en la Agenda: el número grande y el mes debajo (en rojo si ya venció). */
+/** La lista del día elegido (o la de los atrasados), en su tarjeta. */
+function ListaDelDia({ titulo, subtitulo, rojo = false, vacio, children }: { titulo: string; subtitulo?: string; rojo?: boolean; vacio?: string; children: React.ReactNode[] }) {
+  return (
+    <section aria-label={titulo} className="tt-tarjeta-panel overflow-hidden">
+      <h2 className={cn("tt-titulo-sub border-b border-border px-4 py-3", rojo && "text-peligro")}>{titulo}</h2>
+      {subtitulo && children.length > 0 && <p className="border-b border-border bg-fondo-panel px-4 py-2 text-sm font-semibold text-tinta-suave">{subtitulo}</p>}
+      {children.length === 0 ? (
+        <p className="px-4 py-3 text-tinta-suave">{vacio}</p>
+      ) : (
+        <ul aria-label={titulo} className="flex flex-col divide-y divide-border">
+          {children}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** El día de un atrasado, a la izquierda (en la lista del día no hace falta: es ese día). */
 function Dia({ fecha, hoy }: { fecha: string; hoy: string }) {
   const mes = new Date(`${fecha}T12:00:00Z`).toLocaleDateString("es-BO", { month: "short", timeZone: "UTC" }).replace(".", "");
-  const otroAnio = fecha.slice(0, 4) !== hoy.slice(0, 4);
   return (
-    <span aria-hidden className={cn("flex w-11 shrink-0 flex-col items-center leading-tight", fecha < hoy && "text-peligro")}>
-      <span className="text-xl font-bold tabular-nums">{Number(fecha.slice(8, 10))}</span>
+    <span aria-hidden className={cn("flex w-10 shrink-0 flex-col items-center leading-tight", fecha < hoy && "text-peligro")}>
+      <span className="text-lg font-bold tabular-nums">{Number(fecha.slice(8, 10))}</span>
       <span className="text-[0.6875rem] font-semibold tracking-wide uppercase">{mes}</span>
-      {otroAnio && <span className="text-[0.6875rem] tabular-nums text-tinta-suave">{fecha.slice(0, 4)}</span>}
     </span>
   );
 }
 
-/**
- * Una fila de la línea de tiempo: el día, la foto, de quién y qué, cuándo (en rojo si ya venció) y si ya se le avisó; las
- * acciones a la derecha en la computadora y debajo en el celular. Toda la fila abre la ficha del vehículo.
- */
-function FilaLinea(props: { m: MantenimientoPorAvisar; hoy: string; mensaje: { plantilla: string; negocio: string }; puedeAgendar: boolean; conAviso: boolean; href?: string; etiqueta?: string }) {
-  const { m, hoy, mensaje, puedeAgendar, conAviso, href, etiqueta } = props;
+/** Una fila: (el día), la foto, de quién y qué, cuándo y si ya se avisó; las acciones debajo. Abre la ficha del vehículo. */
+function FilaMantenimiento(props: { m: MantenimientoPorAvisar; hoy: string; conFecha: boolean; mensaje: { plantilla: string; negocio: string }; puedeAgendar: boolean; conAviso: boolean; desde: string; href?: string; etiqueta?: string }) {
+  const { m, hoy, conFecha, mensaje, puedeAgendar, conAviso, desde, href, etiqueta } = props;
   const texto = textoVencimiento(m.fechaProgramada, hoy);
   return (
-    <li className="flex flex-col gap-3 px-4 py-3 @3xl:flex-row @3xl:items-center @3xl:gap-6">
+    <li className="flex flex-col gap-3 px-4 py-3">
       <DatosDeFila href={href} etiqueta={etiqueta}>
         <span className="flex items-center gap-3">
-          <Dia fecha={m.fechaProgramada} hoy={hoy} />
+          {conFecha && <Dia fecha={m.fechaProgramada} hoy={hoy} />}
           <Miniatura url={m.miniatura} className="w-12" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="font-semibold">{m.cliente}</span>
@@ -245,7 +321,7 @@ function FilaLinea(props: { m: MantenimientoPorAvisar; hoy: string; mensaje: { p
           </span>
         </span>
       </DatosDeFila>
-      <Acciones m={m} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={conAviso} />
+      <Acciones m={m} mensaje={mensaje} puedeAgendar={puedeAgendar} conAviso={conAviso} desde={desde} />
     </li>
   );
 }
@@ -323,7 +399,7 @@ function Avisado({ m }: { m: MantenimientoPorAvisar }) {
 }
 
 /** Avisar por WhatsApp, reservar y "No le interesa": en la tabla, en una fila; en la tarjeta, "No le interesa" debajo. */
-function Acciones({ m, mensaje, puedeAgendar, conAviso, enTabla = false }: { m: MantenimientoPorAvisar; mensaje: { plantilla: string; negocio: string }; puedeAgendar: boolean; conAviso: boolean; enTabla?: boolean }) {
+function Acciones({ m, mensaje, puedeAgendar, conAviso, desde = RUTA, enTabla = false }: { m: MantenimientoPorAvisar; mensaje: { plantilla: string; negocio: string }; puedeAgendar: boolean; conAviso: boolean; /** La vista de la que se viene: "Volver" lleva ahí (el día o los atrasados). */ desde?: string; enTabla?: boolean }) {
   const vehiculo = { marca: m.marca, modelo: m.modelo, placa: m.placa };
   const agendar = new URLSearchParams({ cliente: String(m.clienteId), vehiculo: String(m.vehiculoId), recordatorio: String(m.id) });
   const botones = (
@@ -338,7 +414,7 @@ function Acciones({ m, mensaje, puedeAgendar, conAviso, enTabla = false }: { m: 
         />
       )}
       {puedeAgendar && (
-        <Link href={conDesde(`/panel/agenda/nueva?${agendar.toString()}`, RUTA)} className={cn(buttonVariants({ variant: "outline" }))}>
+        <Link href={conDesde(`/panel/agenda/nueva?${agendar.toString()}`, desde)} className={cn(buttonVariants({ variant: "outline" }))}>
           <CalendarIcon />
           Reservar
         </Link>

@@ -11,7 +11,7 @@ import type { Sugerencia } from "@/modulos/cotizaciones/reglas";
  * pantalla (C4-taller-entrega.md §5, "Próximos 15 días"), no un valor del negocio: cada cuánto toca el mantenimiento
  * sí es configurable (en cada servicio del catálogo y en cada plan, pedido 21). Hacerlo configurable es el pedido 19.
  */
-export const DIAS_PROXIMOS = 15;
+const DIAS_PROXIMOS = 15;
 
 /** Los que todavía se avisan: ni agendados ni cerrados. */
 export const ESTADOS_RECORDATORIO_ABIERTO = ["pendiente", "avisado"] as const satisfies readonly EstadoRecordatorio[];

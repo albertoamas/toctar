@@ -86,7 +86,7 @@ test("del día de ingreso al próximo mantenimiento agendado", async ({ page }, 
 
   // 5. Pasan los meses (se adelanta la fecha en la base): le toca el mantenimiento y se agenda
   await consultar("update recordatorio_mantenimiento set fecha_programada = $2::date - 1 where id = $1", [recordatorioId, hoy()]);
-  await page.goto("/panel/mantenimientos");
+  await page.goto("/panel/mantenimientos?ver=atrasados");
   const fila = page.getByRole("list", { name: /^Atrasados/ }).getByRole("listitem").filter({ hasText: placa });
   await expect(fila).toContainText("venció ayer", { ignoreCase: true });
   await fila.getByRole("link", { name: "Reservar" }).click();
