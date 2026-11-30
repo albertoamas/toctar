@@ -160,7 +160,7 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   await expect(page.getByText(/^Cotización creada\./)).toBeVisible();
   // Recorrido visual del 23/11: la placa como título; el número y el estado, debajo
   await expect(page.getByRole("heading", { level: 1, name: `CN25${s}1` })).toBeVisible();
-  await expect(page.getByRole("main").getByText(`Cotización ${c.numero}`)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Datos de la cotización" }).getByText(c.numero, { exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByText("Pendiente", { exact: true })).toBeVisible();
   const versiones = page.getByRole("region", { name: "Precio" });
   await expect(versiones).toContainText("600,50 Bs");
