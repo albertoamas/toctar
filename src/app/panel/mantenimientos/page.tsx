@@ -166,14 +166,20 @@ function Mes({ mes, dia, hoy, porDia }: { mes: string; dia: string | null; hoy: 
   const dias = Array.from({ length: diasDelMes }, (_, k) => `${mes}-${String(k + 1).padStart(2, "0")}`);
   return (
     <section aria-label={`Calendario de ${titulo}`} className="tt-tarjeta-panel overflow-hidden">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-2">
-        <Link href={enlaceMes(otroMes(mes, -1))} scroll={false} aria-label="Mes anterior" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
-          <ChevronLeftIcon />
-        </Link>
+      {/* El mes a la izquierda; "Hoy" y las flechas a la derecha (30/11: "Hoy" vuelve al mes actual con hoy marcado) */}
+      <div className="flex items-center justify-between gap-2 border-b border-border py-2 pr-2 pl-4">
         <h2 className="tt-titulo-seccion">{titulo}</h2>
-        <Link href={enlaceMes(otroMes(mes, 1))} scroll={false} aria-label="Mes siguiente" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
-          <ChevronRightIcon />
-        </Link>
+        <span className="flex items-center gap-1">
+          <Link href={enlaceMes(hoy.slice(0, 7), hoy)} scroll={false} aria-current={dia === hoy ? "date" : undefined} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mr-1")}>
+            Hoy
+          </Link>
+          <Link href={enlaceMes(otroMes(mes, -1))} scroll={false} aria-label="Mes anterior" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
+            <ChevronLeftIcon />
+          </Link>
+          <Link href={enlaceMes(otroMes(mes, 1))} scroll={false} aria-label="Mes siguiente" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
+            <ChevronRightIcon />
+          </Link>
+        </span>
       </div>
       <div className="grid grid-cols-7 gap-px bg-border @4xl:gap-1 @4xl:bg-transparent @4xl:p-2">
         {DIA_CORTO.map((d) => (
@@ -199,17 +205,33 @@ function Mes({ mes, dia, hoy, porDia }: { mes: string; dia: string | null; hoy: 
               className={cn(
                 "flex min-h-11 flex-col items-center justify-center gap-1 bg-fondo py-1.5 hover:bg-fondo-panel",
                 "@4xl:min-h-20 @4xl:items-start @4xl:justify-start @4xl:rounded-md @4xl:border @4xl:border-border @4xl:p-1.5",
-                elegido && "bg-neutro-fondo @4xl:border-tinta @4xl:bg-fondo-panel",
                 pasado && "text-tinta-suave",
+                // Un día con atrasados, pintado en rojo suave: se ve de lejos (30/11)
+                pasado && items.length > 0 && "bg-peligro-fondo text-peligro @4xl:border-peligro/30",
+                elegido && "bg-neutro-fondo @4xl:border-tinta @4xl:bg-fondo-panel",
+                elegido && pasado && items.length > 0 && "bg-peligro-fondo @4xl:bg-peligro-fondo",
               )}
             >
               <span className={cn("grid size-7 place-items-center rounded-full text-sm tabular-nums", esHoy && "bg-tinta font-bold text-fondo", elegido && !esHoy && "font-bold")}>{Number(d.slice(8))}</span>
               {/* Un punto rojo en los días con algo (30/11: sin los nombres, se tocan para verlos); si son varios, cuántos */}
+              {/* En el celular, un punto (y cuántos, si son varios) */}
               {items.length > 0 && (
-                // En un día pasado, el rojo oscuro de lo atrasado
-                <span aria-hidden className={cn("flex items-center gap-1 text-xs font-semibold @4xl:mt-auto @4xl:self-center", pasado ? "text-peligro" : "text-rojo-texto")}>
+                <span aria-hidden className={cn("flex items-center gap-1 text-xs font-semibold @4xl:hidden", pasado ? "text-peligro" : "text-rojo-texto")}>
                   <span className={cn("size-2 rounded-full", pasado ? "bg-peligro" : "bg-rojo")} />
                   {items.length > 1 && <span className="tabular-nums">{items.length}</span>}
+                </span>
+              )}
+              {/* En la computadora, una pastilla con cuántos (30/11: el punto no se distinguía): roja llena si ya vencieron,
+                  con borde rojo si vienen */}
+              {items.length > 0 && (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "mt-auto hidden min-w-7 self-center rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums @4xl:block",
+                    pasado ? "bg-peligro text-fondo" : "border border-rojo bg-fondo text-rojo-texto",
+                  )}
+                >
+                  {items.length}
                 </span>
               )}
             </Link>
