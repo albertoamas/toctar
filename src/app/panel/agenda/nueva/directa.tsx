@@ -223,8 +223,9 @@ export async function ReservaConNuevos({
             tamanos,
             catalogo,
             opcionesPorTamano: opcionesPor,
-            // "Buscar un cliente registrado" o, con un cliente registrado, "Atrás" a sus vehículos
-            volverAElegir: clienteId === null ? direccion({}) : direccion({ cliente: clienteId }),
+            // "Atrás" a elegir el cliente (30/11: desde el 24/11 sus vehículos se eligen en este mismo paso, así que volver
+            // "a sus vehículos" dejaba en la misma pantalla y el botón no hacía nada)
+            volverAElegir: direccion({}),
             conCliente: direccion({ cliente: 0 }),
             conVehiculo: clienteId === null ? undefined : direccion({ cliente: clienteId, vehiculo: 0 }),
             clientes,

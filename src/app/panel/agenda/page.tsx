@@ -56,6 +56,8 @@ export default function PaginaAgenda({ searchParams }: PageProps<"/panel/agenda"
 }
 
 const RUTA = "/panel/agenda";
+/** Cuántas de "Por reservar" se ven antes de "Ver las N". */
+const PRIMERAS = 10;
 type Ver = "no-llegaron" | "por-reservar" | null;
 const enlace = (mes: string, dia?: string | null, ver?: Ver) => {
   const q = new URLSearchParams({ mes });
@@ -86,6 +88,7 @@ async function Tablero({ searchParams }: Pick<PageProps<"/panel/agenda">, "searc
             mes={leerMes(parametros.mes, hoy)}
             dia={leerDia(parametros.dia)}
             ver={ver}
+            todas={parametros.todas === "1"}
             hoy={hoy}
             conOrdenes={conOrdenes}
             conMontos={conMontos}
@@ -104,8 +107,8 @@ async function Tablero({ searchParams }: Pick<PageProps<"/panel/agenda">, "searc
  * esperan fecha (en ámbar). El mes con los días que llega algo (y los ocupados por una reserva de varios días, más
  * suaves) y, al costado o debajo, lo del día tocado con "Reservar este día". Lo que está en el taller, en Taller.
  */
-async function Calendario(props: { mes: string; dia: string | null; ver: Ver; hoy: string; conOrdenes: boolean; conMontos: boolean; recibe: boolean; desde: string }) {
-  const { mes, ver, hoy, conOrdenes, conMontos, recibe, desde } = props;
+async function Calendario(props: { mes: string; dia: string | null; ver: Ver; todas: boolean; hoy: string; conOrdenes: boolean; conMontos: boolean; recibe: boolean; desde: string }) {
+  const { mes, ver, todas, hoy, conOrdenes, conMontos, recibe, desde } = props;
   const primero = `${mes}-01`;
   const [a, m] = mes.split("-").map(Number);
   const ultimo = `${mes}-${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, "0")}`;
@@ -143,7 +146,20 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; ho
     lista = (
       <section aria-label="Por reservar" className="flex flex-col gap-2">
         <h2 className="tt-titulo-sub text-aviso">Por reservar ({porReservar.length})</h2>
-        {porReservar.length === 0 ? <EstadoVacio>Ninguna cotización aceptada espera fecha.</EstadoVacio> : <ListaFilas etiqueta="Por reservar" filas={porReservar.map(filaPorReservar)} />}
+        {porReservar.length === 0 ? (
+          <EstadoVacio>Ninguna cotización aceptada espera fecha.</EstadoVacio>
+        ) : (
+          // Las que esperan hace más tiempo, primero; con muchas, las primeras y "Ver las N" (30/11: la lista no tenía fin).
+          // En la computadora, la lista se desplaza dentro de su lugar al costado del calendario
+          <div className="flex flex-col gap-2 @4xl:max-h-[70vh] @4xl:overflow-y-auto">
+            <ListaFilas etiqueta="Por reservar" filas={(todas ? porReservar : porReservar.slice(0, PRIMERAS)).map(filaPorReservar)} />
+            {!todas && porReservar.length > PRIMERAS && (
+              <Link href={`${enlace(mes, dia, "por-reservar")}&todas=1` as Route} scroll={false} className={cn(buttonVariants({ variant: "outline" }), "self-start")}>
+                Ver las {porReservar.length}
+              </Link>
+            )}
+          </div>
+        )}
       </section>
     );
   } else {
