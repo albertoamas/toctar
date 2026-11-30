@@ -68,17 +68,25 @@ export function FilaCliente({ href, nombre, telefono, conWhatsApp }: { href: str
   return (
     <div className="flex items-center">
       <div className="min-w-0 flex-1">{fila}</div>
-      <a
-        href={enlaceWhatsApp(telefono)}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`Escribir por WhatsApp a ${nombre}`}
-        title="Escribir por WhatsApp"
-        className={`${buttonVariants({ variant: "accion", size: "icon" })} mr-4 shrink-0`}
-      >
-        <IconoWhatsApp />
-      </a>
+      <BotonWhatsApp telefono={telefono} nombre={nombre} className="mr-4" />
     </div>
+  );
+}
+
+/** El botón para escribirle a alguien por WhatsApp en una fila de datos: el mismo en la orden, la reserva, la cotización y
+ * la ficha del cliente (30/11). */
+export function BotonWhatsApp({ telefono, nombre, className }: { telefono: string; nombre: string; className?: string }) {
+  return (
+    <a
+      href={enlaceWhatsApp(telefono)}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Escribir por WhatsApp a ${nombre}`}
+      title="Escribir por WhatsApp"
+      className={`${buttonVariants({ variant: "accion", size: "icon" })} shrink-0 ${className ?? ""}`}
+    >
+      <IconoWhatsApp />
+    </a>
   );
 }
 

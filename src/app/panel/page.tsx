@@ -206,13 +206,14 @@ async function Contenido() {
         {(ve("cotizaciones") || ve("agenda")) && (
           <div className="grid grid-cols-2 gap-2 @xl:flex">
             {ve("cotizaciones") && (
-              <Link href={conDesde("/panel/cotizaciones/nueva", INICIO)} className={cn(buttonVariants({ variant: "outline" }), !ve("agenda") && "col-span-2")}>
+              // Nueva cotización en rojo, como en las fichas (30/11): un trabajo empieza por la cotización
+              <Link href={conDesde("/panel/cotizaciones/nueva", INICIO)} className={cn(buttonVariants(), !ve("agenda") && "col-span-2")}>
                 <FilePlusIcon />
                 Nueva cotización
               </Link>
             )}
             {ve("agenda") && (
-              <Link href={conDesde("/panel/agenda/nueva", INICIO)} className={cn(buttonVariants(), !ve("cotizaciones") && "col-span-2")}>
+              <Link href={conDesde("/panel/agenda/nueva", INICIO)} className={cn(buttonVariants({ variant: "outline" }), !ve("cotizaciones") && "col-span-2")}>
                 <CalendarPlusIcon />
                 Nueva reserva
               </Link>

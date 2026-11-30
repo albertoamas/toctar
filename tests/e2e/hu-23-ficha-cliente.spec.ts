@@ -140,7 +140,8 @@ test("un cliente se desactiva desde «Más» con confirmación, deja de salir en
   await page.getByRole("menuitem", { name: "Desactivar cliente" }).click();
   await confirmar.getByRole("button", { name: "Sí, desactivar" }).click();
   await expect(page.getByText("Cliente desactivado.")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 }).locator("..")).toContainText("Desactivado");
+  // Desactivado, un aviso debajo del encabezado con «Reactivar cliente» (30/11)
+  await expect(page.getByRole("status").filter({ hasText: "Cliente desactivado" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Más" })).toHaveCount(0);
 
   await page.goto(`/panel/clientes?q=${encodeURIComponent(nombre)}`);

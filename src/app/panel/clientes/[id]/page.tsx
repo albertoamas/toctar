@@ -1,26 +1,27 @@
 import type { Metadata } from "next";
-import { Alerta } from "@/componentes/panel/alerta";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { CalendarIcon, FileTextIcon } from "lucide-react";
+import { BanknoteIcon, CalendarPlusIcon, FilePlusIcon } from "lucide-react";
 import { AvisoFlotante } from "@/componentes/panel/aviso-flotante";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
+import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
+import { BotonWhatsApp } from "@/componentes/panel/datos-en-bloques";
+import { cantidad } from "@/lib/cantidad";
 import { EspacioPie, PieFormulario } from "@/componentes/panel/pie-formulario";
 import { TextoAccion } from "@/componentes/panel/texto-accion";
 import { ListaDatos } from "@/componentes/panel/lista-datos";
 import { SeccionConEditar } from "@/componentes/panel/seccion-con-editar";
-import { IconoWhatsApp } from "@/componentes/sitio/iconos-marca";
 import { buttonVariants } from "@/componentes/ui/button";
 import { puede, puedeVerModulo } from "@/lib/permisos";
 import { fechaEnBolivia } from "@/lib/fechas";
 import { exigirModulo } from "@/lib/sesion";
-import { enlaceWhatsApp, formatearWhatsApp, whatsAppLocal } from "@/lib/whatsapp";
+import { formatearWhatsApp, whatsAppLocal } from "@/lib/whatsapp";
 import { reservasDelCliente } from "@/modulos/agenda/consultas/listas";
 import { mostrarMonto } from "@/modulos/catalogo/reglas";
-import { saldoPendiente } from "@/modulos/pagos/reglas";
+import { estaPagada, saldoPendiente } from "@/modulos/pagos/reglas";
 import { MasCliente, ReactivarCliente } from "@/modulos/clientes/componentes/acceso-cliente";
 import { FormularioDatosCliente } from "@/modulos/clientes/componentes/formulario-datos-cliente";
 import { VehiculosCliente } from "@/modulos/clientes/componentes/vehiculos-cliente";
@@ -28,7 +29,6 @@ import { catalogoVehiculos, obtenerCliente } from "@/modulos/clientes/consultas"
 import { obtenerParametros, tamanosActivos } from "@/modulos/configuracion/consultas";
 import { cotizacionesDelCliente } from "@/modulos/cotizaciones/consultas/lista";
 import { mantenimientosDelCliente } from "@/modulos/mantenimientos/consultas";
-import { Insignia } from "@/componentes/panel/insignia";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { aqui, conDesde, volverDesde } from "@/lib/volver";
 import { resumenDeVehiculo } from "@/modulos/clientes/resumen-vehiculos";
@@ -83,6 +83,8 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
   const desdeAqui = aqui(`/panel/clientes/${c.id}`, busqueda);
 
   const debe = saldoPendiente(reservas);
+  // Cuántas deben algo: las mismas que suma saldoPendiente
+  const ordenesConSaldo = reservas.filter((r) => r.estado === "entregado" && r.saldo && !estaPagada(r.saldo.saldo)).length;
   // Cada vehículo con su último trabajo, su próximo mantenimiento y lo que pide atención (26/11): la historia y los
   // mantenimientos viven en la ficha de cada vehículo. Cada parte, solo para quien ve su módulo
   const hoy = fechaEnBolivia();
@@ -117,34 +119,24 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
         volver={volver}
         titulo={c.nombre}
         // El WhatsApp, en Datos (30/11, como el cliente en la orden): el encabezado, en una fila
-        estado={
-          (!c.activo || debe) && (
-            <span className="flex flex-wrap gap-2">
-              {!c.activo && <Insignia>Desactivado</Insignia>}
-              {/* Solo para quien ve pagos: sin el permiso, reservas no trae saldos */}
-              {debe && <Alerta tipo="dinero">Debe {mostrarMonto(debe)} Bs</Alerta>}
-            </span>
-          )
-        }
         // Cotizar y reservar en el encabezado (26/11, como la ficha del vehículo): cotizar en rojo, que es donde empieza un
         // trabajo (el menú va Cotizaciones, Agenda, Taller); la mayoría de las reservas salen de una cotización
         accion={
           <div className="flex flex-wrap gap-2">
-            {!c.activo && <ReactivarCliente id={c.id} />}
             {/* Cotizar y reservar: en la computadora, aquí; en el celular, fijos abajo al alcance del pulgar (30/11) */}
             {conBotones && (
               <PieFormulario sinEspacio>
                 {/* A un cliente desactivado no se le cotiza: se reactiva primero */}
                 {cotizarCliente && (
                   <Link href={conDesde(`/panel/cotizaciones/nueva?cliente=${c.id}`, desdeAqui)} className={cn(buttonVariants(), BOTON_PIE)}>
-                    <FileTextIcon />
+                    <FilePlusIcon />
                     <TextoAccion corto="Cotizar">Nueva cotización</TextoAccion>
                   </Link>
                 )}
                 {/* La reserva directa lleva precios: la arma quien ve pagos (las demás salen de una cotización) */}
                 {reservarCliente && (
                   <Link href={conDesde(`/panel/agenda/nueva?cliente=${c.id}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }), BOTON_PIE)}>
-                    <CalendarIcon />
+                    <CalendarPlusIcon />
                     <TextoAccion corto="Reservar">Nueva reserva</TextoAccion>
                   </Link>
                 )}
@@ -153,9 +145,28 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
             {c.activo && <MasCliente id={c.id} nombre={c.nombre} />}
           </div>
         }
-      >
-        {!c.activo && "No sale en la lista ni en las búsquedas."}
-      </EncabezadoPagina>
+      />
+      {/* Desactivado y lo que debe (30/11): avisos debajo del encabezado, con cómo seguir, en lugar de insignias junto al nombre */}
+      {!c.activo && (
+        <AvisoFicha tono="neutro" titulo="Cliente desactivado" accion={<ReactivarCliente id={c.id} />}>
+          No sale en la lista ni en las búsquedas.
+        </AvisoFicha>
+      )}
+      {/* Solo para quien ve pagos: sin el permiso, reservas no trae saldos */}
+      {debe && (
+        <AvisoFicha
+          tono="aviso"
+          icono={BanknoteIcon}
+          titulo={`Debe ${mostrarMonto(debe)} Bs`}
+          accion={
+            <Link href={conDesde(`/panel/pagos?q=${encodeURIComponent(whatsAppLocal(c.telefono))}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }), "bg-fondo")}>
+              Ver saldos
+            </Link>
+          }
+        >
+          De {cantidad(ordenesConSaldo, "orden entregada", "órdenes entregadas")}.
+        </AvisoFicha>
+      )}
       {creado && <AvisoFlotante mensaje={`Cliente ${c.nombre} creado.`} />}
       {/* Pedido 37: un vehículo que pasó a este cliente, solo si de verdad es suyo */}
       {typeof recibido === "string" && c.vehiculos.some((v) => v.activo && v.placa === recibido) && (
@@ -179,18 +190,10 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
               filas={[
                 [
                   "WhatsApp",
-                  <span key="whatsapp" className="inline-flex items-center gap-1.5">
+                  // El número y, a la derecha, el mismo botón que la fila del cliente en la orden (30/11)
+                  <span key="whatsapp" className="flex items-center justify-between gap-3">
                     <span className="tabular-nums">{formatearWhatsApp(c.telefono)}</span>
-                    <a
-                      href={enlaceWhatsApp(c.telefono)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Escribir por WhatsApp a ${c.nombre}`}
-                      title="Escribir por WhatsApp"
-                      className={cn(buttonVariants({ variant: "accion", size: "icon-sm" }), "text-tinta")}
-                    >
-                      <IconoWhatsApp />
-                    </a>
+                    <BotonWhatsApp telefono={c.telefono} nombre={c.nombre} />
                   </span>,
                 ],
                 ...conValores.map(([etiqueta, valor]): [string, React.ReactNode] => [etiqueta, <span key={etiqueta} className="whitespace-pre-line">{valor}</span>]),
