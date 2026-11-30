@@ -29,7 +29,7 @@ async function recordatorio(placa: string): Promise<number> {
 }
 
 const precio = (page: Page) => page.getByLabel("Precio del servicio 1");
-const fila = (page: Page, placa: string) => page.getByRole("list", { name: "Vencidos" }).getByRole("listitem").filter({ hasText: placa });
+const fila = (page: Page, placa: string) => page.getByRole("list", { name: /^Atrasados/ }).getByRole("listitem").filter({ hasText: placa });
 
 /** Llena el mantenimiento hasta la fecha, sin reservar. */
 async function llenar(page: Page) {
@@ -59,19 +59,19 @@ test("al pasar de un mantenimiento a otro, la reserva empieza de cero (con Atrá
   await recordatorio(placaB);
 
   await ingresarComoDueno(page);
-  await page.goto("/panel/mantenimientos");
+  await page.goto("/panel/mantenimientos?ver=atrasados");
 
   // El primero, a medio llenar, y Atrás del navegador (no pregunta: no se puede detener)
   await fila(page, placaA).getByRole("link", { name: "Reservar" }).click();
   await empiezaDeCero(page, nombreA);
   await llenar(page);
   // Cada paso del formulario es una entrada del historial: Atrás hasta salir de la reserva
-  for (let i = 0; i < 4 && !/\/panel\/mantenimientos$/.test(page.url()); i++) {
+  for (let i = 0; i < 4 && !/\/panel\/mantenimientos\?(.*&)?ver=atrasados$/.test(page.url()); i++) {
     const antes = page.url();
     await page.goBack();
     await expect.poll(() => page.url()).not.toBe(antes);
   }
-  await expect(page).toHaveURL(/\/panel\/mantenimientos$/);
+  await expect(page).toHaveURL(/\/panel\/mantenimientos\?(.*&)?ver=atrasados$/);
 
   // El segundo: su cliente y nada del primero
   await fila(page, placaB).getByRole("link", { name: "Reservar" }).click();
@@ -82,7 +82,7 @@ test("al pasar de un mantenimiento a otro, la reserva empieza de cero (con Atrá
   await page.locator('main a[href^="/panel/mantenimientos"]').filter({ visible: true }).first().click();
   const pregunta = page.getByRole("alertdialog", { name: "¿Salir sin guardar?" });
   await pregunta.getByRole("button", { name: "Salir sin guardar" }).click();
-  await expect(page).toHaveURL(/\/panel\/mantenimientos$/);
+  await expect(page).toHaveURL(/\/panel\/mantenimientos\?(.*&)?ver=atrasados$/);
 
   // El primero otra vez: tampoco trae lo del segundo
   await fila(page, placaA).getByRole("link", { name: "Reservar" }).click();
@@ -92,7 +92,7 @@ test("al pasar de un mantenimiento a otro, la reserva empieza de cero (con Atrá
   await llenar(page);
   await page.locator('main a[href^="/panel/mantenimientos"]').filter({ visible: true }).first().click();
   await pregunta.getByRole("button", { name: "Salir sin guardar" }).click();
-  await expect(page).toHaveURL(/\/panel\/mantenimientos$/);
+  await expect(page).toHaveURL(/\/panel\/mantenimientos\?(.*&)?ver=atrasados$/);
   await fila(page, placaA).getByRole("link", { name: "Reservar" }).click();
   await empiezaDeCero(page, nombreA);
 });
