@@ -16,8 +16,6 @@ const DIAS_PROXIMOS = 15;
 /** Los que todavía se avisan: ni agendados ni cerrados. */
 export const ESTADOS_RECORDATORIO_ABIERTO = ["pendiente", "avisado"] as const satisfies readonly EstadoRecordatorio[];
 
-/** Los que ya no se avisan: agendados (con su reserva), hechos (con la orden que los hizo) o "No le interesa". */
-export const ESTADOS_RECORDATORIO_CERRADO = ["agendado", "hecho", "no_interesado"] as const satisfies readonly EstadoRecordatorio[];
 
 /** El plan de un vehículo sigue abierto: por avisar, avisado o agendado (el índice único de la base cuenta estos). */
 export const ESTADOS_PLAN_ABIERTO = ["pendiente", "avisado", "agendado"] as const satisfies readonly EstadoRecordatorio[];
@@ -96,9 +94,6 @@ export function planesAlEntregar({
   return { hechos, nuevos: [...nuevos.values()] };
 }
 
-/** Las pestañas de Mantenimientos (pedido 20): lo de hoy, lo que viene después y lo cerrado. */
-const VISTAS_MANTENIMIENTOS = ["por-avisar", "mas-adelante", "cerrados"] as const;
-export type VistaMantenimientos = (typeof VISTAS_MANTENIMIENTOS)[number];
 
 /** Agrupa por el mes de la fecha, en el orden en que llegan (ya vienen por fecha): "Más adelante". */
 export function agruparPorMes<T>(elementos: T[], fecha: (e: T) => string): { mes: string; titulo: string; elementos: T[] }[] {

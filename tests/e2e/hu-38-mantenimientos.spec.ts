@@ -104,11 +104,9 @@ test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la 
   await expect(page.getByText("Listo: no se le volverá a avisar.")).toBeVisible();
   await expect(page.getByText(placaN)).toHaveCount(0);
   expect(await estadoDe(noQuiere)).toMatchObject({ estado: "no_interesado", nota: "Vendió el vehículo" });
-  // En "Cerrados", con su nota (pedido 20)
-  await page.goto("/panel/mantenimientos?vista=cerrados");
-  const cerradoN = page.getByRole("list", { name: "Cerrados" }).getByRole("listitem").filter({ hasText: placaN });
-  await expect(cerradoN).toContainText("No le interesa");
-  await expect(cerradoN).toContainText("Nota: Vendió el vehículo");
+  // Cerrado: queda en la ficha de su vehículo (30/11: sin historial en Mantenimientos)
+  await page.goto(await rutaDeVehiculo(placaN));
+  await expect(page.getByRole("list", { name: "Mantenimientos" }).getByRole("listitem")).toContainText("No le interesa");
   // Cerrado, ya no se agenda desde un enlace viejo
   const [{ clienteN, vehiculoN }] = await consultar<{ clienteN: number; vehiculoN: number }>("select cliente_id as \"clienteN\", vehiculo_id as \"vehiculoN\" from recordatorio_mantenimiento where id = $1", [noQuiere]);
   await page.goto(`/panel/agenda/nueva?cliente=${clienteN}&vehiculo=${vehiculoN}&recordatorio=${noQuiere}`);
@@ -146,11 +144,6 @@ test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la 
   await verAtrasados(page);
   await expect(page.getByRole("heading", { level: 1, name: "Mantenimientos" })).toBeVisible();
   await expect(page.getByText(placaV)).toHaveCount(0);
-  // En "Cerrados", agendado y con su reserva (pedido 20)
-  await page.goto("/panel/mantenimientos?vista=cerrados");
-  const cerradoV = page.getByRole("list", { name: "Cerrados" }).getByRole("listitem").filter({ hasText: placaV });
-  await expect(cerradoV).toContainText("Reservado");
-  await expect(cerradoV.getByRole("link", { name: "Ver la reserva" })).toHaveAttribute("href", conVolver(`/panel/agenda/${reservaId}`));
   // En la ficha de su vehículo (26/11: ya no en la del cliente)
   await page.goto(await rutaDeVehiculo(placaV));
   const delCliente = page.getByRole("list", { name: "Mantenimientos" }).getByRole("listitem");
@@ -242,11 +235,9 @@ test("entregar el mantenimiento lo deja hecho y programa el siguiente con la fre
     expect.objectContaining({ id: plan, estado: "hecho", hecho: orden, cada: 2 }),
     expect.objectContaining({ estado: "pendiente", hecho: null, cada: 2, fecha: iso }),
   ]);
-  // En "Cerrados", hecho y con la orden que lo hizo
-  await page.goto("/panel/mantenimientos?vista=cerrados");
-  const cerrado = page.getByRole("list", { name: "Cerrados" }).getByRole("listitem").filter({ hasText: placa });
-  await expect(cerrado).toContainText("Hecho");
-  await expect(cerrado.getByRole("link", { name: "Ver la orden" })).toHaveAttribute("href", conVolver(`/panel/ordenes/${orden}`));
+  // Hecho: queda en la ficha de su vehículo, con la orden que lo hizo (30/11: sin historial en Mantenimientos)
+  await page.goto(await rutaDeVehiculo(placa));
+  await expect(page.getByRole("list", { name: "Mantenimientos" }).getByRole("listitem").filter({ hasText: "Hecho" }).first()).toBeVisible();
 });
 
 test("en la ficha del vehículo: agregar un mantenimiento anterior al sistema, editar el plan y terminarlo", async ({ page }, info) => {
