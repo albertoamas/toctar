@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
+import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
+import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { PasoConCostado } from "@/componentes/panel/con-resumen";
 import { RegistrarPago } from "@/modulos/pagos/componentes/registrar-pago";
@@ -57,7 +59,8 @@ async function Entrega({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
 
   return (
     <>
-      <EncabezadoPagina titulo={`Entregar ${o.placa}`} volver={volverDesde(busqueda.volver, { href: `/panel/ordenes/${o.id}`, texto: "Orden" }, usuario)} />
+      {/* Con la foto del vehículo (30/11): se confirma que se entrega el auto correcto */}
+      <EncabezadoPagina titulo={`Entregar ${o.placa}`} imagen={<FotoVehiculo foto={await fotoDeVehiculo(o.vehiculoId)} placa={o.placa} />} volver={volverDesde(busqueda.volver, { href: `/panel/ordenes/${o.id}`, texto: "Orden" }, usuario)} />
       {/* Lo que se entrega al costado en la computadora; en el celular, arriba de la firma */}
       <PasoConCostado
         etiqueta="Lo que se entrega"

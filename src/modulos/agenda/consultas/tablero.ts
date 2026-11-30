@@ -6,6 +6,7 @@ import { cliente, trabajo, trabajoLinea, vehiculo } from "@/db/esquema";
 import { type EstadoTrabajo } from "@/db/esquema/trabajos";
 import { fechaEnBolivia } from "@/lib/fechas";
 import { escaparLike, normalizarBusqueda } from "@/modulos/clientes/reglas";
+import { miniaturasDeVehiculos } from "@/modulos/clientes/consultas";
 import { sucursalPrincipal } from "@/modulos/configuracion/consultas";
 
 // Lecturas de la agenda (C3). Quien las llama ya pasó por exigirModulo("agenda"); los montos y pagos solo se piden
@@ -22,6 +23,8 @@ export type ReservaTablero = {
   /** El primer servicio y cuántos más lleva ("Pulido y nano cerámico — 5 años", 1). */
   servicio: string | null;
   masServicios: number;
+  /** La miniatura de la foto del vehículo (30/11), en la lista de la agenda; null si no tiene. */
+  miniatura?: string | null;
 };
 
 /** Lo que muestra la Agenda: las reservas por recibir de un tramo de días y los autos que hoy están en el taller. */
@@ -49,7 +52,7 @@ export async function datosAgenda(desde: string, hasta: string): Promise<DatosAg
   );
   const [reservas, lineas, enTaller] = await Promise.all([
     db
-      .select({ id: trabajo.id, inicio: trabajo.fechaInicio, fin: trabajo.fechaFin, estado: trabajo.estado, placa: vehiculo.placa, cliente: cliente.nombre })
+      .select({ id: trabajo.id, inicio: trabajo.fechaInicio, fin: trabajo.fechaFin, estado: trabajo.estado, placa: vehiculo.placa, vehiculoId: vehiculo.id, cliente: cliente.nombre })
       .from(trabajo)
       .innerJoin(vehiculo, eq(trabajo.vehiculoId, vehiculo.id))
       .innerJoin(cliente, eq(trabajo.clienteId, cliente.id))
@@ -70,10 +73,11 @@ export async function datosAgenda(desde: string, hasta: string): Promise<DatosAg
   ]);
   const porTrabajo = new Map<number, string[]>();
   for (const l of lineas) porTrabajo.set(l.trabajoId, [...(porTrabajo.get(l.trabajoId) ?? []), l.descripcion]);
+  const miniaturas = await miniaturasDeVehiculos(reservas.map((r) => r.vehiculoId));
   return {
-    reservas: reservas.map((r) => {
+    reservas: reservas.map(({ vehiculoId, ...r }) => {
       const suyas = porTrabajo.get(r.id) ?? [];
-      return { ...r, servicio: suyas[0] ?? null, masServicios: Math.max(0, suyas.length - 1) };
+      return { ...r, servicio: suyas[0] ?? null, masServicios: Math.max(0, suyas.length - 1), miniatura: miniaturas.get(vehiculoId) ?? null };
     }),
     enTaller,
     diasCerrados: s.horarios.filter((d) => d.turnos.length === 0).map((d) => d.dia),

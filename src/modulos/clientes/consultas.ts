@@ -106,6 +106,20 @@ export async function fotoDeVehiculo(vehiculoId: number): Promise<UrlsFoto | nul
   return fila ? (await conFoto(fila)).foto : null;
 }
 
+/**
+ * Las miniaturas de varios vehículos de una vez (30/11), para las tarjetas de la agenda y del taller: una consulta para
+ * todos. Solo los que tienen foto.
+ */
+export async function miniaturasDeVehiculos(ids: number[]): Promise<Map<number, string>> {
+  if (ids.length === 0) return new Map();
+  const filas = await db
+    .select({ id: vehiculo.id, ...COLUMNAS_FOTO })
+    .from(vehiculo)
+    .innerJoin(archivo, eq(vehiculo.fotoArchivoId, archivo.id))
+    .where(inArray(vehiculo.id, [...new Set(ids)]));
+  return new Map(await Promise.all(filas.map(async ({ id, ...f }) => [id, (await conFoto(f)).foto!.miniatura] as const)));
+}
+
 /** Cambia las columnas de la foto por sus direcciones (privadas). */
 async function conFoto<T extends ConColumnasFoto>({ fotoClave, fotoMiniatura, fotoAncho, fotoAlto, ...resto }: T): Promise<Omit<T, keyof ConColumnasFoto> & { foto: UrlsFoto | null }> {
   const foto = fotoClave ? await urlsFotoPrivada({ clave: fotoClave, miniaturaClave: fotoMiniatura, ancho: fotoAncho, alto: fotoAlto }) : null;

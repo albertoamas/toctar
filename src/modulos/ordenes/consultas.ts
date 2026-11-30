@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, inArray, like, min, or, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { miniaturasDeVehiculos } from "@/modulos/clientes/consultas";
 import { archivo, cliente, galeriaItem, pago, parteRevision, servicio, trabajo, trabajoAvance, trabajoFoto, trabajoLinea, trabajoRevision, usuario, variante, vehiculo } from "@/db/esquema";
 import type { EstadoRevision, EstadoTrabajo, EtapaFoto, TipoDetalle } from "@/db/esquema/trabajos";
 import { urlsFotoPrivada, type UrlsFoto } from "@/lib/fotos";
@@ -105,6 +106,8 @@ export type OrdenEnLista = {
   servicios: string[];
   /** Lo que falta cobrar ("650.00"); null para quien no ve montos (RN-12). */
   saldo: string | null;
+  /** La miniatura de la foto del vehículo (30/11), para reconocerlo en la tarjeta; null si no tiene. */
+  miniatura: string | null;
 };
 
 /**
@@ -118,6 +121,7 @@ export async function ordenesAbiertas(conMontos = false): Promise<OrdenEnLista[]
       id: trabajo.id,
       estado: trabajo.estado,
       placa: vehiculo.placa,
+      vehiculoId: vehiculo.id,
       marca: vehiculo.marca,
       modelo: vehiculo.modelo,
       cliente: cliente.nombre,
@@ -133,21 +137,23 @@ export async function ordenesAbiertas(conMontos = false): Promise<OrdenEnLista[]
   if (ordenes.length === 0) return [];
   const ids = ordenes.map((o) => o.id);
   // Los pagos, solo para quien ve montos: con ellos, lo que falta cobrar de cada una (en las tarjetas, 20/11)
-  const [lineas, pagos] = await Promise.all([
+  const [lineas, pagos, miniaturas] = await Promise.all([
     db
       .select({ trabajoId: trabajoLinea.trabajoId, descripcion: trabajoLinea.descripcion, precio: trabajoLinea.precio })
       .from(trabajoLinea)
       .where(inArray(trabajoLinea.trabajoId, ids))
       .orderBy(asc(trabajoLinea.orden)),
     conMontos ? db.select({ trabajoId: pago.trabajoId, monto: pago.monto, anulado: pago.anulado }).from(pago).where(inArray(pago.trabajoId, ids)) : [],
+    miniaturasDeVehiculos(ordenes.map((o) => o.vehiculoId)),
   ]);
   const porOrden = new Map<number, { descripcion: string; precio: string }[]>();
   for (const l of lineas) porOrden.set(l.trabajoId, [...(porOrden.get(l.trabajoId) ?? []), l]);
   const pagosPor = new Map<number, { monto: string; anulado: boolean }[]>();
   for (const p of pagos) pagosPor.set(p.trabajoId, [...(pagosPor.get(p.trabajoId) ?? []), p]);
   return ordenes
-    .map(({ avisadoListoAt, marca, modelo, descuento, ...o }) => ({
+    .map(({ avisadoListoAt, marca, modelo, descuento, vehiculoId, ...o }) => ({
       ...o,
+      miniatura: miniaturas.get(vehiculoId) ?? null,
       vehiculo: nombreVehiculo({ marca, modelo }),
       sinAvisar: o.estado === "listo" && avisadoListoAt === null,
       servicios: (porOrden.get(o.id) ?? []).map((l) => l.descripcion),

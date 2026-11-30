@@ -12,6 +12,8 @@ import { Cargando } from "@/componentes/panel/cargando";
 import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
+import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
+import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { BOTON_PASO, PasoSiguiente } from "@/componentes/panel/paso-siguiente";
 import { PasosTrabajo } from "@/componentes/panel/pasos-trabajo";
@@ -86,7 +88,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   const conAdicional = abierta && puede(usuario, "agregar_adicional");
   // Publicar sus fotos en la galería del sitio: solo el dueño, ya entregada (HU-41)
   const conGaleria = o.estado === "entregado" && puede(usuario, "publicar_en_galeria");
-  const [fotos, avances, negocio, plantillas, opciones, publicada, revision, firma] = await Promise.all([
+  const [fotos, avances, negocio, plantillas, opciones, publicada, revision, firma, fotoAuto] = await Promise.all([
     fotosDeTrabajo(o.id),
     avancesDeTrabajo(o.id),
     conAviso ? obtenerDatosPublicos() : null,
@@ -95,6 +97,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
     conGaleria ? publicadaDeOrden(o.id) : null,
     revisionDeTrabajo(o.id),
     o.estado === "entregado" ? firmaDeTrabajo(o.id) : null,
+    // La foto del vehículo en el encabezado (30/11), como en su ficha: se reconoce el auto en el taller
+    fotoDeVehiculo(o.vehiculoId),
   ]);
   // Lista: el aviso al cliente por WhatsApp (HU-35) con el mensaje de Configuración (HU-40), con el saldo solo si
   // quien avisa lo ve
@@ -164,6 +168,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
       <EncabezadoPagina
         volver={volver}
         titulo={o.placa}
+        imagen={<FotoVehiculo foto={fotoAuto} placa={o.placa} />}
         // Debajo del título, el dato útil (sistema-del-panel.md §2, C7 fase 3): no solo a dónde se vuelve
         subtitulo={[o.cliente, [o.marca, o.modelo].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
         // El estado, solo si dice algo que los pasos no (20/11): "Recibida" o "En proceso" (los pasos los juntan en "En el
