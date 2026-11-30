@@ -81,6 +81,6 @@ test("la página de un servicio entrega título, descripción y vista previa den
     const html = await (await request.get("/servicios/pulido-y-nano-ceramico", { headers: { "user-agent": agente } })).text();
     const head = html.slice(0, html.indexOf("</head>"));
     expect(head, agente).toMatch(/<meta name="description" content="[^"]+"/);
-    expect(head, agente).toContain('<meta property="og:title" content="Pulido y nano cerámico · TocTar Detailing"');
+    expect(head, agente).toContain('<meta property="og:title" content="Pulido y nano cerámico | TocTar Detailing"');
   }
 });

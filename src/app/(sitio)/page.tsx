@@ -28,7 +28,7 @@ import { metadatosPagina } from "@/lib/sitio";
 // Las descripciones para Google van fijas (dentro del <head>, que es donde las lee Google) y sin nombrar
 // servicios concretos: así no quedan desactualizadas cuando el dueño agrega o quita uno.
 export const metadata: Metadata = metadatosPagina({
-  titulo: { absolute: "TocTar Detailing · Detailing automotriz en Tarija" },
+  titulo: { absolute: "TocTar Detailing | Detailing automotriz en Tarija" },
   descripcion: "Detailing automotriz en Tarija: cuidamos la pintura, el interior y los detalles de tu vehículo. Escríbenos por WhatsApp y te cotizamos.",
   ruta: "/",
 });

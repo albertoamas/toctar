@@ -41,7 +41,7 @@ describe("los metadatos de una página", () => {
   test("llevan la dirección canónica y la tarjeta para compartir, con la imagen del logo", () => {
     const m = metadatosPagina({ titulo: "Contacto", descripcion: "Dónde estamos.", ruta: "/contacto" });
     expect(m.alternates?.canonical).toBe("/contacto");
-    expect(m.openGraph).toMatchObject({ url: "/contacto", title: "Contacto · TocTar Detailing", description: "Dónde estamos.", locale: "es_BO" });
+    expect(m.openGraph).toMatchObject({ url: "/contacto", title: "Contacto | TocTar Detailing", description: "Dónde estamos.", locale: "es_BO" });
     expect(m.openGraph?.images).toEqual([{ url: "/compartir.jpg", width: 1200, height: 630, alt: "TocTar Detailing" }]);
     expect(m.twitter).toMatchObject({ card: "summary_large_image" });
   });
