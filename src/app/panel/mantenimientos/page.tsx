@@ -108,7 +108,8 @@ async function calendario(o: { mes: string; dia: string | null; verAtrasados: bo
   const abiertos = [...porAvisar, ...masAdelante];
   const atrasados = abiertos.filter((m) => m.fechaProgramada < hoy);
   const porDia = new Map<string, MantenimientoPorAvisar[]>();
-  for (const m of abiertos) if (m.fechaProgramada >= hoy) porDia.set(m.fechaProgramada, [...(porDia.get(m.fechaProgramada) ?? []), m]);
+  // También los atrasados, en el día que vencieron (30/11): el calendario queda completo; la franja los junta arriba
+  for (const m of abiertos) porDia.set(m.fechaProgramada, [...(porDia.get(m.fechaProgramada) ?? []), m]);
   // El día elegido: el de la dirección; si no, hoy (en el mes de hoy) o el primero del mes con algo
   const delMes = [...porDia.keys()].filter((d) => d.startsWith(mes)).sort();
   const dia = o.dia?.startsWith(mes) ? o.dia : mes === hoy.slice(0, 7) ? hoy : (delMes[0] ?? `${mes}-01`);
@@ -194,7 +195,7 @@ function Mes({ mes, dia, hoy, porDia }: { mes: string; dia: string | null; hoy: 
               href={enlaceMes(mes, d)}
               scroll={false}
               aria-current={elegido ? "date" : undefined}
-              aria-label={`${Number(d.slice(8))}${esHoy ? ", hoy" : ""}${items.length ? `, ${cantidad(items.length)}` : ""}`}
+              aria-label={`${Number(d.slice(8))}${esHoy ? ", hoy" : ""}${items.length ? `, ${cantidad(items.length)}${pasado ? " atrasados" : ""}` : ""}`}
               className={cn(
                 "flex min-h-11 flex-col items-center justify-center gap-1 bg-fondo py-1.5 hover:bg-fondo-panel",
                 "@4xl:min-h-20 @4xl:items-start @4xl:justify-start @4xl:rounded-md @4xl:border @4xl:border-border @4xl:p-1.5",
@@ -205,8 +206,9 @@ function Mes({ mes, dia, hoy, porDia }: { mes: string; dia: string | null; hoy: 
               <span className={cn("grid size-7 place-items-center rounded-full text-sm tabular-nums", esHoy && "bg-tinta font-bold text-fondo", elegido && !esHoy && "font-bold")}>{Number(d.slice(8))}</span>
               {/* Un punto rojo en los días con algo (30/11: sin los nombres, se tocan para verlos); si son varios, cuántos */}
               {items.length > 0 && (
-                <span aria-hidden className="flex items-center gap-1 text-xs font-semibold text-rojo-texto @4xl:mt-auto @4xl:self-center">
-                  <span className="size-2 rounded-full bg-rojo" />
+                // En un día pasado, el rojo oscuro de lo atrasado
+                <span aria-hidden className={cn("flex items-center gap-1 text-xs font-semibold @4xl:mt-auto @4xl:self-center", pasado ? "text-peligro" : "text-rojo-texto")}>
+                  <span className={cn("size-2 rounded-full", pasado ? "bg-peligro" : "bg-rojo")} />
                   {items.length > 1 && <span className="tabular-nums">{items.length}</span>}
                 </span>
               )}
