@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, lte, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
+import { conMiniaturas } from "@/modulos/clientes/consultas";
 import { cliente, recordatorioMantenimiento as recordatorio, servicio, trabajo, usuario, vehiculo, type EstadoRecordatorio, type EstadoTrabajo } from "@/db/esquema";
 import { ESTADOS_PLAN_ABIERTO, ESTADOS_RECORDATORIO_ABIERTO, ESTADOS_RECORDATORIO_CERRADO, hastaProximos, type VistaMantenimientos } from "./reglas";
 import { ajustarPagina, POR_PAGINA } from "@/lib/paginacion";
@@ -25,6 +26,8 @@ export type MantenimientoPorAvisar = {
   placa: string;
   marca: string | null;
   modelo: string | null;
+  /** La miniatura de la foto del vehículo (30/11); null si no tiene. */
+  miniatura: string | null;
 };
 
 /** Uno cerrado (pedido 20): agendado, con su reserva; hecho, con su orden (pedido 21); o "No le interesa", con su nota. */
@@ -75,7 +78,7 @@ export async function mantenimientosCerrados(pedida: number): Promise<{ cerrados
     .limit(POR_PAGINA)
     .offset((pagina - 1) * POR_PAGINA);
   return {
-    cerrados: filas.map(({ trabajoId, trabajoEstado, ...f }) => ({ ...f, trabajo: trabajoId && trabajoEstado ? { id: trabajoId, estado: trabajoEstado } : null })),
+    cerrados: (await conMiniaturas(filas)).map(({ trabajoId, trabajoEstado, ...f }) => ({ ...f, trabajo: trabajoId && trabajoEstado ? { id: trabajoId, estado: trabajoEstado } : null })),
     total,
     pagina,
     paginas,
@@ -113,8 +116,8 @@ const CAMPOS = {
   modelo: vehiculo.modelo,
 };
 
-function listar(condicion: SQL | undefined, orden: SQL[]): Promise<MantenimientoPorAvisar[]> {
-  return db
+async function listar(condicion: SQL | undefined, orden: SQL[]): Promise<MantenimientoPorAvisar[]> {
+  const filas = await db
     .select(CAMPOS)
     .from(recordatorio)
     .innerJoin(cliente, eq(recordatorio.clienteId, cliente.id))
@@ -123,6 +126,7 @@ function listar(condicion: SQL | undefined, orden: SQL[]): Promise<Mantenimiento
     .leftJoin(avisador, eq(recordatorio.avisadoPor, avisador.id))
     .where(condicion)
     .orderBy(...orden);
+  return conMiniaturas(filas);
 }
 
 /** Del cliente y vehículo activos: los de uno desactivado no se avisan ni se agendan (siguen en la ficha del cliente). */

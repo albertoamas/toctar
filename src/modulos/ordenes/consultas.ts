@@ -168,7 +168,16 @@ export async function ordenesAbiertas(conMontos = false): Promise<OrdenEnLista[]
     .sort((a, b) => Number(a.estado === "listo") - Number(b.estado === "listo"));
 }
 
-export type OrdenEntregada = { id: number; placa: string; vehiculo: string; cliente: string; entregadoAt: Date; servicios: string[] };
+export type OrdenEntregada = {
+  id: number;
+  placa: string;
+  vehiculo: string;
+  cliente: string;
+  entregadoAt: Date;
+  servicios: string[];
+  /** La miniatura de la foto del vehículo (30/11); null si no tiene. */
+  miniatura: string | null;
+};
 
 /**
  * El historial (pedido 28): las órdenes entregadas, la más reciente primero, de a POR_PAGINA (la paginación común de las listas). `q` busca por placa, cliente o fecha de entrega ("5/10" o "5/10/2026", en hora de Bolivia).
@@ -198,7 +207,7 @@ export async function ordenesEntregadas(datos: { q: string; pagina: number }): P
       .innerJoin(cliente, eq(trabajo.clienteId, cliente.id))
       .where(donde),
     db
-      .select({ id: trabajo.id, placa: vehiculo.placa, marca: vehiculo.marca, modelo: vehiculo.modelo, cliente: cliente.nombre, entregadoAt: trabajo.entregadoAt })
+      .select({ id: trabajo.id, placa: vehiculo.placa, vehiculoId: vehiculo.id, marca: vehiculo.marca, modelo: vehiculo.modelo, cliente: cliente.nombre, entregadoAt: trabajo.entregadoAt })
       .from(trabajo)
       .innerJoin(vehiculo, eq(trabajo.vehiculoId, vehiculo.id))
       .innerJoin(cliente, eq(trabajo.clienteId, cliente.id))
@@ -208,16 +217,25 @@ export async function ordenesEntregadas(datos: { q: string; pagina: number }): P
       .offset((datos.pagina - 1) * POR_PAGINA),
   ]);
   if (ordenes.length === 0) return { ordenes: [], total };
-  const lineas = await db
-    .select({ trabajoId: trabajoLinea.trabajoId, descripcion: trabajoLinea.descripcion })
-    .from(trabajoLinea)
-    .where(inArray(trabajoLinea.trabajoId, ordenes.map((o) => o.id)))
-    .orderBy(asc(trabajoLinea.orden));
+  const [lineas, miniaturas] = await Promise.all([
+    db
+      .select({ trabajoId: trabajoLinea.trabajoId, descripcion: trabajoLinea.descripcion })
+      .from(trabajoLinea)
+      .where(inArray(trabajoLinea.trabajoId, ordenes.map((o) => o.id)))
+      .orderBy(asc(trabajoLinea.orden)),
+    miniaturasDeVehiculos(ordenes.map((o) => o.vehiculoId)),
+  ]);
   const porOrden = new Map<number, string[]>();
   for (const l of lineas) porOrden.set(l.trabajoId, [...(porOrden.get(l.trabajoId) ?? []), l.descripcion]);
   // Entregadas: la fecha de entrega siempre está (CHECK trabajo_entregado_con_fecha)
   return {
-    ordenes: ordenes.map(({ marca, modelo, ...o }) => ({ ...o, vehiculo: nombreVehiculo({ marca, modelo }), entregadoAt: o.entregadoAt!, servicios: porOrden.get(o.id) ?? [] })),
+    ordenes: ordenes.map(({ marca, modelo, vehiculoId, ...o }) => ({
+      ...o,
+      vehiculo: nombreVehiculo({ marca, modelo }),
+      entregadoAt: o.entregadoAt!,
+      servicios: porOrden.get(o.id) ?? [],
+      miniatura: miniaturas.get(vehiculoId) ?? null,
+    })),
     total,
   };
 }

@@ -120,6 +120,12 @@ export async function miniaturasDeVehiculos(ids: number[]): Promise<Map<number, 
   return new Map(await Promise.all(filas.map(async ({ id, ...f }) => [id, (await conFoto(f)).foto!.miniatura] as const)));
 }
 
+/** Le suma a cada fila la miniatura de su vehículo (30/11), con una consulta para todas; null si no tiene foto o vehículo. */
+export async function conMiniaturas<T extends { vehiculoId: number | null }>(filas: T[]): Promise<(T & { miniatura: string | null })[]> {
+  const miniaturas = await miniaturasDeVehiculos(filas.flatMap((f) => (f.vehiculoId === null ? [] : [f.vehiculoId])));
+  return filas.map((f) => ({ ...f, miniatura: f.vehiculoId === null ? null : (miniaturas.get(f.vehiculoId) ?? null) }));
+}
+
 /** Cambia las columnas de la foto por sus direcciones (privadas). */
 async function conFoto<T extends ConColumnasFoto>({ fotoClave, fotoMiniatura, fotoAncho, fotoAlto, ...resto }: T): Promise<Omit<T, keyof ConColumnasFoto> & { foto: UrlsFoto | null }> {
   const foto = fotoClave ? await urlsFotoPrivada({ clave: fotoClave, miniaturaClave: fotoMiniatura, ancho: fotoAncho, alto: fotoAlto }) : null;

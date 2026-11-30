@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, count, desc, eq, isNull, like, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
+import { conMiniaturas } from "@/modulos/clientes/consultas";
 import { ajustarPagina, POR_PAGINA } from "@/lib/paginacion";
 import { cliente, consulta, cotizacion, cotizacionLinea, trabajo, vehiculo } from "@/db/esquema";
 import type { EstadoConsulta, MotivoPerdida } from "@/db/esquema/consultas";
@@ -21,6 +22,10 @@ export type FilaCotizacion = {
   clienteId: number | null;
   cliente: string;
   placa: string | null;
+  /** El vehículo registrado (null en la de un interesado): para su foto en la lista (30/11). */
+  vehiculoId: number | null;
+  /** La miniatura de su foto, solo en la lista de Cotizaciones (las otras lecturas no la piden). */
+  miniatura?: string | null;
   /** Marca y modelo ("Toyota Hilux"); vacío si no se cargaron (del interesado, siempre). */
   vehiculo: string;
   /** La cotización es de un interesado (P31b): no está en Clientes. */
@@ -73,6 +78,7 @@ const columnasFila = {
   id: consulta.id,
   cotizacionId: cotizacion.id,
   clienteId: consulta.clienteId,
+  vehiculoId: consulta.vehiculoId,
   cliente: nombreDeQuien,
   placa: placaDeQuien,
   marca: vehiculo.marca,
@@ -147,7 +153,7 @@ export async function listarCotizaciones(datos: { vista: Vista; q: string; pagin
     .orderBy(...ordenDe(datos.vista))
     .limit(POR_PAGINA)
     .offset((pagina - 1) * POR_PAGINA);
-  return { cotizaciones: encontradas.map(aFila), total, pagina, paginas };
+  return { cotizaciones: await conMiniaturas(encontradas.map(aFila)), total, pagina, paginas };
 }
 
 /**

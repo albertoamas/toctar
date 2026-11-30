@@ -13,3 +13,16 @@ export function Miniatura({ url, className }: { url: string | null; className?: 
     </span>
   );
 }
+
+/**
+ * Una celda con la foto del vehículo a la izquierda (30/11): en las listas de cotizaciones, entregadas, saldos y
+ * mantenimientos, el personal se acuerda del auto por la imagen. En la tabla y en el celular, igual.
+ */
+export function CeldaConFoto({ miniatura, children }: { miniatura: string | null; children: React.ReactNode }) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <Miniatura url={miniatura} className="w-12" />
+      <span className="min-w-0">{children}</span>
+    </span>
+  );
+}
