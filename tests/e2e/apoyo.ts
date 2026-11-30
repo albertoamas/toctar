@@ -283,11 +283,12 @@ export async function cerrarAvisos(page: Page): Promise<void> {
   // Su X, con el teclado (con el mouse aparece al pasar por encima): uno por vez, el de adelante
   for (let vuelta = 0; vuelta < 5 && (await avisos.count()) > 0; vuelta++) {
     const cerrar = avisos.first().getByRole("button", { name: "Cerrar el aviso" });
-    await cerrar.focus();
-    await page.keyboard.press("Enter");
+    // Si el aviso ya se estaba yendo solo, su X desaparece antes del foco: no se espera de más (30/11, CI del #327)
+    const enfocado = await cerrar.focus({ timeout: 2000 }).then(() => true, () => false);
+    if (enfocado) await page.keyboard.press("Enter");
     await expect(avisos).toHaveCount(0, { timeout: 2000 }).catch(() => {});
   }
-  await expect(avisos).toHaveCount(0);
+  await expect(avisos).toHaveCount(0, { timeout: 10000 });
 }
 
 export async function mostrarServicio(page: Page, mostrar: boolean): Promise<void> {
