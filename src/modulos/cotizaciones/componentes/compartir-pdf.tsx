@@ -82,9 +82,21 @@ function useCompartirPdf({ ruta, nombre, titulo }: Props) {
  * El "⋯" del PDF de una versión: compartir el archivo con el menú del teléfono (solo la que vale) y descargarlo, en la
  * misma pestaña.
  */
-export function MasPdf({ conCompartir, etiqueta, ...pdf }: Props & { conCompartir: boolean; /** "Opciones del PDF de la versión 2". */ etiqueta: string }) {
+export function MasPdf({
+  conCompartir,
+  etiqueta,
+  enviar,
+  ...pdf
+}: Props & {
+  conCompartir: boolean;
+  /** "Opciones del PDF de la versión 2". */
+  etiqueta: string;
+  /** El chat del cliente con el mensaje y el enlace (pedido 47), cuando no está ya a la vista (30/11). */
+  enviar?: string;
+}) {
   const { compartir, ocupado } = useCompartirPdf(pdf);
   const acciones: AccionMas[] = [];
+  if (enviar) acciones.push({ texto: "Enviar por WhatsApp", href: enviar });
   if (conCompartir) acciones.push({ texto: "Compartir el PDF", alElegir: () => void compartir() });
   acciones.push({ texto: "Descargar PDF", href: `${pdf.ruta}?descargar=1`, descarga: true });
   return <MenuMas icono etiqueta={etiqueta} acciones={acciones} deshabilitado={ocupado} />;

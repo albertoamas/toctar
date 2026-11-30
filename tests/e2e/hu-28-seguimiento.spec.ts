@@ -148,7 +148,7 @@ test("las direcciones de Consultas llevan a Cotizaciones; una consulta vieja sin
   await expect(fila(page, `Solo consultó ${s}`)).toHaveCount(0);
   await page.goto(`/panel/consultas/${id}`);
   await expect(page).toHaveURL(new RegExp(`/panel/cotizaciones/${id}(?:[?&]volver=[^&#]*)?$`));
-  await expect(page.getByRole("group", { name: "Datos de la cotización" }).getByText(`2043-${n}001`, { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Cotización 2043-${n}001`, exact: true })).toBeVisible();
   await page.goto(`/panel/consultas/${id}/cotizar`);
   await expect(page).toHaveURL(new RegExp(`/panel/cotizaciones/${id}(?:[?&]volver=[^&#]*)?$`));
   // La vieja no es una cotización: no se encuentra, dentro del panel

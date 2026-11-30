@@ -4,8 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { cn } from "cn";
 import { CalendarIcon } from "lucide-react";
-import Image from "next/image";
-import { AbrirFoto } from "@/componentes/panel/abrir-foto";
 import { AvisoFlotante } from "@/componentes/panel/aviso-flotante";
 import { Cargando } from "@/componentes/panel/cargando";
 import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
@@ -17,7 +15,7 @@ import { Insignia } from "@/componentes/panel/insignia";
 import { PasosTrabajo } from "@/componentes/panel/pasos-trabajo";
 import { ListaFilas } from "@/componentes/panel/fila-lista";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
-import { FilaCliente, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { FilaCliente, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { BOTON_PASO, PasoSiguiente } from "@/componentes/panel/paso-siguiente";
@@ -31,13 +29,14 @@ import { reservasDeConsulta } from "@/modulos/agenda/consultas/listas";
 import { pasoDelTrabajo } from "@/modulos/agenda/pasos";
 import { NOMBRE_ESTADO_TRABAJO, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
 import { BotonAcepto, MasCotizacion } from "@/modulos/cotizaciones/componentes/estado-cotizacion";
-import { VersionesCotizacion } from "@/modulos/cotizaciones/componentes/versiones-cotizacion";
+import { AccionesCotizacion, VersionesCotizacion } from "@/modulos/cotizaciones/componentes/versiones-cotizacion";
 import { obtenerCotizacion } from "@/modulos/cotizaciones/consultas/ficha";
-import { estadoEnlace, NOMBRE_ESTADO, NOMBRE_MOTIVO, rutaEnlace, TONO_ESTADO } from "@/modulos/cotizaciones/reglas";
+import { diasDesde, estadoEnlace, NOMBRE_ESTADO, NOMBRE_MOTIVO, rutaEnlace, sinRespuesta, TONO_ESTADO } from "@/modulos/cotizaciones/reglas";
+import { cantidad } from "@/lib/cantidad";
 import { rutaTrabajo } from "@/modulos/ordenes/reglas";
 import { aqui, conDesde, volverDesde } from "@/lib/volver";
 import { urlSitio } from "@/lib/sitio";
-import { obtenerDatosPublicos, obtenerPlantillas } from "@/modulos/configuracion/consultas";
+import { obtenerDatosPublicos, obtenerParametros, obtenerPlantillas } from "@/modulos/configuracion/consultas";
 import { mensajeCotizacion } from "@/modulos/ordenes/mensajes";
 import { mostrarMonto } from "@/modulos/catalogo/reglas";
 
@@ -71,11 +70,12 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
   const puedeAgendar = puedeVerModulo(usuario, "agenda");
   // Las plantillas y el negocio, para "Enviar por WhatsApp" (pedido 47), junto con la cotización: están en caché
   const conEnvio = puede(usuario, "cotizar");
-  const [c, reservas, plantillas, negocio] = await Promise.all([
+  const [c, reservas, plantillas, negocio, parametrosNegocio] = await Promise.all([
     obtenerCotizacion(numero),
     puedeAgendar ? reservasDeConsulta(numero) : [],
     conEnvio ? obtenerPlantillas() : null,
     conEnvio ? obtenerDatosPublicos() : null,
+    obtenerParametros(),
   ]);
   if (!c) notFound();
   // La foto del vehículo en el encabezado (30/11), como en su ficha: el dueño se guía por ella
@@ -154,6 +154,9 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
   );
   // Vencida (30/11): una pendiente cuya versión ya no vale; se manda una versión nueva
   const vencida = pendiente && vigente !== null && vigente.validaHasta < hoy;
+  // Sin respuesta (30/11): una pendiente que vale y espera desde hace los días de Configuración, como en la lista
+  const diasEsperando = diasDesde(c.ultimoMovimientoAt);
+  const esperando = pendiente && !vencida && sinRespuesta(c.estado, diasEsperando, parametrosNegocio.dias_cotizacion_sin_respuesta);
   const nuevaVersion = pendiente && vigente && cotiza ? conDesde(`/panel/cotizaciones/${c.id}/nueva-version?desde=${vigente.id}`, desdeAqui) : null;
 
   return (
@@ -163,7 +166,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
         volver={volver}
         // La placa, como en Reserva y Orden (sin placa, una de antes del 22/11 de un interesado: el número)
         titulo={c.placa ?? `Cotización ${c.numero}`}
-        imagen={c.vehiculoId && c.placa ? <FotoVehiculo foto={foto} placa={c.placa} /> : undefined}
+        // La del vehículo; de un interesado, la que se tomó al cotizar (30/11: antes iba en Datos)
+        imagen={c.vehiculoId && c.placa ? <FotoVehiculo foto={foto} placa={c.placa} /> : c.foto ? <FotoVehiculo foto={c.foto} placa={c.placa ?? c.numero} /> : undefined}
         // El número va en Datos (30/11: aquí se partía en dos renglones); el estado, en los pasos
         estado={marca}
         // Los pasos del trabajo, también en una pendiente (30/11: "Paso 1 de 6 · Cotizada", como la reserva y la orden)
@@ -199,6 +203,20 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
           El precio ya no vale: manda una versión nueva.
         </AvisoFicha>
       )}
+      {esperando && (
+        <AvisoFicha
+          tono="aviso"
+          titulo={`Sin respuesta hace ${cantidad(diasEsperando, "día", "días")}`}
+          accion={
+            <a href={escribir} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "bg-fondo")}>
+              <IconoWhatsApp />
+              Escribir por WhatsApp
+            </a>
+          }
+        >
+          Escríbele para saber si sigue interesado.
+        </AvisoFicha>
+      )}
       {/* El paso siguiente: en el celular, fijo abajo al alcance del pulgar (30/11, como la orden y la reserva) */}
       {paso && (
         <PieFormulario sinEspacio>
@@ -224,14 +242,6 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
           <div role="group" aria-label="Datos de la cotización" className="flex flex-col divide-y divide-border">
             {/* El encargado puede tener Cotizaciones sin Clientes: entonces no enlaza a una ficha que no puede abrir */}
             {/* De un interesado (P31b), sin ficha a la que ir: se registra al reservar */}
-            {/* El número, para dárselo al cliente (30/11: en el encabezado se partía en dos renglones) */}
-            {c.placa && (
-              <dl className="px-4 py-3">
-                <FilaDato etiqueta="Cotización">
-                  <span className="font-semibold tabular-nums">{c.numero}</span>
-                </FilaDato>
-              </dl>
-            )}
             {/* Con su WhatsApp al lado (30/11, como la orden y la reserva); con "Enviar por WhatsApp" a la vista, en "Más" */}
             <FilaCliente href={verFicha && c.clienteId ? conDesde(`/panel/clientes/${c.clienteId}`, desdeAqui) : null} nombre={c.cliente} telefono={c.telefono} conWhatsApp={enviar.size === 0} />
             {/* Como en Reserva y Orden, con la placa: aquí el título es el número de la cotización */}
@@ -243,20 +253,18 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
               {c.detalle.length > 0 && <span>{c.detalle.join(" ")}</span>}
               <span className="text-sm text-tinta-suave">Tamaño: {c.tamano}</span>
             </FilaVehiculo>
-            {/* La foto que se tomó al cotizar (P31b), para saber qué vehículo vino */}
-            {c.foto && (
-              <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 px-4 py-3">
-                <span className="text-tinta-suave">Foto</span>
-                <AbrirFoto fotos={[{ ...c.foto, alt: "Foto del vehículo al cotizar" }]} indice={0} titulo="Foto del vehículo" etiqueta="Ver la foto del vehículo" className="justify-self-start rounded-sm">
-                  <Image src={c.foto.miniatura} alt="" width={128} height={96} unoptimized className="h-24 w-32 rounded-sm object-cover" />
-                </AbrirFoto>
-              </div>
-            )}
           </div>
         </Seccion>
 
-        <Seccion id="versiones" titulo="Precio" sinRelleno className="@4xl:order-first">
-          <VersionesCotizacion consultaId={c.id} versiones={c.versiones} enviar={enviar} enviarArriba={enviarArriba} conGenerar={cotiza} />
+        {/* La cotización misma (30/11): su número de título y «Ver PDF» y «⋯» en la cabecera */}
+        <Seccion
+          id="versiones"
+          titulo={`Cotización ${c.numero}`}
+          sinRelleno
+          className="@4xl:order-first"
+          accion={<AccionesCotizacion consultaId={c.id} versiones={c.versiones} enviar={enviar} enviarArriba={enviarArriba} conGenerar={cotiza} />}
+        >
+          <VersionesCotizacion consultaId={c.id} versiones={c.versiones} conGenerar={cotiza} />
         </Seccion>
       </div>
 

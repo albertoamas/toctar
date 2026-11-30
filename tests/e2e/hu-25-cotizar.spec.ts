@@ -160,9 +160,9 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   await expect(page.getByText(/^Cotización creada\./)).toBeVisible();
   // Recorrido visual del 23/11: la placa como título; el número y el estado, debajo
   await expect(page.getByRole("heading", { level: 1, name: `CN25${s}1` })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Datos de la cotización" }).getByText(c.numero, { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Cotización ${c.numero}`, exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByText("Pendiente", { exact: true })).toBeVisible();
-  const versiones = page.getByRole("region", { name: "Precio" });
+  const versiones = page.getByRole("region", { name: /^Cotización / });
   await expect(versiones).toContainText("600,50 Bs");
   await expect(versiones).toContainText("Por fotos (estimado)");
   await expect(versiones.getByRole("link", { name: "Ver PDF" })).toBeVisible();
@@ -187,7 +187,8 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   expect(await consultar("select 1 from vehiculo where placa = $1", [`CN25${s}1`])).toEqual([]);
   await expect(page.getByRole("link", { name: /^Ver ficha del cliente: / })).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText(`CN25${s}1`);
-  await expect(page.getByRole("button", { name: "Ver la foto del vehículo" })).toBeVisible();
+  // La foto que se tomó al cotizar, en el encabezado (30/11), como la de un vehículo registrado
+  await expect(page.getByRole("button", { name: `Ver la foto de CN25${s}1` })).toBeVisible();
   // En la lista, con su nombre, su placa y "Sin registrar"; también se la encuentra por la placa
   await page.goto(`/panel/cotizaciones?q=CN25${s}1`);
   const tarjeta = page.getByRole("list", { name: "Cotizaciones" }).getByRole("listitem").filter({ hasText: `CN25${s}1` });
@@ -323,7 +324,7 @@ test("desde la ficha del cliente: llega elegido, con su vehículo marcado, y la 
   await page.getByRole("radio", { name: "En persona" }).check();
   await crear(page);
   await expect(page).toHaveURL(/\/panel\/cotizaciones\/\d+\?creada=1(?:[?&]volver=[^&#]*)?$/);
-  await expect(page.getByRole("region", { name: "Precio" })).toContainText("En persona");
+  await expect(page.getByRole("region", { name: /^Cotización / })).toContainText("En persona");
 
   // En la historia de su vehículo (26/11: ya no en la ficha del cliente)
   await page.goto(await rutaDeVehiculo(`CF25${s}1`));
@@ -371,7 +372,7 @@ test("nueva versión: el mismo número, la anterior queda reemplazada y una viej
   ]);
   expect(versiones[0].numero).toBe(versiones[1].numero);
   // La que vale, a la vista; la anterior, plegada (23/11)
-  const seccionPrecio = page.getByRole("region", { name: "Precio" });
+  const seccionPrecio = page.getByRole("region", { name: /^Cotización / });
   await expect(seccionPrecio).toContainText("Versión 2");
   await seccionPrecio.getByText("Ver la versión anterior").click();
   await expect(seccionPrecio.getByRole("list", { name: "Versiones anteriores" }).getByRole("listitem")).toHaveCount(1);
@@ -432,7 +433,7 @@ test("pedido 24: el encargado con Cotizaciones cotiza y ve los montos; sin el pe
   await ingresar(page, `enc-hu25-${s.toLowerCase()}`, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
   await page.goto(`/panel/cotizaciones/${otra}`);
-  await expect(page.getByRole("region", { name: "Precio" })).toContainText("300 Bs");
+  await expect(page.getByRole("region", { name: /^Cotización / })).toContainText("300 Bs");
   // Sin Clientes no se enlaza a la ficha
   await expect(page.getByRole("link", { name: /^Ver ficha del cliente/ })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Datos de la cotización" })).toContainText("Cliente");
