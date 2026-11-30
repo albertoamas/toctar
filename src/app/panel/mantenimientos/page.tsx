@@ -206,30 +206,25 @@ function Mes({ mes, dia, hoy, porDia }: { mes: string; dia: string | null; hoy: 
                 "flex min-h-11 flex-col items-center justify-center gap-1 bg-fondo py-1.5 hover:bg-fondo-panel",
                 "@4xl:min-h-20 @4xl:items-start @4xl:justify-start @4xl:rounded-md @4xl:border @4xl:border-border @4xl:p-1.5",
                 pasado && "text-tinta-suave",
-                // Un día con atrasados, pintado en rojo suave: se ve de lejos (30/11)
-                pasado && items.length > 0 && "bg-peligro-fondo text-peligro @4xl:border-peligro/30",
-                elegido && "bg-neutro-fondo @4xl:border-tinta @4xl:bg-fondo-panel",
-                elegido && pasado && items.length > 0 && "bg-peligro-fondo @4xl:bg-peligro-fondo",
+                // Un día con algo, pintado en rojo suave (vencido o por venir, igual: 30/11): se ve de lejos
+                items.length > 0 && "bg-peligro-fondo text-peligro @4xl:border-peligro/30",
+                elegido && (items.length > 0 ? "@4xl:border-tinta" : "bg-neutro-fondo @4xl:border-tinta @4xl:bg-fondo-panel"),
               )}
             >
               <span className={cn("grid size-7 place-items-center rounded-full text-sm tabular-nums", esHoy && "bg-tinta font-bold text-fondo", elegido && !esHoy && "font-bold")}>{Number(d.slice(8))}</span>
               {/* Un punto rojo en los días con algo (30/11: sin los nombres, se tocan para verlos); si son varios, cuántos */}
               {/* En el celular, un punto (y cuántos, si son varios) */}
               {items.length > 0 && (
-                <span aria-hidden className={cn("flex items-center gap-1 text-xs font-semibold @4xl:hidden", pasado ? "text-peligro" : "text-rojo-texto")}>
-                  <span className={cn("size-2 rounded-full", pasado ? "bg-peligro" : "bg-rojo")} />
+                <span aria-hidden className="flex items-center gap-1 text-xs font-semibold text-peligro @4xl:hidden">
+                  <span className="size-2 rounded-full bg-peligro" />
                   {items.length > 1 && <span className="tabular-nums">{items.length}</span>}
                 </span>
               )}
-              {/* En la computadora, una pastilla con cuántos (30/11: el punto no se distinguía): roja llena si ya vencieron,
-                  con borde rojo si vienen */}
+              {/* En la computadora, una pastilla roja con cuántos (30/11: el punto no se distinguía) */}
               {items.length > 0 && (
                 <span
                   aria-hidden
-                  className={cn(
-                    "mt-auto hidden min-w-7 self-center rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums @4xl:block",
-                    pasado ? "bg-peligro text-fondo" : "border border-rojo bg-fondo text-rojo-texto",
-                  )}
+                  className="mt-auto hidden min-w-7 self-center rounded-full bg-peligro px-2 py-0.5 text-center text-xs font-bold text-fondo tabular-nums @4xl:block"
                 >
                   {items.length}
                 </span>
