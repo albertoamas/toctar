@@ -9,7 +9,7 @@ test("la página de un servicio muestra el proceso y abre WhatsApp con ese servi
   await page.goto("/servicios");
   await page.getByRole("link", { name: "Ver el servicio: Mantenimiento del nano cerámico" }).click();
   await expect(page).toHaveURL(/\/servicios\/mantenimiento-del-nano-ceramico$/);
-  await expect(page).toHaveTitle("Mantenimiento del nano cerámico · TocTar Detailing");
+  await expect(page).toHaveTitle("Mantenimiento del nano cerámico | TocTar Detailing");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mantenimiento del nano cerámico");
 
   // Los 6 pasos que mandó el dueño, en orden

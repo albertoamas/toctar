@@ -47,7 +47,7 @@ const IMAGEN_COMPARTIR = { url: "/compartir.jpg", width: 1200, height: 630, alt:
  * la página (la de la página reemplaza toda la del layout): por eso cada página arma la suya entera aquí.
  */
 export function metadatosPagina(p: {
-  /** El título de la pestaña: con la plantilla del sitio ("Servicios · TocTar Detailing") o `{ absolute }`. */
+  /** El título de la pestaña: con la plantilla del sitio ("Servicios | TocTar Detailing") o `{ absolute }`. */
   titulo: string | { absolute: string };
   descripcion: string;
   /** La dirección de la página, desde la raíz ("/contacto"). */
@@ -55,7 +55,7 @@ export function metadatosPagina(p: {
   /** Su foto para compartir (un servicio), con sus medidas; sin ella, la del logo. */
   imagen?: { url: string; ancho: number | null; alto: number | null } | null;
 }): Metadata {
-  const titulo = typeof p.titulo === "string" ? `${p.titulo} · TocTar Detailing` : p.titulo.absolute;
+  const titulo = typeof p.titulo === "string" ? `${p.titulo} | TocTar Detailing` : p.titulo.absolute;
   // La foto del servicio es WebP: algún lector de enlaces no lo muestra, y entonces usa la segunda, la del logo (JPG)
   const imagenes = p.imagen
     ? [{ url: p.imagen.url, ...(p.imagen.ancho && p.imagen.alto ? { width: p.imagen.ancho, height: p.imagen.alto } : {}) }, IMAGEN_COMPARTIR]
