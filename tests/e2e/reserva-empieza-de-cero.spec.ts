@@ -116,9 +116,9 @@ test("desde una cotización (Por reservar de la Agenda), también empieza de cer
   await page.getByLabel("Ingresa el").fill(d);
   await expect(page.getByLabel("Ingresa el")).toHaveValue(d);
   // "Volver a Agenda", sin guardar
-  await page.getByRole("main").getByRole("link", { name: "Volver a Agenda" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Volver a Reservas" }).click();
   await page.getByRole("alertdialog", { name: "¿Salir sin guardar?" }).getByRole("button", { name: "Salir sin guardar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda$/);
+  await expect(page).toHaveURL(/\/panel\/agenda(\?.*ver=por-reservar)?$/);
 
   // La misma cotización otra vez: de cero, sin la fecha llenada (vacía desde el 20/11: no se reserva un día que no se
   // eligió)

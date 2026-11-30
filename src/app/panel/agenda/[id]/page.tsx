@@ -45,7 +45,7 @@ export const metadata: Metadata = { title: "Reserva" };
 export default function PaginaReserva({ params, searchParams }: PageProps<"/panel/agenda/[id]">) {
   return (
     <PaginaPanel tipo="ficha">
-      <Suspense fallback={<Cargando volver={{ href: "/panel/agenda", texto: "Agenda" }} />}>
+      <Suspense fallback={<Cargando volver={{ href: "/panel/agenda", texto: "Reservas" }} />}>
         <Detalle params={params} searchParams={searchParams} />
       </Suspense>
     </PaginaPanel>
@@ -72,7 +72,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
   const verOrdenes = puedeVerModulo(usuario, "ordenes");
   const orden = esOrden(r.estado);
   // Pedido 43: "Volver" a la pantalla de la que se vino; los enlaces que salen de aquí dicen que vienen de esta reserva
-  const volver = volverDesde(parametros.volver, { href: "/panel/agenda", texto: "Agenda" }, usuario);
+  const volver = volverDesde(parametros.volver, { href: "/panel/agenda", texto: "Reservas" }, usuario);
   const desdeAqui = aqui(`/panel/agenda/${r.id}`, parametros);
 
   const detalle = detalleVehiculo(r);

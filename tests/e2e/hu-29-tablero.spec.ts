@@ -54,50 +54,40 @@ test("la agenda muestra las reservas que llegan cada día y un día libre lleva 
     return new RegExp(`^${["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"][d === 0 ? 6 : d - 1]} ${Number(fecha.slice(8))} de `);
   };
   await ingresarComoDueno(page);
-  const computadora = info.project.name === "escritorio";
-  await page.goto(computadora ? `/panel/agenda?semana=${lunes}` : `/panel/agenda?hasta=${domingo}`);
-  const dia = (fecha: string) => page.getByRole("region", { name: nombreDia(fecha) }).locator("visible=true");
+  // Un calendario por mes desde el 30/11 (antes, la semana en columnas y una lista por semanas): se abre cada día
+  const verDia = (fecha: string) => page.goto(`/panel/agenda?mes=${fecha.slice(0, 7)}&dia=${fecha}`);
+  const lista = (fecha: string) => page.getByRole("region", { name: nombreDia(fecha) });
 
-  // El martes: su reserva, con cuántos días dura
-  await expect(dia(martes).getByRole("link", { name: new RegExp(`^TB29${s}1`) })).toBeVisible();
-  if (computadora) {
-    await expect(dia(martes)).toContainText("1 llega");
-    await expect(dia(martes)).toContainText("2 días");
-    // El día siguiente la nombra en gris
-    await expect(dia(miercoles)).toContainText(`TB29${s}1 sigue`);
-    // Un día sin reservas lo dice y lleva a reservar ese día
-    await expect(dia(jueves)).toContainText("Sin reservas");
-    await dia(jueves).getByRole("link", { name: /Reservar el Jueves/ }).click();
-    await expect(page).toHaveURL(new RegExp(`/panel/agenda/nueva\\?fecha=${jueves}(?:[?&]volver=[^&#]*)?$`));
-  } else {
-    await expect(dia(martes)).toContainText("2 días, hasta el miércoles");
-    // Los días sin reservas van juntos en un renglón, que lleva a reservar el primero
-    const libres = page.getByRole("listitem").filter({ hasText: "sin reservas" }).filter({ hasText: `Mié ${Number(miercoles.slice(8))} al` });
-    await expect(libres).toBeVisible();
-    await libres.getByRole("link", { name: /Reservar el Miércoles/ }).click();
-    await expect(page).toHaveURL(new RegExp(`/panel/agenda/nueva\\?fecha=${miercoles}(?:[?&]volver=[^&#]*)?$`));
-  }
+  // El martes: su reserva, con cuántos días dura; en el calendario, el día cuenta una
+  await verDia(martes);
+  await expect(lista(martes).getByRole("link", { name: new RegExp(`TB29${s}1`) })).toBeVisible();
+  await expect(lista(martes)).toContainText("2 días, hasta el");
+  await expect(page.getByRole("link", { name: new RegExp(`^${Number(martes.slice(8))}, 1 reserva$`) })).toBeVisible();
+  // El día siguiente sigue ocupado: la nombra
+  await verDia(miercoles);
+  await expect(lista(miercoles)).toContainText("Sigue en el taller");
+  // Un día sin reservas lo dice y lleva a reservar ese día
+  await verDia(jueves);
+  await expect(lista(jueves)).toContainText("Ninguna reserva este día.");
+  await lista(jueves).getByRole("link", { name: "Reservar este día" }).click();
+  await expect(page).toHaveURL(new RegExp(`/panel/agenda/nueva\\?fecha=${jueves}(?:[?&]volver=[^&#]*)?$`));
+  void domingo;
 });
 
-test("la agenda arranca hoy y lo marca; lo que está en el taller va en Órdenes", async ({ page }, info) => {
+test("las reservas arrancan hoy y lo marcan; lo que está en el taller va en Taller", async ({ page }) => {
   await ingresarComoDueno(page);
   await page.goto("/panel/agenda");
-  // Sin la guía de colores (19/11): cada reserva ya dice su estado escrito
-  await expect(page.getByRole("list", { name: "Colores de la agenda" })).toHaveCount(0);
-  if (info.project.name === "escritorio") {
-    await expect(page.getByText("Hoy", { exact: true }).locator("visible=true")).toBeVisible();
-    // Lejos de hoy aparece el atajo para volver
-    await page.getByRole("link", { name: "Semana siguiente", exact: true }).click();
-    await page.getByRole("link", { name: "Hoy", exact: true }).click();
-    await expect(page).toHaveURL(/\/panel\/agenda$/);
-  } else {
-    // En el celular, una lista desde hoy, sin semanas: sigue con "Ver más días"
-    await expect(page.getByRole("heading", { level: 2, name: /^Hoy, / })).toBeAttached();
-    await expect(page.getByRole("navigation", { name: "Semanas" })).toBeHidden();
-    await page.getByRole("link", { name: "Ver más días" }).click();
-    await expect(page).toHaveURL(/\/panel\/agenda\?hasta=\d{4}-\d{2}-\d{2}$/);
-  }
-  // Las entregadas no se ven (pedido 55): la Agenda es solo lo que viene
+  await expect(page.getByRole("heading", { level: 1, name: "Reservas" })).toBeVisible();
+  // Hoy, marcado en el calendario y con su lista al costado (o debajo)
+  await expect(page.getByRole("region", { name: /^Hoy, / })).toBeVisible();
+  // Otro mes y "Hoy" vuelve
+  await page.getByRole("link", { name: "Mes siguiente" }).click();
+  await expect(page).toHaveURL(/\?mes=\d{4}-\d{2}$/);
+  await page.getByRole("link", { name: "Hoy", exact: true }).click();
+  await expect(page.getByRole("region", { name: /^Hoy, / })).toBeVisible();
+  // Lo que está en el taller ya no se resume aquí (30/11): se trabaja en Taller
+  await expect(page.getByText(/^En el taller: /)).toHaveCount(0);
+  // Las entregadas no se ven (pedido 55): son solo las que vienen
   await expect(page.getByRole("link", { name: /Ver entregadas/ })).toHaveCount(0);
 });
 
@@ -116,11 +106,11 @@ test("el buscador encuentra una reserva de otra semana por su placa y la abre; v
   const fila = page.getByRole("link", { name: new RegExp(`^${placa}`) });
   await expect(fila).toBeVisible();
   await expect(page.getByText(`1 reserva con «${placa.toLowerCase()}»`)).toBeVisible();
-  // Mientras se busca, la semana no se ve
-  await expect(page.getByRole("navigation", { name: "Semanas" })).toHaveCount(0);
+  // Mientras se busca, el calendario no se ve
+  await expect(page.getByRole("region", { name: /^Calendario de / })).toHaveCount(0);
   await fila.click();
   await expect(page.getByRole("heading", { level: 1, name: placa })).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Volver a Agenda" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Volver a Reservas" }).click();
   await expect(page).toHaveURL(/\/panel\/agenda\?q=/);
   await expect(page.getByRole("link", { name: new RegExp(`^${placa}`) })).toBeVisible();
 

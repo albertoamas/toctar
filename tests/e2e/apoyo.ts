@@ -339,28 +339,28 @@ export function conVolver(href: string): RegExp {
 }
 
 /**
- * La lista "Por reservar" de la Agenda, abierta: desde el lavado de cara (16/11) va plegada en una fila
- * ("N cotizaciones por reservar") para no empujar el tablero hacia abajo.
+ * La lista "Por reservar" de Reservas, abierta: desde el 30/11, una franja ámbar arriba del calendario
+ * ("Por reservar: N cotizaciones aceptadas") que la abre al costado (`?ver=por-reservar`).
  */
 export async function verPorReservar(page: Page): Promise<Locator> {
-  const fila = page.getByText(/^Cotizaci(ón|ones) por reservar$/).filter({ visible: true });
-  await expect(fila).toBeVisible();
-  // Al volver a la Agenda puede seguir abierta (la pantalla anterior queda guardada): tocarla la cerraría
-  const abierta = await page.locator("details").filter({ has: fila }).evaluate((d) => (d as HTMLDetailsElement).open);
-  if (!abierta) await fila.click();
   const lista = page.getByRole("list", { name: "Por reservar" });
+  if (!(await lista.isVisible())) {
+    const franja = page.getByRole("link", { name: /^Por reservar: / });
+    await expect(franja).toBeVisible();
+    await franja.click();
+  }
   await expect(lista).toBeVisible();
   return lista;
 }
 
 /**
- * Las filas de "Por reservar" con un texto, con la lista abierta (plegada no se ven y la cuenta daría 0 siempre). Sin
- * ninguna por reservar, la fila no está: el localizador no encuentra nada.
+ * Las filas de "Por reservar" con un texto, con la lista abierta. Sin ninguna por reservar, la franja no está: el
+ * localizador no encuentra nada.
  */
 export async function enPorReservar(page: Page, texto: string): Promise<Locator> {
-  await page.getByRole("heading", { level: 1, name: "Agenda" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Reservas" }).waitFor();
   await page.waitForLoadState("networkidle");
-  const hay = await page.getByText(/^Cotizaci(ón|ones) por reservar$/).filter({ visible: true }).count();
+  const hay = await page.getByRole("link", { name: /^Por reservar: / }).count();
   if (hay > 0) await verPorReservar(page);
   return page.getByRole("list", { name: "Por reservar" }).getByRole("link").filter({ hasText: texto });
 }

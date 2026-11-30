@@ -123,8 +123,9 @@ test("«Aceptó» la deja en Por reservar de la Agenda; desde ahí se reserva y 
   const fila = porReservar.getByRole("link").filter({ hasText: c.cliente });
   await expect(fila).toContainText("700 Bs");
   await fila.click();
-  await expect(page).toHaveURL(new RegExp(`cotizacion=${c.cotizacionId}&volver=%2Fpanel%2Fagenda$`));
-  await expect(page.getByRole("main").getByRole("link", { name: "Volver a Agenda" })).toHaveAttribute("href", "/panel/agenda");
+  // "Volver" lleva a Reservas, a la misma vista ("Por reservar", 30/11)
+  await expect(page).toHaveURL(new RegExp(`cotizacion=${c.cotizacionId}&volver=%2Fpanel%2Fagenda%3F.*ver%3Dpor-reservar$`));
+  await expect(page.getByRole("main").getByRole("link", { name: "Volver a Reservas" })).toHaveAttribute("href", /^\/panel\/agenda\?.*ver=por-reservar$/);
   await reservar(page, dia);
   // El aviso flotante dice qué pasó, y no se repite al recargar
   const aviso = page.getByText(/^Reservada para el /);
@@ -220,7 +221,7 @@ test("el encargado sin Pagos elige al cliente y reserva su cotización, sin ver 
   await expect(page.getByRole("button", { name: "Reserva sin cotización" })).toHaveCount(0);
   await suyas.getByRole("link").click();
   // Sin Cotizaciones, "Volver" lleva a la Agenda
-  await expect(page.getByRole("main").getByRole("link", { name: "Volver a Agenda" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Volver a Reservas" })).toBeVisible();
   await reservar(page, dia);
   await expect(page.getByText(/Bs/)).toHaveCount(0);
 });
