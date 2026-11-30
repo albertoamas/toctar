@@ -19,6 +19,7 @@ export function ElegirFoto({
   alElegir,
   quitable,
   entera = false,
+  chica = false,
   error,
 }: {
   id: string;
@@ -32,6 +33,9 @@ export function ElegirFoto({
   quitable: boolean;
   /** Entera, sin recortar: un comprobante suele ser una captura vertical y tiene que leerse. */
   entera?: boolean;
+  /** Una miniatura chica con los botones al lado (la foto del vehículo, 30/11): sirve para reconocerlo y no empuja el
+   * resto del formulario. */
+  chica?: boolean;
   error?: string;
 }) {
   const camara = useRef<HTMLInputElement>(null);
@@ -64,15 +68,22 @@ export function ElegirFoto({
       )}
       <input ref={camara} id={id} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label={`Cámara para la foto ${de}`} onChange={elegir} />
       <input ref={galeria} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-label={`Galería para la foto ${de}`} onChange={elegir} />
+      <div className={chica && vista ? "flex flex-wrap items-center gap-3" : "contents"}>
       {vista && (
         // eslint-disable-next-line @next/next/no-img-element -- una vista previa local (blob:) o la miniatura ya guardada
         <img
           src={vista}
           alt={`Foto ${de}`}
-          className={entera ? "max-h-72 w-auto max-w-full self-start rounded-lg border border-border object-contain" : "aspect-[4/3] w-full max-w-xs rounded-lg border border-border object-cover"}
+          className={
+            entera
+              ? "max-h-72 w-auto max-w-full self-start rounded-lg border border-border object-contain"
+              : chica
+                ? "aspect-[4/3] w-40 shrink-0 rounded-lg border border-border object-cover"
+                : "aspect-[4/3] w-full max-w-xs rounded-lg border border-border object-cover"
+          }
         />
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={chica && vista ? "flex flex-col items-start gap-2" : "flex flex-wrap gap-2"}>
         <Button type="button" variant="outline" onClick={() => camara.current?.click()} data-invalido={error ? true : undefined} aria-describedby={describe}>
           <CameraIcon />
           {vista ? "Tomar otra" : "Tomar foto"}
@@ -99,6 +110,7 @@ export function ElegirFoto({
             <span className="sr-only"> {de}</span>
           </Button>
         )}
+      </div>
       </div>
       {mensaje && <MensajeError id={`${id}-error`}>{mensaje}</MensajeError>}
       {aviso && !mensaje && (

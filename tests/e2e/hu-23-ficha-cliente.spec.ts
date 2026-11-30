@@ -83,24 +83,19 @@ test("los vehículos se agregan en la ficha del cliente y se editan, desactivan 
   // Tocar el vehículo abre su ficha (pedido 51): ahí se edita
   await vehiculos.getByRole("link", { name: new RegExp(`FIC${s}1`) }).click();
   await expect(page.getByRole("heading", { level: 1, name: `FIC${s}1` })).toBeVisible();
-  // Editar, desde "Más" (26/11): marca, modelo, año y color están plegados porque el vehículo no los tiene
+  // Editar, desde "Más" (26/11): marca, modelo, año y color a la vista (30/11, como en Nuevo cliente)
   const edicion = await editarVehiculo(page, `FIC${s}1`);
-  await edicion.getByText("Agregar marca, modelo, año y color").click();
   // El color, escrito (20/11)
   await edicion.getByLabel("Color").fill("Rojo");
   await edicion.getByRole("button", { name: "Guardar vehículo" }).click();
   await expect(edicion).toBeHidden();
   // Se ve debajo de la placa (26/11: ya sin la tarjeta "Datos")
   await expect(page.getByRole("main").getByText(/Rojo/).first()).toBeVisible();
-  // Al volver a abrirlo trae lo guardado, ya desplegado
+  // Al volver a abrirlo trae lo guardado, y nada se pliega ni se quita
   await editarVehiculo(page, `FIC${s}1`);
   await expect(edicion.getByLabel("Color")).toHaveValue("Rojo");
-  // Al editar, cerrarlo es "Listo" y no borra lo guardado (pulido final del 10/11: "Quitar" lo habría vaciado)
   await expect(edicion.getByRole("button", { name: /^Quitar/ })).toHaveCount(0);
-  await edicion.getByRole("button", { name: "Listo Marca, modelo, año y color" }).click();
-  await expect(edicion.getByLabel("Color")).toBeHidden();
-  await edicion.getByText("Agregar marca, modelo, año y color").click();
-  await expect(edicion.getByLabel("Color")).toHaveValue("Rojo");
+  await expect(edicion.getByRole("button", { name: /^Listo/ })).toHaveCount(0);
 
   await edicion.getByRole("button", { name: "Cancelar" }).click();
   await expect(edicion).toBeHidden();
