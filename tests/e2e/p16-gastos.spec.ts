@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { PERMISOS } from "../../src/lib/permisos";
-import { consultar, crearUsuario, ingresar, ingresarComoDueno, PNG } from "./apoyo";
+import { consultar, crearUsuario, elegirEnBarra, ingresar, ingresarComoDueno, PNG } from "./apoyo";
 
 // Pedido 16, primera parte: los gastos (P16-reportes-y-gastos.md §9). Cada proyecto usa su propio mes del año pasado,
 // así sus totales no se mezclan con los de otro proyecto que corre a la vez.
@@ -82,14 +82,13 @@ test("registrar gastos con su comprobante, filtrarlos y anular uno: el total los
   await page.keyboard.press("Escape");
 
   // Por categoría
-  const filtros = page.getByRole("navigation", { name: "Filtrar por categoría" });
-  await filtros.getByRole("link", { name: /^Otros/ }).click();
+  await elegirEnBarra(page, "Filtrar por categoría", /^Otros/);
   await expect(lista.getByRole("listitem")).toHaveCount(1);
   await expect(lista).toContainText(`Bolsas ${sufijo}`);
   // El total es el de la categoría elegida
   await expect(total).toContainText("Gastado en Otros");
   await expect(total).toContainText("200 Bs");
-  await filtros.getByRole("link", { name: /^Todos/ }).click();
+  await elegirEnBarra(page, "Filtrar por categoría", /^Todos/);
   await expect(lista.getByRole("listitem")).toHaveCount(2);
 
   // Anular el de Otros: pide motivo, queda tachado y deja de contar

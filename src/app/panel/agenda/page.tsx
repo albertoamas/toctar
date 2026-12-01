@@ -79,7 +79,7 @@ async function Tablero({ searchParams }: Pick<PageProps<"/panel/agenda">, "searc
   return (
     <>
       {/* Fuera de lo que se recarga: al buscar, el campo no se vuelve a montar y no pierde el foco (como en Órdenes) */}
-      <BarraLista buscador={<Buscador etiqueta="Buscar reservas por placa, cliente o teléfono" ejemplo="Placa o cliente" />} />
+      <BarraLista buscador={<Buscador etiqueta="Buscar reservas por placa, cliente o teléfono" ejemplo="Cliente o placa" />} />
       <Suspense fallback={<Cargando />}>
         {q ? (
           <Resultados q={q} hoy={hoy} conOrdenes={conOrdenes} desde={desdeAqui} />

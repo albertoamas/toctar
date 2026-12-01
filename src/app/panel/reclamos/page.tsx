@@ -38,19 +38,19 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/reclamos">, "searc
   const { ver } = parametros;
   // Un enlace viejo con `?ver=pendientes` también abre los pendientes
   const soloPendientes = ver !== "todos";
-  const { reclamos, total, pendientes, todos, pagina, paginas } = await listarReclamos({ soloPendientes, pagina: leerPagina(parametros.pagina) });
+  const { reclamos, total, pendientes, pagina, paginas } = await listarReclamos({ soloPendientes, pagina: leerPagina(parametros.pagina) });
   const hoy = fechaEnBolivia();
 
   return (
     <>
-      {/* Cuántos hay en cada una (pulido 5.1): los cuenta la base, no la página que se ve. Las dos con su número: con uno
-          solo, en el celular quedaban a distinta altura (01/12) */}
+      {/* Cuántos hay por atender (pulido 5.1): los cuenta la base, no la página que se ve. Solo en "Pendientes": la cuenta
+          va en lo que hay que atender (sistema de listas, 01/12) */}
       <Pestanas
         etiqueta="Filtrar reclamos"
         activa={soloPendientes ? "/panel/reclamos" : "/panel/reclamos?ver=todos"}
         pestanas={[
           { href: "/panel/reclamos", texto: "Pendientes", cuenta: pendientes },
-          { href: "/panel/reclamos?ver=todos", texto: "Todos", cuenta: todos },
+          { href: "/panel/reclamos?ver=todos", texto: "Todos" },
         ]}
       />
       {reclamos.length === 0 ? (

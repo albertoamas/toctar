@@ -33,7 +33,7 @@ estilo: se arma con estas piezas (`src/componentes/panel/`), y si alguna no alca
 | El título, el estado, la acción y "‹ Volver" | `EncabezadoPagina` (con `estado`, `accion` y `volver`) |
 | Una lista que abre fichas | `TablaLista` (tabla en la computadora, filas en el celular; `movil` dice dónde va cada celda) y `CeldaDoble` |
 | Una lista simple de un toque | `ListaFilas` |
-| Filtros dentro de una lista | `Filtros` (píldoras con su cuenta, por la dirección) |
+| Filtros, orden y desactivados de una lista | En la barra (`BarraLista`), todo a la izquierda: `Filtros` ("Estado: Todas ▾"), `SelectorOrden`, `SelectorVer`; el mes, `NavegadorMes` (sistema-del-panel.md §5a) |
 | Una lista que crece con el uso | `Paginacion` (de a 25, la página en la dirección; ver sistema-del-panel.md §5) |
 | El ancho de un dato corto (monto, fecha, año, placa, teléfono, cantidad) | `ANCHO_DATO` de `anchos.ts`, nunca un `max-w-*` suelto (sistema-del-panel.md §1) |
 | Las vistas de un módulo | `Pestanas` |
