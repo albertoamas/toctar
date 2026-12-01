@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, ClockIcon } from "lucide-react";
 import { Suspense } from "react";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
@@ -25,7 +25,10 @@ import { filtrarSaldos, ORDENES_SALDOS, ordenarSaldos, type OrdenSaldos } from "
 import { TablaAcciones } from "@/componentes/panel/tabla-acciones";
 import { CeldaDoble } from "@/componentes/panel/tabla-lista";
 import { CeldaConFoto } from "@/componentes/panel/miniatura";
-import { BarraLista, ResumenLista } from "@/componentes/panel/barra-lista";
+import { BarraLista } from "@/componentes/panel/barra-lista";
+import { ICONO_MODULO } from "@/componentes/panel/iconos-modulo";
+import { TarjetaNumero } from "@/componentes/panel/tarjeta-numero";
+import { cantidad } from "@/lib/cantidad";
 import { Ordenar } from "@/componentes/panel/ordenar";
 import { aqui, conDesde } from "@/lib/volver";
 
@@ -80,6 +83,8 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
     todos.map((s) => s.saldo),
     "0",
   );
+  // La que se entregó hace más tiempo, de todas: a quién cobrar primero. Con una sola, repetiría la primera tarjeta
+  const masAntigua = todos.length > 1 ? [...todos].sort((x, y) => x.entregadoAt.getTime() - y.entregadoAt.getTime())[0] : null;
   const encontrados = ordenarSaldos(filtrarSaldos(todos, normalizarBusqueda(q)), orden);
   const { pagina, paginas } = ajustarPagina(leerPagina(parametros.pagina), encontrados.length);
   const saldos = encontrados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
@@ -95,13 +100,24 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
 
   return (
     <>
-      {/* El resumen de la lista: el total es siempre el de todas; buscando, cuántas se ven */}
-      <ResumenLista>
-        {/* El total, grande: es lo primero que se busca en la pantalla (C7, 18/11) */}
-        <strong className="mr-1 text-2xl font-bold text-tinta tabular-nums">{mostrarMonto(total)} Bs</strong> por cobrar en{" "}
-        {todos.length === 1 ? "1 orden" : `${todos.length} órdenes`}
-        {q.trim() && `; se ven ${encontrados.length}`}
-      </ResumenLista>
+      {/* El resumen (recorrido visual, 01/12): el total y la más antigua en tarjetas de número, como el Inicio, en lugar de
+          una línea suelta. El total es siempre el de todas; buscando, la nota dice cuántas se ven */}
+      <section aria-label="Resumen de los saldos" className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
+        <TarjetaNumero
+          icono={ICONO_MODULO.pagos}
+          titulo="Por cobrar"
+          valor={`${mostrarMonto(total)} Bs`}
+          nota={`en ${cantidad(todos.length, "orden", "órdenes")}${q.trim() ? `; se ven ${encontrados.length}` : ""}`}
+        />
+        {masAntigua && (
+          <TarjetaNumero
+            icono={ClockIcon}
+            titulo="La más antigua"
+            valor={textoHace(fechaEnBolivia(masAntigua.entregadoAt), hoy).replace(/^./, (l) => l.toUpperCase())}
+            nota={masAntigua.cliente}
+          />
+        )}
+      </section>
 
       {saldos.length === 0 ? (
         <EstadoVacio>Ningún saldo coincide con «{q.trim()}».</EstadoVacio>

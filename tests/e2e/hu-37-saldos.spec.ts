@@ -46,7 +46,7 @@ test("la entregada con saldo aparece, con su WhatsApp, y se cobra desde la lista
   await page.getByRole("navigation", { name: "Panel" }).getByRole("link", { name: "Saldos pendientes" }).click();
   await expect(page).toHaveURL(/\/panel\/pagos$/);
   // El total, en el resumen de la lista (barra de las listas, 10/11)
-  await expect(page.getByText(/ por cobrar en /)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Resumen de los saldos" })).toContainText("Por cobrar");
 
   const lista = page.getByRole("list", { name: "Órdenes con saldo" });
   const fila = lista.getByRole("listitem").filter({ hasText: debe });
@@ -106,9 +106,9 @@ test("pedido 30: se buscan por cliente, teléfono o placa y se ordenan; el total
   await ingresar(page, `caja2-hu37-${s}`, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
   await page.goto("/panel/pagos");
-  // El resumen de la lista: "980 Bs por cobrar en 2 órdenes" (y, buscando, cuántas se ven)
-  const renglon = page.getByText(/ por cobrar en /);
-  const monto = renglon.locator("strong");
+  // El resumen de la lista, en tarjetas de número (01/12): "Por cobrar 980 Bs, en 2 órdenes" (y, buscando, cuántas se ven)
+  const renglon = page.getByRole("region", { name: "Resumen de los saldos" });
+  const porCobrar = async (pagina: typeof page) => (await pagina.getByRole("region", { name: "Resumen de los saldos" }).innerText()).match(/Por cobrar\s+([\d.,]+ Bs)/)?.[1];
 
   // Por cliente: las dos de esta prueba (y de este proyecto)
   const buscador = page.getByLabel("Buscar por nombre, teléfono o placa");
@@ -122,9 +122,9 @@ test("pedido 30: se buscan por cliente, teléfono o placa y se ordenan; el total
   await expect
     .poll(async () => {
       await sinBuscar.goto("/panel/pagos");
-      const deTodas = await sinBuscar.getByText(/ por cobrar en /).locator("strong").innerText();
+      const deTodas = await porCobrar(sinBuscar);
       await page.reload();
-      return (await monto.innerText()) === deTodas;
+      return deTodas !== undefined && (await porCobrar(page)) === deTodas;
     }, { timeout: 30_000 })
     .toBe(true);
   await sinBuscar.close();
