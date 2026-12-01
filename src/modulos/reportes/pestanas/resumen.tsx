@@ -4,12 +4,13 @@ import { BanknoteIcon, CalculatorIcon, CarFrontIcon, ReceiptTextIcon } from "luc
 import { cn } from "cn";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { cobradoPorServicio } from "../calculos";
-import { Dona, GraficoSerie, ListaProgreso } from "../componentes/graficos";
+import { Dona, GraficoBarras, ListaProgreso } from "../componentes/graficos";
 import { bsRedondo } from "../reglas";
-import { Cambio, cambioDe, colorDeServicio, Indicadores, porciento, puntosDe, SinDatos, type Cargado } from "./comun";
+import { Cambio, cambioDe, Indicadores, porciento, puntosDe, SinDatos, type Cargado } from "./comun";
 
 // Resumen (Reportes v2, 19/11): cuánto se cobró, cuánto se gastó, qué quedó y las órdenes completadas. Debajo, el
-// resultado en una dona con su desglose, los 3 servicios que más cobraron y la evolución de ingresos y gastos.
+// resultado en una dona con su desglose, los 3 servicios que más cobraron (la misma lista que Ingresos, recortada) y los
+// ingresos y gastos por tramo, en barras (recorrido visual, 01/12).
 
 export function Resumen({ c }: { c: Cargado }) {
   const { act, ant, periodo } = c;
@@ -40,8 +41,9 @@ export function Resumen({ c }: { c: Cargado }) {
           {act.ingresos === 0 && act.gastos === 0 ? (
             <SinDatos>Sin cobros ni gastos en estas fechas.</SinDatos>
           ) : (
-            <div className="flex flex-col items-center gap-5 sm:flex-row">
-              <div className="w-48 shrink-0">
+            // En el celular, la dona chica al lado de su desglose (01/12: sola, ocupaba media pantalla)
+            <div className="flex items-center gap-4 sm:gap-5">
+              <div className="w-28 shrink-0 sm:w-48">
                 <Dona
                   formato="bs"
                   porciones={[
@@ -56,18 +58,22 @@ export function Resumen({ c }: { c: Cargado }) {
               <dl className="flex w-full flex-col text-sm">
                 <div className="flex justify-between gap-3 py-2">
                   <dt>Ingresos cobrados</dt>
-                  <dd className="tabular-nums">{bsRedondo(act.ingresos)}</dd>
+                  <dd className="whitespace-nowrap tabular-nums">{bsRedondo(act.ingresos)}</dd>
                 </div>
                 <div className="flex justify-between gap-3 border-t border-border/60 py-2">
                   <dt className="flex items-center gap-2">
                     <span aria-hidden className="size-2.5 rounded-[3px] bg-grafico-gasto" />
                     Gastos
                   </dt>
-                  <dd className="tabular-nums">−{bsRedondo(act.gastos)}</dd>
+                  <dd className="whitespace-nowrap tabular-nums">−{bsRedondo(act.gastos)}</dd>
                 </div>
                 <div className="flex justify-between gap-3 border-t border-border py-2 font-bold">
-                  <dt>Resultado</dt>
-                  <dd className={cn("tabular-nums", perdida ? "text-peligro" : "text-exito")}>{bsRedondo(act.resultado)}</dd>
+                  {/* Lo que queda es la parte verde de la dona: lleva su punto, como los gastos el suyo */}
+                  <dt className="flex items-center gap-2">
+                    <span aria-hidden className="size-2.5 rounded-[3px] bg-grafico-ingreso" />
+                    Resultado
+                  </dt>
+                  <dd className={cn("whitespace-nowrap tabular-nums", perdida ? "text-peligro" : "text-exito")}>{bsRedondo(act.resultado)}</dd>
                 </div>
               </dl>
             </div>
@@ -87,7 +93,9 @@ export function Resumen({ c }: { c: Cargado }) {
             <ListaProgreso
               etiqueta="Ingresos por servicio"
               inicial={3}
-              filas={servicios.slice(0, 3).map((s) => ({ clave: String(s.servicioId), nombre: s.nombre, sub: `${s.veces} ${s.veces === 1 ? "orden" : "órdenes"}`, valor: bsRedondo(s.total), extra: `${porciento(s.total, act.ingresos)} %`, parte: porciento(s.total, servicios[0].total), color: colorDeServicio(c, s.servicioId) }))}
+              ranking
+              color="var(--grafico-ingreso)"
+              filas={servicios.slice(0, 3).map((s) => ({ clave: String(s.servicioId), nombre: s.nombre, sub: `${porciento(s.total, act.ingresos)} % de lo cobrado`, valor: bsRedondo(s.total), extra: `${s.veces} ${s.veces === 1 ? "orden" : "órdenes"}`, parte: porciento(s.total, servicios[0].total) }))}
             />
           ) : (
             <SinDatos>Sin cobros en estas fechas.</SinDatos>
@@ -102,9 +110,9 @@ export function Resumen({ c }: { c: Cargado }) {
         {c.tramos.length === 0 || (act.ingresos === 0 && act.gastos === 0) ? (
           <SinDatos>{esHoy ? "Todavía no hay cobros hoy." : "Sin cobros ni gastos en estas fechas."}</SinDatos>
         ) : esHoy ? (
-          <GraficoSerie formato="bs" series={[{ nombre: "Ingresos", color: "var(--grafico-ingreso)", area: true }]} puntos={puntosDe(c, (p) => [p.ingresos])} />
+          <GraficoBarras formato="bs" series={[{ nombre: "Ingresos", color: "var(--grafico-ingreso)" }]} puntos={puntosDe(c, (p) => [p.ingresos])} />
         ) : (
-          <GraficoSerie
+          <GraficoBarras
             formato="bs"
             series={[
               { nombre: "Ingresos", color: "var(--grafico-ingreso)" },

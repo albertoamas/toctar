@@ -4,7 +4,7 @@ import Link from "next/link";
 import { HashIcon, PercentIcon, ReceiptTextIcon } from "lucide-react";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { gastadoPorCategoria } from "../calculos";
-import { GraficoSerie, ListaProgreso } from "../componentes/graficos";
+import { GraficoBarras, ListaProgreso } from "../componentes/graficos";
 import { bsRedondo, mesDe, parametrosDelPeriodo } from "../reglas";
 import { Cambio, cambioDe, Indicadores, porciento, puntosDe, SinDatos, type Cargado } from "./comun";
 
@@ -36,7 +36,7 @@ export function Gastos({ c }: { c: Cargado }) {
         ) : act.gastos === 0 ? (
           <SinDatos>Sin gastos en estas fechas.</SinDatos>
         ) : (
-          <GraficoSerie formato="bs" series={[{ nombre: "Gastos", color: "var(--grafico-gasto)", area: true }]} puntos={puntosDe(c, (p) => [p.gastos])} />
+          <GraficoBarras formato="bs" series={[{ nombre: "Gastos", color: "var(--grafico-gasto)" }]} puntos={puntosDe(c, (p) => [p.gastos])} />
         )}
       </Seccion>
       <Seccion

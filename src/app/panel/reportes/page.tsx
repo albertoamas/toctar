@@ -4,6 +4,7 @@ import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { Pestanas } from "@/componentes/panel/pestanas";
+import { BarraLista } from "@/componentes/panel/barra-lista";
 import { fechaEnBolivia, sumarDias } from "@/lib/fechas";
 import { exigirModulo } from "@/lib/sesion";
 import { SelectorPeriodo } from "@/modulos/reportes/componentes/selector-periodo";
@@ -70,14 +71,18 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes">, "s
       </EncabezadoPagina>
       <Pestanas etiqueta="Partes de los reportes" activa={enlace(vista)} pestanas={VISTAS.map((v) => ({ href: enlace(v), texto: NOMBRE_VISTA[v] }))} />
       {/* Las pestañas primero y el período debajo, como la barra de las otras listas (sistema de listas, 01/12) */}
-      <SelectorPeriodo
-        opciones={OPCIONES_PERIODO.map((o) => ({ clave: o.clave, texto: o.texto, href: enlace(vista, o.clave) }))}
-        activa={periodo.clave}
-        texto={periodo.clave === "rango" ? `${corta(periodo.inicio)} – ${corta(periodo.fin)}` : (OPCIONES_PERIODO.find((o) => o.clave === periodo.clave)?.texto ?? "")}
-        vista={vista === "resumen" ? null : vista}
-        desde={periodo.inicio}
-        hasta={periodo.fin}
-        hoy={hoy}
+      <BarraLista
+        derecha={
+          <SelectorPeriodo
+            opciones={OPCIONES_PERIODO.map((o) => ({ clave: o.clave, texto: o.texto, href: enlace(vista, o.clave) }))}
+            activa={periodo.clave}
+            texto={periodo.clave === "rango" ? `${corta(periodo.inicio)} – ${corta(periodo.fin)}` : (OPCIONES_PERIODO.find((o) => o.clave === periodo.clave)?.texto ?? "")}
+            vista={vista === "resumen" ? null : vista}
+            desde={periodo.inicio}
+            hasta={periodo.fin}
+            hoy={hoy}
+          />
+        }
       />
       {/* Cada pestaña espera sus datos; el encabezado, el selector y las pestañas ya están a la vista */}
       <Suspense key={`${vista}-${periodo.clave}-${periodo.inicio}-${periodo.fin}`} fallback={<Cargando filas={3} />}>

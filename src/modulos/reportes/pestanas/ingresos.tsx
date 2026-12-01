@@ -4,14 +4,13 @@ import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { saldosPendientes } from "@/modulos/pagos/consultas";
 import { NOMBRE_METODO } from "@/modulos/pagos/reglas";
 import { cobradoPorMetodo, cobradoPorServicio } from "../calculos";
-import { GraficoSerie, ListaProgreso } from "../componentes/graficos";
+import { GraficoBarras, ListaProgreso } from "../componentes/graficos";
 import { bsRedondo } from "../reglas";
 import { Cambio, cambioDe, Indicadores, porciento, puntosDe, SinDatos, type Cargado } from "./comun";
 
 // Ingresos (Reportes v2, 19/11): lo cobrado (pagos y adelantos, no lo vendido), cuántas órdenes se cobraron, el ticket
-// promedio y lo que falta cobrar. Lo cobrado y las órdenes por tramo, los servicios que más generan y cómo se cobró.
-
-const COLOR_METODO = { efectivo: "var(--grafico-servicio-1)", qr: "var(--grafico-servicio-2)", transferencia: "var(--grafico-servicio-3)" } as const;
+// promedio y lo que falta cobrar. Lo cobrado por tramo, en barras, los servicios que más generan y cómo se cobró, todo en
+// verde (recorrido visual, 01/12: "Órdenes cobradas por tramo" repetía lo de al lado y el ticket ya lo resume).
 
 export async function Ingresos({ c }: { c: Cargado }) {
   const { act, ant, periodo } = c;
@@ -33,15 +32,11 @@ export async function Ingresos({ c }: { c: Cargado }) {
           { icono: HandCoinsIcon, titulo: "Por cobrar hoy", valor: bsRedondo(porCobrar), nota: saldos.length ? `En ${saldos.length} ${saldos.length === 1 ? "orden" : "órdenes"}` : "Nada pendiente", href: "/panel/pagos" },
         ]}
       />
-      <div className="grid gap-x-4 gap-y-6 lg:grid-cols-2">
-        <Seccion id="ingresos-tramo" titulo={`Ingresos ${c.por}`} descripcion="En bolivianos (Bs).">
-          {sinCobros || !c.tramos.length ? <SinDatos>Sin cobros en estas fechas.</SinDatos> : <GraficoSerie formato="bs" series={[{ nombre: "Ingresos", color: "var(--grafico-ingreso)", area: true }]} puntos={puntosDe(c, (p) => [p.ingresos])} />}
-        </Seccion>
-        <Seccion id="cobradas-tramo" titulo={`Órdenes cobradas ${c.por}`} descripcion="Cantidad de órdenes con un cobro.">
-          {sinCobros || !c.tramos.length ? <SinDatos>Sin cobros en estas fechas.</SinDatos> : <GraficoSerie formato="cantidad" series={[{ nombre: "Órdenes", color: "var(--grafico-1)", area: true }]} puntos={puntosDe(c, (p) => [p.cobradas])} />}
-        </Seccion>
-      </div>
-      <div className="grid gap-x-4 gap-y-6 lg:grid-cols-2">
+      <Seccion id="ingresos-tramo" titulo={`Ingresos ${c.por}`} descripcion="En bolivianos (Bs).">
+        {sinCobros || !c.tramos.length ? <SinDatos>Sin cobros en estas fechas.</SinDatos> : <GraficoBarras formato="bs" series={[{ nombre: "Ingresos", color: "var(--grafico-ingreso)" }]} puntos={puntosDe(c, (p) => [p.ingresos])} />}
+      </Seccion>
+      {/* Cada tarjeta a su altura: estiradas a la de al lado, "Cómo se cobró" quedaba con un hueco abajo */}
+      <div className="grid items-start gap-x-4 gap-y-6 lg:grid-cols-2">
         <Seccion id="servicios-generan" titulo="Servicios que más generan" descripcion="Por lo cobrado en el período.">
           {servicios.length ? (
             <ListaProgreso
@@ -58,7 +53,8 @@ export async function Ingresos({ c }: { c: Cargado }) {
           {metodos.length ? (
             <ListaProgreso
               etiqueta="Cómo se cobró"
-              filas={metodos.map((m) => ({ clave: m.metodo, nombre: NOMBRE_METODO[m.metodo], valor: bsRedondo(m.total), extra: `${porciento(m.total, act.ingresos)} %`, parte: porciento(m.total, act.ingresos), color: COLOR_METODO[m.metodo] }))}
+              color="var(--grafico-ingreso)"
+              filas={metodos.map((m) => ({ clave: m.metodo, nombre: NOMBRE_METODO[m.metodo], valor: bsRedondo(m.total), extra: `${porciento(m.total, act.ingresos)} %`, parte: porciento(m.total, act.ingresos) }))}
             />
           ) : (
             <SinDatos>Sin cobros en estas fechas.</SinDatos>

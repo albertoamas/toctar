@@ -49,11 +49,10 @@ test("el mes pasado: lo que entró, salió y quedó salen de los pagos y gastos 
   await ingresarComoDueno(page);
   await page.goto("/panel/reportes");
   await expect(page.getByRole("heading", { level: 1, name: "Reportes" })).toBeVisible();
-  // Las fechas (Reportes v2): en la computadora, un control segmentado
-  const fechas = page.getByRole("group", { name: "Fechas" });
-  await expect(fechas.getByRole("link", { name: "Hoy" })).toBeVisible();
-  await fechas.getByRole("link", { name: "Mes pasado" }).click();
-  await expect(fechas.getByRole("link", { name: "Mes pasado" })).toHaveAttribute("aria-current", "true");
+  // Las fechas: el botón "Período: Este mes ▾" de la barra, igual en la computadora y el celular (sistema de listas, 01/12)
+  await page.getByRole("button", { name: "Período: Este mes" }).click();
+  await page.getByRole("menuitemradio", { name: "Mes pasado" }).click();
+  await expect(page.getByRole("button", { name: "Período: Mes pasado" })).toBeVisible();
   // Bajo el título, contra qué se compara: el mes anterior entero
   await expect(page.getByText(/ · comparado con el 1 al \d{2} de \p{L}+$/u).first()).toBeVisible();
 
@@ -101,7 +100,8 @@ test("el mes pasado: lo que entró, salió y quedó salen de los pagos y gastos 
   for (const nombre of ["El taller en el período", "Recibidas y completadas por día", "Servicios más realizados", "Órdenes por estado"]) {
     await expect(page.getByRole("region", { name: nombre })).toBeVisible();
   }
-  await page.getByRole("group", { name: "Fechas" }).getByRole("link", { name: "Últimos 6 meses" }).click();
+  await page.getByRole("button", { name: /^Período:/ }).click();
+  await page.getByRole("menuitemradio", { name: "Últimos 6 meses" }).click();
   await expect(page.getByRole("region", { name: "Recibidas y completadas por mes" })).toBeVisible();
   // Clientes: la pestaña nueva
   await pestanas.getByRole("link", { name: "Clientes" }).click();
@@ -126,17 +126,13 @@ test("cada pestaña y período se lee sin salirse de la pantalla, en el celular 
   }
 });
 
-test("elegir fechas: en un modal, y si no sirven lo dice", async ({ page }, info) => {
+test("elegir fechas: en un modal, y si no sirven lo dice", async ({ page }) => {
   await ingresarComoDueno(page);
   await page.goto("/panel/reportes?vista=ingresos");
   await expect(page.getByRole("heading", { level: 1, name: "Reportes" })).toBeVisible();
-  // En la computadora, su botón en el control; en el celular, su opción en el selector
-  if (info.project.name === "escritorio") {
-    await page.getByRole("group", { name: "Fechas" }).getByRole("button", { name: "Elegir fechas" }).click();
-  } else {
-    await page.getByRole("button", { name: "Fechas: Este mes" }).click();
-    await page.getByRole("menuitemradio", { name: "Elegir fechas" }).click();
-  }
+  // La última opción del botón "Período", igual en la computadora y el celular (01/12)
+  await page.getByRole("button", { name: "Período: Este mes" }).click();
+  await page.getByRole("menuitemradio", { name: "Elegir fechas…" }).click();
   const modal = page.getByRole("dialog", { name: "Elegir fechas" });
   await expect(modal).toBeVisible();
   // "Desde" después de "Hasta": el aviso, y no se va
