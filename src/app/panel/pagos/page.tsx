@@ -104,6 +104,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
           una línea suelta. El total es siempre el de todas; buscando, la nota dice cuántas se ven */}
       <section aria-label="Resumen de los saldos" className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
         <TarjetaNumero
+          compacta
           icono={ICONO_MODULO.pagos}
           titulo="Por cobrar"
           valor={`${mostrarMonto(total)} Bs`}
@@ -111,6 +112,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
         />
         {masAntigua && (
           <TarjetaNumero
+            compacta
             icono={ClockIcon}
             titulo="La más antigua"
             valor={textoHace(fechaEnBolivia(masAntigua.entregadoAt), hoy).replace(/^./, (l) => l.toUpperCase())}
@@ -175,7 +177,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
                       </span>
                     </CeldaConFoto>
                     <span className="flex shrink-0 items-center gap-1">
-                      <span className="tt-placa text-xl whitespace-nowrap">{mostrarMonto(s.saldo)} Bs</span>
+                      <span className="font-semibold whitespace-nowrap tabular-nums">{mostrarMonto(s.saldo)} Bs</span>
                       {/* La tarjeta se ve solo sin la tabla: lleva su "›" siempre */}
                       {trabajo && <ChevronRightIcon className="size-5 text-tinta-suave" aria-hidden />}
                     </span>
