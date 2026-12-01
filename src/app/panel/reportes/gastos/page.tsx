@@ -1,9 +1,8 @@
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { cn } from "cn";
-import { ChartPieIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ChartPieIcon } from "lucide-react";
 import { BarraLista } from "@/componentes/panel/barra-lista";
+import { NavegadorMes } from "@/componentes/panel/navegador-mes";
 import { ICONO_MODULO } from "@/componentes/panel/iconos-modulo";
 import { TarjetaNumero } from "@/componentes/panel/tarjeta-numero";
 import { Cargando } from "@/componentes/panel/cargando";
@@ -11,7 +10,6 @@ import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
 import { Filtros } from "@/componentes/panel/filtros";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
-import { buttonVariants } from "@/componentes/ui/button";
 import { cantidad } from "@/lib/cantidad";
 import { fechaEnBolivia } from "@/lib/fechas";
 import { exigirModulo } from "@/lib/sesion";
@@ -90,21 +88,17 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes/gasto
         // categorías (un mes vacío o de una sola) no queda un hueco a su lado; en el celular, arriba de las categorías. Las
         // dos flechas siempre en su lugar: la que no se puede usar queda apagada (antes desaparecía y el mes quedaba corrido)
         buscador={
-          <nav aria-label="Meses" className="flex w-full items-center gap-2 sm:w-auto">
-            <FlechaMes href={mes > primerMes ? enlace(sumarMeses(mes, -1), filtro) : null} etiqueta="Mes anterior">
-              <ChevronLeftIcon />
-            </FlechaMes>
-            <p className="min-w-0 flex-1 text-center tt-titulo-seccion sm:min-w-52" aria-live="polite">
-              {tituloMes(mes)}
-            </p>
-            <FlechaMes href={mes < esteMes ? enlace(sumarMeses(mes, 1), filtro) : null} etiqueta="Mes siguiente">
-              <ChevronRightIcon />
-            </FlechaMes>
-          </nav>
+          <NavegadorMes
+            titulo={tituloMes(mes)}
+            hoy={{ href: enlace(esteMes, filtro), actual: mes === esteMes }}
+            anterior={mes > primerMes ? enlace(sumarMeses(mes, -1), filtro) : null}
+            siguiente={mes < esteMes ? enlace(sumarMeses(mes, 1), filtro) : null}
+          />
         }
         filtros={
           enElMes.length > 1 ? (
             <Filtros
+              titulo="Categoría"
               etiqueta="Filtrar por categoría"
               filtros={[
                 { href: enlace(mes), texto: "Todos", cuenta: gastos.length, activo: filtro === null },
@@ -157,19 +151,5 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes/gasto
         </>
       )}
     </>
-  );
-}
-
-/** Una flecha del mes: un enlace, o apagada en su mismo lugar si no hay a dónde ir (antes del primer mes o después de hoy). */
-function FlechaMes({ href, etiqueta, children }: { href: Route | null; etiqueta: string; children: React.ReactNode }) {
-  const clase = cn(buttonVariants({ variant: "outline", size: "icon" }), "shrink-0");
-  return href ? (
-    <Link href={href} className={clase} aria-label={etiqueta}>
-      {children}
-    </Link>
-  ) : (
-    <span aria-hidden className={cn(clase, "pointer-events-none opacity-40")}>
-      {children}
-    </span>
   );
 }

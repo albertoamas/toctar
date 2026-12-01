@@ -13,7 +13,7 @@ import { Input } from "@/componentes/ui/input";
 const PAUSA_MS = 300;
 
 /** `etiqueta` y `ejemplo`: lo que se puede buscar, si no es solo un cliente (Cotizaciones también busca por número). */
-export function Buscador({ etiqueta = "Buscar por nombre, teléfono o placa", ejemplo = "Nombre, teléfono o placa" }: { etiqueta?: string; ejemplo?: string }) {
+export function Buscador({ etiqueta = "Buscar por nombre, teléfono o placa", ejemplo = "Nombre, placa o teléfono" }: { etiqueta?: string; ejemplo?: string }) {
   const router = useRouter();
   const ruta = usePathname();
   const parametros = useSearchParams();

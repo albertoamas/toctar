@@ -50,7 +50,7 @@ export function GaleriaPanel({ items, servicios, portadaId }: { items: ItemGaler
       {items.length > 0 && (
         <BarraLista
           filtros={
-            <div role="group" aria-label="Ver fotos de" className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+            <div role="group" aria-label="Ver fotos de" className="flex flex-wrap gap-2">
               {[{ id: "", nombre: "Todas", cuenta: items.length }, ...servicios.map((s) => ({ id: String(s.id), nombre: s.nombre, cuenta: items.filter((i) => String(i.servicioId) === String(s.id)).length }))]
                 .filter((o) => o.id === "" || o.cuenta > 0 || o.id === filtro)
                 .map((o) => (

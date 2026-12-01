@@ -1,8 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { NavegadorMes } from "./navegador-mes";
 import { cn } from "cn";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { buttonVariants } from "@/componentes/ui/button";
 import { mesYAnio } from "@/lib/fechas";
 import { DIA_CORTO, diaDeLaSemana } from "@/modulos/agenda/reglas";
 
@@ -56,20 +55,9 @@ export function CalendarioMes({ mes, dia, hoy, cuantos, sigue = () => false, cer
   const dias = Array.from({ length: diasDelMes }, (_, k) => `${mes}-${String(k + 1).padStart(2, "0")}`);
   return (
     <section aria-label={`Calendario de ${titulo}`} className="tt-tarjeta-panel overflow-hidden">
-      {/* El mes a la izquierda; "Hoy" y las flechas a la derecha */}
-      <div className="flex items-center justify-between gap-2 border-b border-border py-2 pr-2 pl-4">
-        <h2 className="tt-titulo-seccion">{titulo}</h2>
-        <span className="flex items-center gap-1">
-          <Link href={enlace(hoy.slice(0, 7), hoy)} scroll={false} aria-current={dia === hoy ? "date" : undefined} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mr-1")}>
-            Hoy
-          </Link>
-          <Link href={enlace(otroMes(mes, -1))} scroll={false} aria-label="Mes anterior" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
-            <ChevronLeftIcon />
-          </Link>
-          <Link href={enlace(otroMes(mes, 1))} scroll={false} aria-label="Mes siguiente" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
-            <ChevronRightIcon />
-          </Link>
-        </span>
+      {/* El mes a la izquierda; "Hoy" y las flechas a la derecha (NavegadorMes, el mismo de Gastos) */}
+      <div className="border-b border-border py-2 pr-2 pl-4">
+        <NavegadorMes titulo={titulo} comoTitulo sinDesplazar hoy={{ href: enlace(hoy.slice(0, 7), hoy), actual: dia === hoy }} anterior={enlace(otroMes(mes, -1))} siguiente={enlace(otroMes(mes, 1))} />
       </div>
       <div className="grid grid-cols-7 gap-px bg-border @4xl:gap-1 @4xl:bg-transparent @4xl:p-2">
         {DIA_CORTO.map((d) => (

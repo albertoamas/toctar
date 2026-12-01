@@ -67,14 +67,17 @@ const VACIOS: Record<Vista, string> = {
 const vistaDe = (v: unknown): Vista => (typeof v === "string" && Object.hasOwn(VISTAS, v) ? (v as Vista) : "pendientes");
 const enlaceVista = (v: Vista) => (v === "pendientes" ? "/panel/cotizaciones" : `/panel/cotizaciones?vista=${v}`);
 
-/** Las pestañas, con la cuenta de cada vista (lo buscado la cambia). Leen la dirección: dentro de un Suspense. */
+/**
+ * Las pestañas; la cuenta, solo en "Pendientes", lo que hay que atender (sistema de listas, 01/12: "Aceptadas 118" era
+ * historia y no decía nada). Lo buscado la cambia. Leen la dirección: dentro de un Suspense.
+ */
 function PestanasCotizaciones({ vista, cantidades }: { vista: Vista; cantidades: Record<Vista, number> }) {
   return (
     <Pestanas
       etiqueta="Cotizaciones por estado"
       activa={enlaceVista(vista)}
       conservarBusqueda
-      pestanas={(Object.keys(VISTAS) as Vista[]).map((v) => ({ href: enlaceVista(v), texto: TITULOS[v], cuenta: cantidades[v] }))}
+      pestanas={(Object.keys(VISTAS) as Vista[]).map((v) => ({ href: enlaceVista(v), texto: TITULOS[v], cuenta: v === "pendientes" ? cantidades[v] : undefined }))}
     />
   );
 }

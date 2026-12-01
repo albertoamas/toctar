@@ -1,5 +1,5 @@
 import { expect, test, type TestInfo } from "@playwright/test";
-import { consultar, crearClienteEnBase as crearCliente, ingresarComoDueno } from "./apoyo";
+import { consultar, crearClienteEnBase as crearCliente, elegirEnBarra, ingresarComoDueno } from "./apoyo";
 
 // HU-22 Buscar clientes. Especificación: docs/08-desarrollo/etapas/C1-catalogo-clientes.md §9.
 // Los clientes se crean directo en la base, con datos propios de cada proyecto (celular o escritorio).
@@ -57,12 +57,12 @@ test("los desactivados no salen en la lista, pero se ven aparte", async ({ page 
   await ingresarComoDueno(page);
   await page.goto(`/panel/clientes?q=${encodeURIComponent(nombre)}`);
   await expect(page.getByText(`No hay clientes con «${nombre}».`)).toBeVisible();
-  // Un enlace al final de la lista (26/11; del 10/11 al 26/11, una píldora en la barra)
-  await page.getByRole("link", { name: "Ver clientes desactivados" }).click();
+  // "Ver: Activos ▾" al lado del buscador (sistema de listas, 01/12; antes un enlace al final de la lista)
+  await elegirEnBarra(page, "Ver", /^Desactivados$/);
   await expect(page.getByRole("list", { name: "Clientes desactivados" }).getByRole("link", { name: nombre })).toBeVisible();
   // La búsqueda se conserva al cambiar de vista
   await expect(page).toHaveURL(/q=.*ver=desactivados/);
-  await page.getByRole("link", { name: "Ver los activos" }).click();
+  await elegirEnBarra(page, "Ver", /^Activos$/);
   await expect(page).not.toHaveURL(/ver=desactivados/);
   await expect(page.getByRole("searchbox", { name: "Buscar por nombre, teléfono o placa" })).toHaveValue(nombre);
 });

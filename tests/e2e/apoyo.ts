@@ -427,3 +427,14 @@ export async function editarVehiculo(page: Page, placa: string): Promise<Locator
   await expect(modal).toBeVisible();
   return modal;
 }
+
+/**
+ * Elige una opción de un botón de la barra de una lista (sistema de listas, 01/12): "Estado: Todas ▾", "Ver: Activos ▾",
+ * "Ordenar: …". `boton` es el comienzo de su nombre ("Filtrar por estado", "Ver"); `opcion`, la opción del menú.
+ */
+export async function elegirEnBarra(page: Page, boton: string, opcion: RegExp) {
+  const elBoton = page.getByRole("button", { name: new RegExp(`^${boton}:`) });
+  await expect(elBoton).toBeEnabled();
+  await elBoton.click();
+  await page.getByRole("menuitem", { name: opcion }).click();
+}

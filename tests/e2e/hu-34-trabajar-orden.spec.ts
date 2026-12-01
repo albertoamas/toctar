@@ -1,5 +1,5 @@
 import { expect, test, type TestInfo } from "@playwright/test";
-import { archivosArrastrados, consultar, crearClienteEnBase, crearUsuario, ingresar, PERFIL_TALLER, PNG } from "./apoyo";
+import { archivosArrastrados, consultar, crearClienteEnBase, crearUsuario, elegirEnBarra, ingresar, PERFIL_TALLER, PNG } from "./apoyo";
 
 // HU-34 Trabajar una orden (flujo crítico 3). Especificación: docs/08-desarrollo/etapas/C4-taller-entrega.md §9 y,
 // desde el pedido 32 (sin técnico asignado), P32-roles-sin-tecnico.md. Las órdenes van directo a la base; la de extender,
@@ -149,13 +149,13 @@ test("extender la entrega solo cambia la fecha, sin espacio (pedido 55); las lis
 
   // La lista del encargado: una tabla con filtros por estado y su conteo (pedido 26)
   await page.goto("/panel/ordenes");
-  const filtros = page.getByRole("navigation", { name: "Filtrar por estado" });
+  // "Estado: Todas ▾" en la barra (sistema de listas, 01/12; antes, píldoras)
   const enTaller = page.getByRole("list", { name: "Órdenes en el taller" });
   await expect(enTaller.getByRole("link", { name: new RegExp(`^${placa}.*Recibida`) })).toBeVisible();
-  await filtros.getByRole("link", { name: /^Recibidas \d+$/ }).click();
-  await expect(filtros.getByRole("link", { name: /^Recibidas/ })).toHaveAttribute("aria-current", "page");
+  await elegirEnBarra(page, "Filtrar por estado", /^Recibidas\s*\d+$/);
+  await expect(page.getByRole("button", { name: "Filtrar por estado: Recibidas" })).toBeVisible();
   await expect(enTaller.getByRole("link", { name: new RegExp(`^${placa}`) })).toBeVisible();
-  await filtros.getByRole("link", { name: /^Listas \d+$/ }).click();
-  await expect(filtros.getByRole("link", { name: /^Listas/ })).toHaveAttribute("aria-current", "page");
+  await elegirEnBarra(page, "Filtrar por estado", /^Listas\s*\d+$/);
+  await expect(page.getByRole("button", { name: "Filtrar por estado: Listas" })).toBeVisible();
   await expect(page.getByRole("link", { name: new RegExp(`^${placa}`) })).toHaveCount(0);
 });

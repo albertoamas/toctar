@@ -29,7 +29,7 @@ import { BarraLista } from "@/componentes/panel/barra-lista";
 import { ICONO_MODULO } from "@/componentes/panel/iconos-modulo";
 import { TarjetaNumero } from "@/componentes/panel/tarjeta-numero";
 import { cantidad } from "@/lib/cantidad";
-import { Ordenar } from "@/componentes/panel/ordenar";
+import { SelectorOrden } from "@/componentes/panel/selector-lista";
 import { aqui, conDesde } from "@/lib/volver";
 
 export const metadata: Metadata = { title: "Saldos pendientes" };
@@ -53,7 +53,7 @@ export default function PaginaSaldos({ searchParams }: PageProps<"/panel/pagos">
       <EncabezadoPagina titulo="Saldos pendientes" />
       {/* Aparte de la lista: al buscar, el campo no se vuelve a montar y no pierde el foco */}
       <Suspense fallback={<div className="h-9 pointer-coarse:h-11" />}>
-        <BarraLista buscador={<Buscador />} derecha={<Ordenar opciones={(Object.keys(ORDENES_SALDOS) as OrdenSaldos[]).map((o) => ({ valor: o, texto: ORDENES_SALDOS[o] }))} />} />
+        <BarraLista buscador={<Buscador />} derecha={<SelectorOrden opciones={(Object.keys(ORDENES_SALDOS) as OrdenSaldos[]).map((o) => ({ valor: o, texto: ORDENES_SALDOS[o] }))} />} />
       </Suspense>
       <Suspense fallback={<Cargando />}>
         <Lista searchParams={searchParams} />
