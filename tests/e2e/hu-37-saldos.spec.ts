@@ -52,15 +52,15 @@ test("la entregada con saldo aparece, con su WhatsApp, y se cobra desde la lista
   const fila = lista.getByRole("listitem").filter({ hasText: debe });
   await expect(fila).toContainText(`Debe Saldo ${s}`);
   await expect(fila).toContainText("400 Bs");
-  // En la tarjeta "Entregada el …"; en la tabla de la computadora, la fecha sola bajo "Entregada"
-  await expect(fila).toContainText(/(Entregada el )?\d{2}\/\d{2}(\/\d{4})?, hace 40 días/);
+  // Recorrido visual (01/12): cuánto hace que se entregó, primero (en la tarjeta, "Entregada" lo lee el lector de pantalla)
+  await expect(fila).toContainText(/Entregada hace 40 días|hace 40 días, \d{2}\/\d{2}/);
   // La que pagó todo y la del descuento mayor que el servicio no están
   await expect(lista.getByRole("listitem").filter({ hasText: pago })).toHaveCount(0);
   await expect(lista.getByRole("listitem").filter({ hasText: rebaja })).toHaveCount(0);
   // Sin "Órdenes", no se ofrece abrir la orden
   await expect(fila.getByRole("link", { name: "Ver la orden" })).toHaveCount(0);
 
-  const enlace = decodeURIComponent((await fila.getByRole("link", { name: "Escribir por WhatsApp" }).getAttribute("href")) ?? "");
+  const enlace = decodeURIComponent((await fila.getByRole("link", { name: /^Escribir por WhatsApp/ }).getAttribute("href")) ?? "");
   expect(enlace).toMatch(/^https:\/\/wa\.me\/591\d{8}\?text=/);
   expect(enlace).toContain(`por el saldo de 400 Bs del servicio de tu vehículo (placa ${debe})`);
 
@@ -168,5 +168,5 @@ test("con Órdenes, la fila lleva a su orden (pulido final del 10/11: ya no hay 
   await expect(fila.getByRole("link", { name: `Ver la orden: Fila enlace ${s}, 500 Bs, entregada hace 4 días` })).toHaveAttribute("href", new RegExp(`^/panel/ordenes/${id}\\?volver=%2Fpanel%2Fpagos`));
   // Los botones siguen en la fila, fuera del enlace
   await expect(fila.getByRole("button", { name: "Registrar pago" })).toBeVisible();
-  await expect(fila.getByRole("link", { name: "Escribir por WhatsApp" })).toBeVisible();
+  await expect(fila.getByRole("link", { name: /^Escribir por WhatsApp/ })).toBeVisible();
 });
