@@ -6,7 +6,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { db } from "@/db";
 import { auditoria, pago, trabajo, trabajoAvance, trabajoLinea } from "@/db/esquema";
 import { fechaEnBolivia } from "@/lib/fechas";
-import { eliminarFoto, guardarFoto } from "@/lib/fotos";
+import { eliminarFoto } from "@/lib/fotos";
 import { erroresDe, type EstadoFormulario } from "@/lib/formularios";
 import { puede, puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
@@ -15,15 +15,10 @@ import { calcularSaldo, estaPagada } from "@/modulos/pagos/reglas";
 import { aplicarPlanesAlEntregar } from "@/modulos/mantenimientos/planes";
 import { esquemaEntregar } from "../esquemas";
 import { conDesde, sinElTrabajo } from "@/lib/volver";
-import { Conflicto, RECARGA, despuesDeCambiar } from "./comun";
+import { Conflicto, RECARGA, despuesDeCambiar, guardarFirma, leerFirma } from "./comun";
 
 // Órdenes (C4): Entregar el vehículo: la firma, el saldo y lo que pasa al entregar (HU-35, P13).
 // Entra el dueño o el encargado con "Órdenes" (pedido 32). Especificación: docs/08-desarrollo/etapas/C4-taller-entrega.md.
-
-/** La firma es un PNG chico (un dibujo a mano): más que esto no es una firma del recuadro. */
-const BYTES_MAXIMOS_FIRMA = 1024 * 1024;
-
-const FIRMA_ILEGIBLE = "No se pudo leer la firma. Bórrala y vuelve a firmar.";
 
 const SALDO_SIN_PERMISO = "Queda saldo pendiente: la entrega con saldo la autoriza el dueño o quien tenga el permiso.";
 
@@ -36,21 +31,8 @@ const SALDO_SIN_PERMISO = "Queda saldo pendiente: la entrega con saldo la autori
 export async function entregarVehiculo(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const usuario = await exigirModulo("ordenes");
   if (!puede(usuario, "entregar_vehiculo")) return { mensaje: "El vehículo lo entrega el dueño o el encargado." };
-  const firma = datos.get("firma");
-  const conFirma = firma instanceof File && firma.size > 0;
-  const valores = {
-    firmaNombre: String(datos.get("firmaNombre") ?? ""),
-    sinFirma: String(datos.get("sinFirma") ?? ""),
-    sinFirmaMotivo: String(datos.get("sinFirmaMotivo") ?? ""),
-  };
-  const r = esquemaEntregar.safeParse({
-    id: datos.get("id"),
-    conSaldo: datos.get("conSaldo") ?? undefined,
-    conFirma,
-    firmaNombre: valores.firmaNombre,
-    sinFirma: valores.sinFirma || undefined,
-    sinFirmaMotivo: valores.sinFirmaMotivo,
-  });
+  const { imagen, valores, paraEsquema } = leerFirma(datos);
+  const r = esquemaEntregar.safeParse({ id: datos.get("id"), conSaldo: datos.get("conSaldo") ?? undefined, ...paraEsquema });
   if (!r.success) {
     const errores = erroresDe(r.error);
     return errores.id || errores.conSaldo || errores.sinFirma ? { mensaje: RECARGA } : { errores, valores };
@@ -64,10 +46,9 @@ export async function entregarVehiculo(_previo: EstadoFormulario, datos: FormDat
 
   // La firma, antes de la transacción (se convierte y se sube); si la entrega no se completa, se borra
   let firmaArchivoId: number | null = null;
-  if (!sinFirma && conFirma) {
-    if (firma.size > BYTES_MAXIMOS_FIRMA) return { errores: { firma: FIRMA_ILEGIBLE }, valores };
-    const g = await guardarFoto(firma, { carpeta: "firmas", autorId, privado: true, ladoMayor: 1200 });
-    if (!g.ok) return { errores: { firma: FIRMA_ILEGIBLE }, valores };
+  if (!sinFirma && imagen) {
+    const g = await guardarFirma(imagen, autorId);
+    if ("error" in g) return { errores: { firma: g.error }, valores };
     firmaArchivoId = g.archivoId;
   }
 

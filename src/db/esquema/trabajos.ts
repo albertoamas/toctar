@@ -81,6 +81,15 @@ export const trabajo = pgTable(
       .references(() => archivo.id),
     firmaNombre: text("firma_nombre"),
     sinFirmaMotivo: text("sin_firma_motivo"),
+    /**
+     * Pedido 60: la firma del cliente al dejar el vehículo, de que llega como dice el checklist (las mismas reglas que la
+     * de la entrega). Las órdenes recibidas antes del pedido no la tienen.
+     */
+    recepcionFirmaArchivoId: integer("recepcion_firma_archivo_id")
+      .unique()
+      .references(() => archivo.id),
+    recepcionFirmaNombre: text("recepcion_firma_nombre"),
+    recepcionSinFirmaMotivo: text("recepcion_sin_firma_motivo"),
     createdAt: momento("created_at").defaultNow().notNull(),
     createdBy: integer("created_by")
       .notNull()
@@ -98,6 +107,9 @@ export const trabajo = pgTable(
     // Con firma, el nombre de quien firmó; nunca firma y motivo de no firmar a la vez
     check("trabajo_firma_con_nombre", sql`${t.firmaArchivoId} is null or ${t.firmaNombre} is not null`),
     check("trabajo_firma_o_motivo", sql`${t.firmaArchivoId} is null or ${t.sinFirmaMotivo} is null`),
+    // Lo mismo con la firma al recibir (pedido 60)
+    check("trabajo_firma_recepcion_con_nombre", sql`${t.recepcionFirmaArchivoId} is null or ${t.recepcionFirmaNombre} is not null`),
+    check("trabajo_firma_recepcion_o_motivo", sql`${t.recepcionFirmaArchivoId} is null or ${t.recepcionSinFirmaMotivo} is null`),
     // Una cotización tiene a lo sumo una reserva activa: una cancelada no cuenta, así se agenda de nuevo (HU-31)
     uniqueIndex("trabajo_cotizacion_unica").on(t.cotizacionId).where(sql`${t.estado} <> 'cancelado'`),
     index("trabajo_por_fechas").on(t.fechaInicio, t.fechaFin),

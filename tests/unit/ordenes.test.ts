@@ -81,11 +81,28 @@ test("recibe el dueño o el encargado con Órdenes (pedido 32: el perfil Taller 
 });
 
 test("recibir: observaciones de hasta 2000, sin técnico (pedido 32)", () => {
-  expect(esquemaRecibir.parse({ id: "3", observaciones: "  " })).toEqual({ id: 3, observaciones: null });
+  // Firmado (pedido 60): lo que se prueba aquí son las observaciones
+  const firmado = { conFirma: true, firmaNombre: "Ana", sinFirmaMotivo: "" };
+  expect(esquemaRecibir.parse({ id: "3", observaciones: "  ", ...firmado })).toMatchObject({ id: 3, observaciones: null });
   // Si llega un técnico, no pasa: no hay a quién asignar
-  expect(esquemaRecibir.parse({ id: "3", tecnicoId: "5", observaciones: " Rayón en la puerta " })).toEqual({ id: 3, observaciones: "Rayón en la puerta" });
-  const larga = esquemaRecibir.safeParse({ id: "3", observaciones: "x".repeat(2001) });
+  expect(esquemaRecibir.parse({ id: "3", tecnicoId: "5", observaciones: " Rayón en la puerta ", ...firmado })).not.toHaveProperty("tecnicoId");
+  const larga = esquemaRecibir.safeParse({ id: "3", observaciones: "x".repeat(2001), ...firmado });
   expect(!larga.success && erroresDe(larga.error)).toEqual({ observaciones: "Hasta 2000 caracteres." });
+});
+
+// Pedido 60: la firma del cliente al dejar el vehículo, con las mismas reglas que al entregar.
+
+test("se recibe con la firma y el nombre de quien deja el vehículo, o sin firma con el motivo", () => {
+  const base = { id: "3", observaciones: "", conFirma: true, firmaNombre: " Ana Pérez ", sinFirmaMotivo: "" };
+  expect(esquemaRecibir.parse(base)).toMatchObject({ id: 3, conFirma: true, firmaNombre: "Ana Pérez", sinFirmaMotivo: null });
+  const errores = (d: object) => {
+    const r = esquemaRecibir.safeParse({ ...base, ...d });
+    return r.success ? {} : erroresDe(r.error);
+  };
+  expect(errores({ conFirma: false })).toEqual({ firma: "Falta la firma del cliente, o marca «El cliente no puede firmar»." });
+  expect(errores({ firmaNombre: "" })).toEqual({ firmaNombre: "Escribe el nombre de quien deja el vehículo." });
+  expect(errores({ conFirma: false, firmaNombre: "", sinFirma: "on" })).toEqual({ sinFirmaMotivo: "Cuenta por qué no firma." });
+  expect(errores({ conFirma: false, sinFirma: "on", sinFirmaMotivo: "Lo dejó un chofer" })).toEqual({});
 });
 
 test("una foto de la orden dice su etapa", () => {

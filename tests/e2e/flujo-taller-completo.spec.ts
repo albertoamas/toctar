@@ -1,5 +1,5 @@
 import { expect, test, type TestInfo } from "@playwright/test";
-import { abrirWhatsApp, consultar, crearClienteEnBase, crearUsuario, firmarEnRecuadro, ingresar, ingresarComoDueno, PERFIL_TALLER, PNG, revisarChecklistEnBase, sinAdelantoEnReserva } from "./apoyo";
+import { abrirWhatsApp, consultar, crearClienteEnBase, crearUsuario, firmarEnRecuadro, ingresar, ingresarComoDueno, PERFIL_TALLER, PNG, recibirSinFirma, revisarChecklistEnBase, sinAdelantoEnReserva } from "./apoyo";
 
 // Flujos críticos 3, 4 y 5 de punta a punta (C4): reserva → recibir → un chico del taller la trabaja → lista → aviso por
 // WhatsApp → cobro del saldo → entrega → recordatorio de mantenimiento → agendarlo. Especificación:
@@ -39,6 +39,7 @@ test("del día de ingreso al próximo mantenimiento agendado", async ({ page }, 
   await expect(page.getByRole("heading", { name: "Checklist" })).toBeVisible();
   const recepcion = page.getByRole("form", { name: "Recibir vehículo" });
   await revisarChecklistEnBase(id);
+  await recibirSinFirma(page);
   await recepcion.getByRole("button", { name: "Recibir vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?recibido=1(?:[?&]volver=[^&#]*)?$`));
 

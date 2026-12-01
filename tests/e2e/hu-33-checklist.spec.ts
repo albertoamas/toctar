@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { consultar, crearClienteEnBase, crearUsuario, ingresar, ingresarComoDueno, PERFIL_TALLER, PNG, revisarChecklistEnBase } from "./apoyo";
+import { consultar, crearClienteEnBase, crearUsuario, firmarEnRecuadro, ingresar, ingresarComoDueno, PERFIL_TALLER, PNG, recibirSinFirma, revisarChecklistEnBase } from "./apoyo";
 
 // Checklist de recepción (pedido 12). Especificación: docs/08-desarrollo/etapas/P12-checklist-recepcion.md §8.
 // La reserva de hoy va directo a la base: recibir no cuenta lugares (pedido 55).
@@ -104,6 +104,8 @@ test("se revisa parte por parte: bien o con un detalle y su foto; sin revisar to
   await expect(form.getByText(`Faltan ${total - 2} partes del checklist`)).toBeVisible();
   await form.getByRole("button", { name: "Recibir vehículo" }).click();
   await expect(form.getByText(`Faltan revisar ${total - 2} partes del checklist: Maletero,`)).toBeVisible();
+  // Pedido 60: y, en la misma respuesta, que falta la firma del cliente
+  await expect(form.getByText("Falta la firma del cliente, o marca «El cliente no puede firmar».")).toBeVisible();
 
   // El resto, bien de un toque (pulido de Recibir, 09/11): lo ya revisado (el detalle del capó) no cambia
   await page.getByRole("button", { name: "El resto, bien" }).click();
@@ -115,9 +117,22 @@ test("se revisa parte por parte: bien o con un detalle y su foto; sin revisar to
   await expect(page.getByRole("button", { name: "Bien: Maletero" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Bien: Capó" })).toHaveAttribute("aria-pressed", "false");
 
-  // Revisado todo, se recibe
+  // Pedido 60: el cliente firma lo anotado (el detalle del capó, con lo que se escribió) con su nombre ya puesto
+  const firma = form.getByRole("region", { name: "Firma del cliente" });
+  await expect(firma.getByRole("list", { name: "Detalles que firma el cliente" })).toHaveText("Capó: Rayón largo al centro");
+  await expect(firma.getByLabel("Nombre de quien deja el vehículo")).toHaveValue(`Checklist ${s}`);
+  await firmarEnRecuadro(page);
+
+  // Revisado todo y firmado, se recibe
   await form.getByRole("button", { name: "Recibir vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?recibido=1(?:[?&]volver=[^&#]*)?$`));
+  // Pedido 60, en la tarjeta chica "Firmas del cliente" (30/11): la fila de cuando lo dejó, con quién firmó
+  const llegada = page.getByRole("list", { name: "Firmas del cliente" }).getByRole("listitem").filter({ hasText: "Al dejarlo" });
+  await expect(llegada).toContainText(`Checklist ${s}`);
+  await expect(llegada.getByRole("img", { name: `Firma de Checklist ${s}` })).toBeVisible();
+  // La firma es un dato del cliente: va al bucket privado
+  const [{ privado }] = await consultar<{ privado: boolean }>("select a.privado from trabajo t join archivo a on a.id = t.recepcion_firma_archivo_id where t.id = $1", [id]);
+  expect(privado).toBe(true);
   const comoLlego = page.getByRole("region", { name: "Cómo llegó" });
   await expect(comoLlego.getByRole("list", { name: "Detalles de ingreso" }).getByRole("listitem")).toHaveCount(1);
   await expect(comoLlego).toContainText("Rayón largo al centro");
@@ -155,6 +170,7 @@ test("todas bien se recibe al primer toque; después de recibir el checklist no 
 
   await revisarChecklistEnBase(id);
   const form = page.getByRole("form", { name: "Recibir vehículo" });
+  await recibirSinFirma(page);
   await form.getByRole("button", { name: "Recibir vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?recibido=1(?:[?&]volver=[^&#]*)?$`));
   await expect(page.getByRole("region", { name: "Cómo llegó" })).toContainText("Revisada parte por parte: todas bien.");

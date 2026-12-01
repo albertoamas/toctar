@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { consultar, crearClienteEnBase, crearOrdenLista, crearUsuario, ingresar, ingresarComoDueno, elegirEnLista, rutaDeVehiculo } from "./apoyo";
+import { consultar, crearClienteEnBase, crearOrdenLista, crearUsuario, elegirEnLista, ingresar, ingresarComoDueno, recibirSinFirma, rutaDeVehiculo } from "./apoyo";
 
 // Pedido 43: "Volver" lleva a la pantalla de la que se vino. Especificación: docs/08-desarrollo/etapas/P43-volver-al-origen.md §9.
 
@@ -99,6 +99,7 @@ test("al recibir, la orden vuelve a donde se estaba antes de abrir la reserva y 
   await expect(volverA(page, "Reserva")).toBeVisible();
   await page.getByRole("button", { name: /^(Todo bien|El resto, bien)$/ }).click();
   await expect(page.getByText(/Faltan? \d+ partes? del checklist/)).toHaveCount(0);
+  await recibirSinFirma(page);
   await page.getByRole("button", { name: "Recibir vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?recibido=1&volver=%2Fpanel%2Fagenda$`));
   await expect(volverA(page, "Reservas")).toHaveAttribute("href", "/panel/agenda");
