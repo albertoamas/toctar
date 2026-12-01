@@ -1,5 +1,5 @@
 import { expect, test, type TestInfo } from "@playwright/test";
-import { consultar, crearClienteEnBase, crearUsuario, ingresar, PERFIL_TALLER, PNG, revisarChecklistEnBase, rutaDeVehiculo } from "./apoyo";
+import { consultar, crearClienteEnBase, crearUsuario, ingresar, PERFIL_TALLER, PNG, recibirSinFirma, revisarChecklistEnBase, rutaDeVehiculo } from "./apoyo";
 
 // HU-33 Recibir vehículo (flujo crítico 3, primera parte). Especificación: docs/08-desarrollo/etapas/C4-taller-entrega.md §9.
 // Se recibe desde el día de ingreso: las reservas de hoy van directo a la base (recibir no cuenta lugares, pedido 55).
@@ -54,6 +54,7 @@ test("recibir con observaciones: la reserva pasa a orden, sin fotos de ingreso s
   await expect(form.getByLabel("Técnico")).toHaveCount(0);
   // El checklist (pedido 12) se prueba en hu-33-checklist: aquí, todas las partes bien
   await revisarChecklistEnBase(id);
+  await recibirSinFirma(page);
   await form.getByRole("button", { name: "Recibir vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?recibido=1(?:[?&]volver=[^&#]*)?$`));
   await expect(page.getByText("Vehículo recibido. La orden está en «Recibidas».")).toBeVisible();
@@ -122,6 +123,7 @@ test("antes de su día no se recibe; tarde, se recibe sin pedir fotos", async ({
   await page.goto(`/panel/ordenes/${idSinFotos}/recibir`);
   await revisarChecklistEnBase(idSinFotos);
   const form = page.getByRole("form", { name: "Recibir vehículo" });
+  await recibirSinFirma(page);
   await form.getByRole("button", { name: "Recibir vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${idSinFotos}\\?recibido=1(?:[?&]volver=[^&#]*)?$`));
   await expect(page.getByRole("region", { name: "Cómo llegó" })).toContainText("Revisada parte por parte: todas bien.");

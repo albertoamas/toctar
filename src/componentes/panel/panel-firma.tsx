@@ -55,7 +55,9 @@ export function PanelFirma({ alCambiar, etiqueta, invalido, describedBy }: Props
     preparar();
     let ancho = c.clientWidth;
     const observador = new ResizeObserver(() => {
-      if (c.clientWidth === ancho) return;
+      // Oculto (ancho 0: Next deja la página anterior escondida al navegar), no hay nada que copiar ni dibujar: se espera
+      // a que vuelva a verse, y lo firmado sigue en el lienzo
+      if (c.clientWidth === 0 || c.width === 0 || c.clientWidth === ancho) return;
       ancho = c.clientWidth;
       const copia = document.createElement("canvas");
       copia.width = c.width;
