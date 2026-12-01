@@ -66,22 +66,28 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes">, "s
   };
   return (
     <>
-      <EncabezadoPagina titulo="Reportes">
-        {periodo.titulo} · {periodo.comparacion}
-      </EncabezadoPagina>
+      <EncabezadoPagina titulo="Reportes" />
       <Pestanas etiqueta="Partes de los reportes" activa={enlace(vista)} pestanas={VISTAS.map((v) => ({ href: enlace(v), texto: NOMBRE_VISTA[v] }))} />
-      {/* Las pestañas primero y el período debajo, como la barra de las otras listas (sistema de listas, 01/12) */}
+      {/* Las pestañas primero y el período debajo, como la barra de las otras listas (sistema de listas, 01/12). Al lado
+          del botón, qué fechas se miran (en negrita) y contra qué se comparan (01/12: antes, una línea gris
+          bajo el título, lejos del botón que la cambia) */}
       <BarraLista
         derecha={
-          <SelectorPeriodo
-            opciones={OPCIONES_PERIODO.map((o) => ({ clave: o.clave, texto: o.texto, href: enlace(vista, o.clave) }))}
-            activa={periodo.clave}
-            texto={periodo.clave === "rango" ? `${corta(periodo.inicio)} – ${corta(periodo.fin)}` : (OPCIONES_PERIODO.find((o) => o.clave === periodo.clave)?.texto ?? "")}
-            vista={vista === "resumen" ? null : vista}
-            desde={periodo.inicio}
-            hasta={periodo.fin}
-            hoy={hoy}
-          />
+          <>
+            <SelectorPeriodo
+              opciones={OPCIONES_PERIODO.map((o) => ({ clave: o.clave, texto: o.texto, href: enlace(vista, o.clave) }))}
+              activa={periodo.clave}
+              texto={periodo.clave === "rango" ? `${corta(periodo.inicio)} – ${corta(periodo.fin)}` : (OPCIONES_PERIODO.find((o) => o.clave === periodo.clave)?.texto ?? "")}
+              vista={vista === "resumen" ? null : vista}
+              desde={periodo.inicio}
+              hasta={periodo.fin}
+              hoy={hoy}
+            />
+            <p className="flex flex-wrap items-baseline gap-x-2 text-sm sm:ml-2">
+              <span className="font-semibold">{periodo.titulo}</span>
+              <span className="text-tinta-suave">{periodo.comparacion}</span>
+            </p>
+          </>
         }
       />
       {/* Cada pestaña espera sus datos; el encabezado, el selector y las pestañas ya están a la vista */}

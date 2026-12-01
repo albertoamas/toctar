@@ -53,8 +53,8 @@ test("el mes pasado: lo que entró, salió y quedó salen de los pagos y gastos 
   await page.getByRole("button", { name: "Período: Este mes" }).click();
   await page.getByRole("menuitemradio", { name: "Mes pasado" }).click();
   await expect(page.getByRole("button", { name: "Período: Mes pasado" })).toBeVisible();
-  // Bajo el título, contra qué se compara: el mes anterior entero
-  await expect(page.getByText(/ · comparado con el 1 al \d{2} de \p{L}+$/u).first()).toBeVisible();
+  // Al lado del botón, las fechas y contra qué se comparan: un mes entero, contra el anterior dicho como mes (01/12)
+  await expect(page.getByText(/^comparado con \p{L}+$/u).first()).toBeVisible();
 
   // Resumen: las tarjetas dicen lo mismo que la base
   const tarjetas = page.getByRole("region", { name: "Resumen del período" });
@@ -144,7 +144,7 @@ test("elegir fechas: en un modal, y si no sirven lo dice", async ({ page }) => {
   await modal.getByLabel("Desde").fill("2026-08-10");
   await modal.getByRole("button", { name: "Ver estas fechas" }).click();
   await expect(page).toHaveURL(/vista=ingresos&periodo=rango&desde=2026-08-10&hasta=2026-08-31$/);
-  await expect(page.getByText(/^Del 10 al 31 de agosto · comparado con/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Del 10 al 31 de agosto", { exact: true }).filter({ visible: true })).toBeVisible();
 });
 
 test("un encargado con todos los permisos no entra a Reportes", async ({ page }, info) => {

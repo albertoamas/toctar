@@ -128,12 +128,15 @@ test("los ejes de cantidades van de a enteros", () => {
 describe("los períodos", () => {
   const hoy = "2026-11-17"; // martes
   test("este mes, del 1 a hoy, contra los mismos días del mes pasado", () => {
-    expect(periodoDe({}, hoy)).toMatchObject({ clave: "mes", inicio: "2026-11-01", fin: "2026-11-17", antes: { inicio: "2026-10-01", fin: "2026-10-17" }, titulo: "Noviembre de 2026, del 1 al 17", vs: "vs. oct.", mes: "2026-11" });
+    expect(periodoDe({}, hoy)).toMatchObject({ clave: "mes", inicio: "2026-11-01", fin: "2026-11-17", antes: { inicio: "2026-10-01", fin: "2026-10-17" }, titulo: "Del 1 al 17 de noviembre", vs: "vs. oct.", mes: "2026-11" });
+    // El día 1, el día solo
+    expect(periodoDe({}, "2026-12-01").titulo).toBe("1 de diciembre");
+    expect(periodoDe({}, "2026-12-01").comparacion).toBe("comparado con el 1 de noviembre");
     // Un 31 contra un mes de 30 días: hasta su último día
     expect(periodoDe({}, "2026-12-31").antes).toEqual({ inicio: "2026-11-01", fin: "2026-11-30" });
   });
   test("esta semana contra la misma parte de la pasada", () => {
-    expect(periodoDe({ periodo: "semana" }, hoy)).toMatchObject({ inicio: "2026-11-16", fin: hoy, antes: { inicio: "2026-11-09", fin: "2026-11-10" } });
+    expect(periodoDe({ periodo: "semana" }, hoy)).toMatchObject({ inicio: "2026-11-16", fin: hoy, antes: { inicio: "2026-11-09", fin: "2026-11-10" }, titulo: "Del 16 al 17 de noviembre" });
   });
   test("hoy, contra el mismo día de la semana pasada hasta la misma hora (Reportes v2)", () => {
     expect(periodoDe({ periodo: "hoy" }, hoy, "15:40")).toMatchObject({
@@ -143,7 +146,8 @@ describe("los períodos", () => {
   });
   test("la línea bajo el título dice contra qué se compara", () => {
     expect(periodoDe({}, hoy).comparacion).toBe("comparado con el 1 al 17 de octubre");
-    expect(periodoDe({ periodo: "mes-pasado" }, hoy).comparacion).toBe("comparado con el 1 al 30 de septiembre");
+    // Un mes entero contra otro, como mes (01/12)
+    expect(periodoDe({ periodo: "mes-pasado" }, hoy).comparacion).toBe("comparado con septiembre");
   });
   test("el mes pasado entero contra el anterior", () => {
     expect(periodoDe({ periodo: "mes-pasado" }, hoy)).toMatchObject({ inicio: "2026-10-01", fin: "2026-10-31", antes: { inicio: "2026-09-01", fin: "2026-09-30" }, titulo: "Octubre de 2026", mes: "2026-10" });
@@ -219,7 +223,8 @@ describe("los tramos de las tendencias", () => {
     expect(sumarPorTramo([{ fecha: "2026-11-02", total: 100 }, { fecha: "2026-11-03", total: 50 }, { fecha: "2026-11-09", total: 5 }, { fecha: "2026-11-10", total: 9 }], tramos)).toEqual([100, 55]);
   });
   test("6 meses: del día 1 de hace 5 meses a hoy, contra el mismo largo antes", () => {
-    expect(periodoDe({ periodo: "6-meses" }, "2026-11-17")).toMatchObject({ inicio: "2026-06-01", fin: "2026-11-17", antes: { inicio: "2025-12-13", fin: "2026-05-31" }, vs: "vs. 6 meses anteriores" });
+    expect(periodoDe({ periodo: "6-meses" }, "2026-11-17")).toMatchObject({ inicio: "2026-06-01", fin: "2026-11-17", antes: { inicio: "2025-12-13", fin: "2026-05-31" }, vs: "vs. 6 meses anteriores", titulo: "Junio a noviembre de 2026", comparacion: "comparado con los 6 meses anteriores" });
+    expect(periodoDe({ periodo: "6-meses" }, "2027-02-10").titulo).toBe("Septiembre de 2026 a febrero de 2027");
   });
 });
 
