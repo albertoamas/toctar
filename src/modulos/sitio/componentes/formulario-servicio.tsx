@@ -129,7 +129,7 @@ export function FormularioColores({ id, colores: iniciales }: { id: number; colo
   return (
     <form ref={formulario} action={accion} className="flex flex-col gap-6" noValidate>
       <Ocultos id={id} parte="colores" />
-      <p className="text-sm text-tinta-suave">Los que se pueden elegir en el sitio, en este orden. El primero es el que se ve al entrar. Hasta {LIMITES.colores}.</p>
+      <p className="text-sm text-tinta-suave">Los que se pueden elegir en el sitio, en este orden. El primero es el que se ve al entrar. La foto de cada uno se sube en la ficha, al lado del color.</p>
       <EditorLista
         nombre="colores"
         etiqueta="Color"

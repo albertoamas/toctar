@@ -17,8 +17,11 @@ export type Beneficio = { texto: string; icono: string };
 /** Cómo queda la pintura de un color del probador (pedido 56). */
 export const ACABADOS_COLOR = ["mate", "satinado", "brillante"] as const;
 export type AcabadoColor = (typeof ACABADOS_COLOR)[number];
-/** Un color del probador de la página del servicio (pedido 56): "Bronce", "#7a5530", satinado. */
-export type ColorServicio = { nombre: string; hex: string; acabado: AcabadoColor };
+/**
+ * Un color del probador de la página del servicio (pedido 56): "Bronce", "#7a5530", satinado. Pedido 61: con una foto que
+ * sube el dueño (un aro de ese color, no tiene que ser el mismo); sin foto, el sitio lo muestra en el aro dibujado.
+ */
+export type ColorServicio = { nombre: string; hex: string; acabado: AcabadoColor; fotoArchivoId?: number | null };
 
 export const servicio = pgTable(
   "servicio",

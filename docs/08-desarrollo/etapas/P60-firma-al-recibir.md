@@ -1,7 +1,7 @@
 # P60 Firma del cliente al recibir el vehículo: especificación
 
 - **Fase y semana:** mantenimiento · desde el 30 de noviembre de 2026, pedido de la reunión de cierre con el dueño
-- **Estado:** aprobada y en curso (30/11/2026)
+- **Estado:** hecha (30/11/2026, PR #340)
 - **Pedido:** 60 de `03-cierre-comercial/registro-de-cambios.md`. Sin costo (decisión del desarrollador)
 - **Historias que cambian:** HU-33 (recibir), HU-34 (la orden)
 - **Base:** `P13-firma-entrega.md` (la firma al entregar, que se reusa), `P12-checklist-recepcion.md` (el checklist), RN-12, D-10 (archivos), datos de clientes en el bucket privado
