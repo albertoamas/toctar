@@ -71,9 +71,9 @@ export async function Clientes({ c }: { c: Cargado }) {
           {act.clientes === 0 ? (
             <SinDatos>Sin clientes atendidos en estas fechas.</SinDatos>
           ) : (
-            // En el celular, la dona chica al lado de su desglose, como en Resumen (01/12)
-            <div className="flex items-center gap-4 lg:flex-col lg:gap-5">
-              <div className="w-28 shrink-0 lg:w-48">
+            // La dona arriba y su desglose debajo, como en el celular de Resumen (01/12: al lado no entraban en un iPhone)
+            <div className="flex flex-col items-center gap-4 lg:gap-5">
+              <div className="w-40 shrink-0 lg:w-48">
                 <Dona
                   formato="cantidad"
                   porciones={[

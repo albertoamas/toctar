@@ -71,7 +71,7 @@ export function Dona({ porciones, centro, centroTexto, centroColor, formato }: {
         <ChartTooltip
           content={<ChartTooltipContent hideLabel nameKey="nombre" formatter={(valor, _n, item) => <FilaDetalle color={item.payload.fill} nombre={item.payload.nombre} valor={`${escribir(Number(valor), formato)} · ${total > 0 ? Math.round((Number(valor) / total) * 100) : 0} %`} />} />}
         />
-        <Pie data={datos} dataKey="valor" nameKey="nombre" innerRadius="68%" outerRadius="96%" paddingAngle={datos.length > 1 ? 2 : 0} strokeWidth={0} {...ANIMACION}>
+        <Pie data={datos} dataKey="valor" nameKey="nombre" innerRadius="72%" outerRadius="96%" paddingAngle={datos.length > 1 ? 2 : 0} strokeWidth={0} {...ANIMACION}>
           <Label
             content={({ viewBox }) => {
               if (!viewBox || !("cx" in viewBox)) return null;
@@ -80,7 +80,7 @@ export function Dona({ porciones, centro, centroTexto, centroColor, formato }: {
                   <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) - 6} className="text-2xl font-bold" style={{ fill: centroColor ?? "var(--tinta)" }}>
                     {centro}
                   </tspan>
-                  <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) + 18} className="fill-tinta-suave text-xs">
+                  <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) + 17} className="fill-tinta-suave text-[0.6875rem]">
                     {centroTexto}
                   </tspan>
                 </text>

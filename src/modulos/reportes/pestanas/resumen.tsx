@@ -41,9 +41,10 @@ export function Resumen({ c }: { c: Cargado }) {
           {act.ingresos === 0 && act.gastos === 0 ? (
             <SinDatos>Sin cobros ni gastos en estas fechas.</SinDatos>
           ) : (
-            // En el celular, la dona chica al lado de su desglose (01/12: sola, ocupaba media pantalla)
-            <div className="flex items-center gap-4 sm:gap-5">
-              <div className="w-28 shrink-0 sm:w-48">
+            // En el celular, la dona arriba (160 px, centrada) y su desglose debajo a todo el ancho; al lado no entraban en
+            // un iPhone (01/12: el texto del centro tocaba el borde y la tabla se partía o se salía)
+            <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
+              <div className="w-40 shrink-0 sm:w-48">
                 <Dona
                   formato="bs"
                   porciones={[

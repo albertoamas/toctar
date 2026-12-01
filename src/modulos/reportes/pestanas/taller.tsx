@@ -71,9 +71,10 @@ export async function Taller({ c }: { c: Cargado }) {
           {totalEstados === 0 ? (
             <SinDatos>Sin órdenes recibidas en estas fechas.</SinDatos>
           ) : (
-            // En el celular, la dona chica al lado de su desglose, como en Resumen (01/12)
-            <div className="flex items-center gap-4 sm:gap-5">
-              <div className="w-28 shrink-0 sm:w-48">
+            // En el celular, la dona arriba (160 px, centrada) y su desglose debajo a todo el ancho; al lado no entraban en
+            // un iPhone (01/12: el texto del centro tocaba el borde y la tabla se partía o se salía), como en Resumen (01/12)
+            <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
+              <div className="w-40 shrink-0 sm:w-48">
                 <Dona formato="cantidad" porciones={ESTADOS} centro={String(totalEstados)} centroTexto={totalEstados === 1 ? "orden" : "órdenes"} />
               </div>
               <dl className="flex w-full flex-col text-sm">
