@@ -119,13 +119,14 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes/gasto
       {vigentes.length > 0 && (
         <section aria-label="Resumen del mes" className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
           <TarjetaNumero
+            compacta
             icono={ICONO_MODULO.gastos}
             titulo={`Gastado en ${categoriaFiltrada ?? nombreMes(mes).split(" de ")[0]}`}
             valor={bsExacto(total.toFixed(2))}
             nota={`en ${cantidad(vigentes.length, "gasto", "gastos")}${vigentes.length < visibles.length ? `; ${cantidad(visibles.length - vigentes.length, "anulado", "anulados")} no cuentan` : ""}`}
           />
           {/* Con un solo gasto o una sola categoría, repetiría la primera */}
-          {(categoriaFiltrada ? vigentes.length : porCategoria.size) > 1 && <TarjetaNumero icono={ChartPieIcon} titulo={mayor.titulo} valor={mayor.valor} nota={mayor.nota} />}
+          {(categoriaFiltrada ? vigentes.length : porCategoria.size) > 1 && <TarjetaNumero compacta icono={ChartPieIcon} titulo={mayor.titulo} valor={mayor.valor} nota={mayor.nota} />}
         </section>
       )}
 
