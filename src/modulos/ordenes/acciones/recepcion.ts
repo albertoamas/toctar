@@ -13,44 +13,63 @@ import { exigirModulo } from "@/lib/sesion";
 import { esquemaDetalle, esquemaMarcarBien, esquemaMarcarRestoBien, esquemaRecibir } from "../esquemas";
 import { puedeRecibirse, textoRestoBien, textoSinRevisar } from "../reglas";
 import { conDesde, sinElTrabajo } from "@/lib/volver";
-import { Conflicto, ERROR_FOTO, RECARGA, despuesDeCambiar } from "./comun";
+import { Conflicto, ERROR_FOTO, RECARGA, despuesDeCambiar, guardarFirma, leerFirma } from "./comun";
 
 // Órdenes (C4): Recibir el vehículo y su checklist de recepción, parte por parte (HU-33, P12).
 // Entra el dueño o el encargado con "Órdenes" (pedido 32). Especificación: docs/08-desarrollo/etapas/C4-taller-entrega.md.
 
 /**
  * Recibe el vehículo (HU-33, RF-40): la reserva agendada, desde su día de ingreso, pasa a orden "recibida" con las
- * observaciones de ingreso. Cómo llegó lo dice el checklist (pedido 12), revisado parte por parte.
+ * observaciones de ingreso. Cómo llegó lo dice el checklist (pedido 12), revisado parte por parte, y el cliente lo firma
+ * (pedido 60) o queda el motivo de por qué no.
  */
 export async function recibirVehiculo(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const usuario = await exigirModulo("ordenes");
   if (!puede(usuario, "recibir_vehiculo")) return { mensaje: "El vehículo lo recibe el dueño o el encargado." };
-  const valores = { observaciones: String(datos.get("observaciones") ?? "") };
-  const r = esquemaRecibir.safeParse({ id: datos.get("id"), ...valores });
+  const firma = leerFirma(datos);
+  const valores = { observaciones: String(datos.get("observaciones") ?? ""), ...firma.valores };
+  const r = esquemaRecibir.safeParse({ id: datos.get("id"), observaciones: valores.observaciones, ...firma.paraEsquema });
   if (!r.success) {
     const errores = erroresDe(r.error);
-    return errores.id ? { mensaje: RECARGA } : { errores, valores };
+    if (errores.id || errores.sinFirma) return { mensaje: RECARGA };
+    // Falta la firma o algo de ella: si además falta el checklist, se dicen las dos cosas de una vez
+    const faltan = await partesSinRevisar(Number(datos.get("id")));
+    return { mensaje: faltan.length > 0 ? textoSinRevisar(faltan) : undefined, errores, valores };
   }
-  const { id, observaciones } = r.data;
+  const { id, observaciones, sinFirma } = r.data;
+  // Pedido 60: sin firma, ni el nombre (el motivo dice quién o por qué); con ella, el nombre de quien deja el vehículo
+  const firmaNombre = sinFirma ? null : r.data.firmaNombre;
+  const sinFirmaMotivo = sinFirma ? r.data.sinFirmaMotivo : null;
 
   // El checklist (pedido 12): cada parte activa se revisa, bien o con un detalle, antes de recibir
-  const sinRevisar = await db
-    .select({ nombre: parteRevision.nombre })
-    .from(parteRevision)
-    .leftJoin(trabajoRevision, and(eq(trabajoRevision.parteId, parteRevision.id), eq(trabajoRevision.trabajoId, id)))
-    .where(and(eq(parteRevision.activo, true), isNull(trabajoRevision.id)))
-    .orderBy(parteRevision.orden, parteRevision.id);
-  if (sinRevisar.length > 0) return { mensaje: textoSinRevisar(sinRevisar.map((p) => p.nombre)), valores };
+  const sinRevisar = await partesSinRevisar(id);
+  if (sinRevisar.length > 0) return { mensaje: textoSinRevisar(sinRevisar), valores };
 
   const autorId = Number(usuario.id);
   const hoy = fechaEnBolivia();
+  // La firma, después de revisar el checklist y antes de la transacción; si no se recibe, se borra
+  let firmaArchivoId: number | null = null;
+  if (!sinFirma && firma.imagen) {
+    const g = await guardarFirma(firma.imagen, autorId);
+    if ("error" in g) return { errores: { firma: g.error }, valores };
+    firmaArchivoId = g.archivoId;
+  }
   let clienteId: number;
   try {
     clienteId = await db.transaction(async (tx) => {
       // Solo una reserva agendada que ya llegó a su día: si otra persona la recibió o la canceló recién, no se toca
       const [recibida] = await tx
         .update(trabajo)
-        .set({ estado: "recibido", recibidoAt: sql`now()`, recibidoPor: autorId, observacionesIngreso: observaciones, updatedAt: sql`now()` })
+        .set({
+          estado: "recibido",
+          recibidoAt: sql`now()`,
+          recibidoPor: autorId,
+          observacionesIngreso: observaciones,
+          recepcionFirmaArchivoId: firmaArchivoId,
+          recepcionFirmaNombre: firmaNombre,
+          recepcionSinFirmaMotivo: sinFirmaMotivo,
+          updatedAt: sql`now()`,
+        })
         .where(and(eq(trabajo.id, id), eq(trabajo.estado, "agendado"), lte(trabajo.fechaInicio, hoy)))
         .returning({ clienteId: trabajo.clienteId });
       if (!recibida) throw new Conflicto("Esa reserva ya fue recibida, se canceló o todavía no llega a su día de ingreso. Recarga la página.");
@@ -59,10 +78,12 @@ export async function recibirVehiculo(_previo: EstadoFormulario, datos: FormData
         .select({ detalles: count() })
         .from(trabajoRevision)
         .where(and(eq(trabajoRevision.trabajoId, id), eq(trabajoRevision.estado, "detalle")));
-      await tx.insert(auditoria).values({ usuarioId: autorId, entidad: "trabajo", entidadId: id, accion: "recibir", datos: { observaciones, detalles } });
+      await tx.insert(auditoria).values({ usuarioId: autorId, entidad: "trabajo", entidadId: id, accion: "recibir", datos: { observaciones, detalles, conFirma: firmaArchivoId !== null, sinFirmaMotivo } });
       return recibida.clienteId;
     });
   } catch (error) {
+    // Sin la recepción, la firma no es de nadie: se borra
+    if (firmaArchivoId) await eliminarFoto(firmaArchivoId).catch((e) => console.error("No se pudo borrar la firma", e));
     if (error instanceof Conflicto) return { mensaje: error.message, valores };
     throw error;
   }
@@ -70,6 +91,17 @@ export async function recibirVehiculo(_previo: EstadoFormulario, datos: FormData
   despuesDeCambiar(id, clienteId);
   // A donde se estaba antes de abrir la reserva (pedido 43), sin Recibir en el historial: "atrás" no vuelve a él
   redirect(conDesde(`/panel/ordenes/${id}?recibido=1`, sinElTrabajo(String(datos.get("volver") ?? ""), id)), RedirectType.replace);
+}
+
+/** Las partes activas del checklist (pedido 12) que el trabajo todavía no tiene revisadas, por su nombre y en orden. */
+async function partesSinRevisar(trabajoId: number) {
+  const filas = await db
+    .select({ nombre: parteRevision.nombre })
+    .from(parteRevision)
+    .leftJoin(trabajoRevision, and(eq(trabajoRevision.parteId, parteRevision.id), eq(trabajoRevision.trabajoId, trabajoId)))
+    .where(and(eq(parteRevision.activo, true), isNull(trabajoRevision.id)))
+    .orderBy(parteRevision.orden, parteRevision.id);
+  return filas.map((p) => p.nombre);
 }
 
 /**

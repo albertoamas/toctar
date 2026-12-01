@@ -35,7 +35,7 @@ import { AgregarAdicional } from "@/modulos/ordenes/componentes/agregar-adiciona
 import { HistorialOrden } from "@/modulos/ordenes/componentes/historial-orden";
 import { EstadoOrden } from "@/modulos/ordenes/componentes/estado-orden";
 import { ComoLlego } from "@/modulos/ordenes/componentes/como-llego";
-import { FirmaDeEntrega } from "@/modulos/ordenes/componentes/firma-entrega";
+import { FirmasDelCliente } from "@/modulos/ordenes/componentes/firma-cliente";
 import { FotosOrden } from "@/modulos/ordenes/componentes/fotos-orden";
 import { registrarAvisoListo } from "@/modulos/ordenes/acciones/estado";
 import { avancesDeTrabajo, firmaDeTrabajo, revisionDeTrabajo, fotosDeTrabajo, obtenerOrden, publicadaDeOrden } from "@/modulos/ordenes/consultas";
@@ -89,7 +89,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   const conAdicional = abierta && puede(usuario, "agregar_adicional");
   // Publicar sus fotos en la galería del sitio: solo el dueño, ya entregada (HU-41)
   const conGaleria = o.estado === "entregado" && puede(usuario, "publicar_en_galeria");
-  const [fotos, avances, negocio, plantillas, opciones, publicada, revision, firma, fotoAuto] = await Promise.all([
+  const [fotos, avances, negocio, plantillas, opciones, publicada, revision, firmaLlegada, firma, fotoAuto] = await Promise.all([
     fotosDeTrabajo(o.id),
     avancesDeTrabajo(o.id),
     conAviso ? obtenerDatosPublicos() : null,
@@ -97,7 +97,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
     conAdicional ? opcionesDeServicio(o.tamanoId) : [],
     conGaleria ? publicadaDeOrden(o.id) : null,
     revisionDeTrabajo(o.id),
-    o.estado === "entregado" ? firmaDeTrabajo(o.id) : null,
+    firmaDeTrabajo(o.id, "recepcion"),
+    o.estado === "entregado" ? firmaDeTrabajo(o.id, "entrega") : null,
     // La foto del vehículo en el encabezado (30/11), como en su ficha: se reconoce el auto en el taller
     fotoDeVehiculo(o.vehiculoId),
   ]);
@@ -247,10 +248,10 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
         </div>
 
         {/* En el celular esta columna se abre (contents) y el historial, que se consulta poco, va al final, después de los
-            montos (C7 fase 3); en la computadora queda en su columna */}
+            montos y las firmas (C7 fase 3); en la computadora queda en su columna. Cómo llegó y, enseguida, las fotos: es lo
+            que se usa al trabajar (30/11) */}
         <div className="flex flex-col gap-8 @max-4xl:contents @4xl:col-start-1 @4xl:row-span-2 @4xl:row-start-1">
           <ComoLlego revision={revision} observaciones={o.observacionesIngreso} />
-          {firma && <FirmaDeEntrega firma={firma} />}
           {/* Con "Pagos", los servicios van con sus precios en el bloque de montos; si no, solo los nombres */}
           {!o.montos && (
             <Seccion id="servicios" titulo="Servicios">
@@ -287,10 +288,13 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
           </div>
         </div>
 
-        {/* Abierta también después de la entrega: una entregada con saldo se cobra aquí (RN-13, HU-37) */}
-        {o.montos && (
+        {/* Abierta también después de la entrega: una entregada con saldo se cobra aquí (RN-13, HU-37). Debajo, las firmas
+            del cliente (30/11): una constancia que se consulta si hay un reclamo, chica y al final de los datos; en el
+            celular, después de los montos y antes del historial */}
+        {(o.montos || firmaLlegada || firma) && (
           <div className="flex flex-col gap-8 @4xl:col-start-2 @4xl:row-start-2">
-            <MontosTrabajo trabajoId={o.id} montos={o.montos} cerrado={false} hoy={hoy} agregar={conAdicional && <AgregarAdicional id={o.id} opciones={opciones} />} />
+            {o.montos && <MontosTrabajo trabajoId={o.id} montos={o.montos} cerrado={false} hoy={hoy} agregar={conAdicional && <AgregarAdicional id={o.id} opciones={opciones} />} />}
+            <FirmasDelCliente llegada={firmaLlegada} entrega={firma} hoy={hoy} />
           </div>
         )}
       </div>

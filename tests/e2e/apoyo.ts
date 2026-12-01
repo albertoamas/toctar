@@ -216,7 +216,7 @@ export async function revisarChecklistEnBase(trabajoId: number) {
   );
 }
 
-/** Firma con el mouse en el recuadro de "Entregar vehículo" (pedido 13); espera a que la firma esté lista. */
+/** Firma con el mouse en el recuadro de "Recibir vehículo" o "Entregar vehículo" (pedidos 60 y 13); espera a que la firma esté lista. */
 export async function firmarEnRecuadro(page: Page) {
   const recuadro = page.getByRole("img", { name: "Recuadro para la firma del cliente" });
   // Una ventana que se está cerrando (la de "Registrar pago") taparía el recuadro y el trazo no llegaría
@@ -232,13 +232,19 @@ export async function firmarEnRecuadro(page: Page) {
   await expect(page.getByRole("button", { name: "Borrar firma" })).toBeEnabled();
 }
 
-/** Marca "El cliente no puede firmar" con un motivo (pedido 13): para las pruebas que entregan sin probar la firma. */
-export async function entregarSinFirma(page: Page, motivo = "Prueba: retira otra persona.") {
-  const form = page.getByRole("form", { name: "Entregar vehículo" });
+/** Marca "El cliente no puede firmar" con un motivo en ese formulario (pedidos 13 y 60). */
+async function sinFirma(page: Page, formulario: "Entregar vehículo" | "Recibir vehículo", motivo: string) {
+  const form = page.getByRole("form", { name: formulario });
   await form.getByText("El cliente no puede firmar", { exact: true }).click();
   await form.getByLabel("Motivo").fill(motivo);
   await expect(form.getByLabel("Motivo")).toHaveValue(motivo);
 }
+
+/** "El cliente no puede firmar" al entregar (pedido 13): para las pruebas que entregan sin probar la firma. */
+export const entregarSinFirma = (page: Page, motivo = "Prueba: retira otra persona.") => sinFirma(page, "Entregar vehículo", motivo);
+
+/** "El cliente no puede firmar" al recibir (pedido 60): para las pruebas que reciben sin probar la firma. */
+export const recibirSinFirma = (page: Page, motivo = "Prueba: lo deja un chofer.") => sinFirma(page, "Recibir vehículo", motivo);
 
 /**
  * El modal "Nuevo servicio" de la lista del catálogo, abierto (el botón se habilita al cargar la página), con la

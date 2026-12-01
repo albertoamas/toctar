@@ -215,6 +215,7 @@ export const CAPITULOS = [
           "En Agenda o en Inicio, abre la reserva del día y toca <span class='boton rojo'>Recibir vehículo</span>.",
           "Revisa cada parte: <span class='boton'>Bien</span> o <span class='boton'>Detalle</span>. No se recibe sin revisar todas.",
           "En <b>Observaciones</b> va lo que no está en la lista: lo que deja el cliente, lo que pidió.",
+          "El cliente firma con el dedo en <b>Firma del cliente</b>: confirma que el vehículo llega como dice el checklist. Si no puede firmar, marca <b>El cliente no puede firmar</b> y escribe el motivo.",
           "<span class='boton rojo'>Recibir vehículo</span>. Se abre la orden.",
         ],
       },

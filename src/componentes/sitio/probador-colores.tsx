@@ -3,8 +3,10 @@
 import { useId, useRef, useState } from "react";
 import { cn } from "cn";
 import type { ColorServicio } from "@/db/esquema/sitio";
+import type { UrlsFoto } from "@/lib/fotos";
 import { enlaceWhatsApp, mensajeColor } from "@/lib/whatsapp";
 import { LUZ_ACABADO, NOMBRE_ACABADO } from "@/modulos/sitio/colores";
+import { FotoResponsiva } from "./foto-responsiva";
 import { IconoWhatsApp } from "./iconos-marca";
 import { TITULO_SECCION } from "./titulo-pagina";
 
@@ -12,10 +14,15 @@ import { TITULO_SECCION } from "./titulo-pagina";
 // color y se ve en un aro dibujado; "Quiero este color" abre WhatsApp con el color ya escrito. Sin precios (RN-10).
 // El dibujo es original, sin marcas. Al cambiar de color, una pasada de luz en 60°, el único ángulo de la marca; con
 // "menos movimiento", sin animación. Va como una sección más de la página, sin caja (21/11).
+// Pedido 61 (30/11): un color con foto (un aro de ese color que subió el dueño) se ve en su foto, que llena la tarjeta;
+// sin foto, en el dibujo. Las fotos van todas en la tarjeta, una encima de otra, y se ve la del elegido: cambian al
+// momento, sin esperar a que cargue.
+
+type ColorConFoto = ColorServicio & { foto?: UrlsFoto | null };
 
 type Props = {
   servicio: string;
-  colores: ColorServicio[];
+  colores: ColorConFoto[];
   /** El WhatsApp del negocio; sin número, el botón lleva a Contacto. */
   whatsapp: string | null;
 };
@@ -53,6 +60,21 @@ export function ProbadorColores({ servicio, colores, whatsapp }: Props) {
           <Aro id={id} luz={luz.luz} reflejo={luz.reflejo} />
           <div ref={pasada} aria-hidden className="tt-pasada pointer-events-none absolute inset-0 overflow-hidden rounded-full" />
         </div>
+        {colores.map(
+          (c, i) =>
+            c.foto && (
+              <FotoResponsiva
+                key={i}
+                foto={c.foto}
+                alt={i === elegido ? `Aros en ${c.nombre.toLowerCase()} ${NOMBRE_ACABADO[c.acabado].toLowerCase()}` : ""}
+                sizes="(min-width: 768px) 540px, 380px"
+                className={cn(
+                  "absolute inset-0 size-full object-cover motion-safe:transition-opacity motion-safe:duration-300",
+                  i === elegido ? "opacity-100" : "pointer-events-none opacity-0",
+                )}
+              />
+            ),
+        )}
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">

@@ -284,21 +284,29 @@ export async function partesDelChecklist(): Promise<{ id: number; nombre: string
     .orderBy(asc(parteRevision.orden), asc(parteRevision.id));
 }
 
-export type FirmaEntrega = { nombre: string | null; motivo: string | null; imagen: UrlsFoto | null };
+export type FirmaCliente = { nombre: string | null; motivo: string | null; cuando: Date | null; imagen: UrlsFoto | null };
 
-/** La firma del cliente al entregar (pedido 13), con enlace firmado; null si no se entregó o si es de antes de la firma. */
-export async function firmaDeTrabajo(trabajoId: number): Promise<FirmaEntrega | null> {
+/**
+ * La firma del cliente al dejar el vehículo (pedido 60, "recepcion") o al llevárselo (pedido 13, "entrega"), con enlace
+ * firmado; null si todavía no pasó o si es de antes de que existiera esa firma.
+ */
+export async function firmaDeTrabajo(trabajoId: number, momento: "recepcion" | "entrega"): Promise<FirmaCliente | null> {
+  const columnas =
+    momento === "recepcion"
+      ? { archivoId: trabajo.recepcionFirmaArchivoId, nombre: trabajo.recepcionFirmaNombre, motivo: trabajo.recepcionSinFirmaMotivo, cuando: trabajo.recibidoAt }
+      : { archivoId: trabajo.firmaArchivoId, nombre: trabajo.firmaNombre, motivo: trabajo.sinFirmaMotivo, cuando: trabajo.entregadoAt };
   const [f] = await db
     .select({
-      nombre: trabajo.firmaNombre,
-      motivo: trabajo.sinFirmaMotivo,
+      nombre: columnas.nombre,
+      motivo: columnas.motivo,
+      cuando: columnas.cuando,
       clave: archivo.clave,
       miniaturaClave: archivo.miniaturaClave,
       ancho: archivo.ancho,
       alto: archivo.alto,
     })
     .from(trabajo)
-    .leftJoin(archivo, eq(trabajo.firmaArchivoId, archivo.id))
+    .leftJoin(archivo, eq(columnas.archivoId, archivo.id))
     .where(eq(trabajo.id, trabajoId));
   if (!f || (!f.clave && !f.motivo)) return null;
   const { clave, miniaturaClave, ancho, alto, ...datos } = f;

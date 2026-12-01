@@ -1,7 +1,9 @@
 "use client";
 
 import { SubidaFoto } from "@/componentes/panel/subida-foto";
-import { quitarFotoDeSeccion, quitarFotoServicio, subirFotoDeSeccion, subirFotoServicio } from "../acciones/servicios";
+import type { AcabadoColor } from "@/db/esquema/sitio";
+import { quitarFotoDeColor, quitarFotoDeSeccion, quitarFotoServicio, subirFotoDeColor, subirFotoDeSeccion, subirFotoServicio } from "../acciones/servicios";
+import { NOMBRE_ACABADO } from "../colores";
 import { SECCIONES_FOTO, type SeccionFoto } from "../secciones-foto";
 
 // Las fotos de la página de un servicio, cada una dentro de su parte de la ficha (pulido 13.19): la principal arriba,
@@ -47,5 +49,36 @@ export function FotoDeSeccion({ servicioId, seccion, foto }: { servicioId: numbe
         compacta={{ titulo: "Foto al lado (opcional)", guia: "Formato 4:3, o un afiche: lo que diga, escríbelo también en el texto." }}
       />
     </div>
+  );
+}
+
+/**
+ * Pedido 61: los colores del probador, cada uno con su foto (un aro de ese color; no tiene que ser el mismo). Se suben al
+ * momento, como las de las secciones. Sin foto, el sitio muestra ese color en el aro dibujado.
+ */
+export function FotosDeColores({ servicioId, colores }: { servicioId: number; colores: { nombre: string; hex: string; acabado: AcabadoColor; foto: Foto | null }[] }) {
+  return (
+    <ul aria-label="Colores del probador" className="flex flex-col divide-y divide-border">
+      {colores.map((c, i) => {
+        const nombre = `${c.nombre} ${NOMBRE_ACABADO[c.acabado].toLowerCase()}`;
+        return (
+          <li key={`${i}-${c.hex}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+            <span aria-hidden className="size-6 shrink-0 rounded-full border border-border" style={{ backgroundColor: c.hex }} />
+            <div className="min-w-0 flex-1">
+              <SubidaFoto
+                id={`foto-color-${i}`}
+                nombre={nombre}
+                accion={subirFotoDeColor}
+                camposOcultos={{ servicioId, indice: i, hex: c.hex }}
+                actual={c.foto ? { ...c.foto, alt: `Aro ${nombre}` } : null}
+                textoVacio=""
+                quitar={() => quitarFotoDeColor({ servicioId, indice: i, hex: c.hex })}
+                compacta={{ titulo: nombre, guia: "Sin foto: en el sitio se ve en el aro dibujado." }}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

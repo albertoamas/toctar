@@ -3,19 +3,16 @@
 import { useActionState, useCallback, useRef, useState } from "react";
 import { KeyRoundIcon } from "lucide-react";
 import { useFocoEnError } from "@/componentes/foco-en-error";
-import { Campo, MensajeError } from "@/componentes/panel/campo";
-import { PanelFirma } from "@/componentes/panel/panel-firma";
+import { MensajeError } from "@/componentes/panel/campo";
 import { AvisoAlSalir } from "@/componentes/panel/cambios-sin-guardar";
 import { PieFormulario } from "@/componentes/panel/pie-formulario";
 import { AvisoEstado } from "@/componentes/panel/aviso-estado";
-import { CabeceraTarjeta } from "@/componentes/panel/cabecera-seccion";
 import { BOTON_PASO } from "@/componentes/panel/paso-siguiente";
 import { Button } from "@/componentes/ui/button";
 import { Checkbox } from "@/componentes/ui/checkbox";
-import { Input } from "@/componentes/ui/input";
-import { Textarea } from "@/componentes/ui/textarea";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { entregarVehiculo } from "../acciones/entrega";
+import { FirmaDelCliente } from "./firma-del-cliente";
 
 // HU-36: confirmar la entrega (CU-19). Sin saldo, un botón. Con saldo, solo quien puede autorizarlo (el dueño o un
 // encargado con el permiso, RN-13) ve la casilla que lo confirma; quien no, ve por qué no puede. El servidor lo vuelve
@@ -51,10 +48,6 @@ export function FormularioEntrega({ id, volver, conDeuda, saldo, puedeAutorizar,
   useFocoEnError(formulario, estado);
   // El valor en un campo oculto propio: la casilla de base-ui se vaciaba al reiniciarse el formulario
   const [conSaldo, setConSaldo] = useState(false);
-  const [sinFirma, setSinFirma] = useState(false);
-  // Controlados: React reinicia el formulario al terminar la acción y así nada se pierde tras un error
-  const [nombre, setNombre] = useState(cliente);
-  const [motivo, setMotivo] = useState("");
   const alCambiarFirma = useCallback((f: Blob | null) => setFirma(f), []);
   // El aviso de saldo de una entrega vale mientras el saldo no cambie (prueba con el dueño, 18/11): se intentó entregar sin
   // la casilla, salió el aviso, se cobró todo ahí mismo y la casilla seguía, con su aviso, porque el error quedaba en el
@@ -116,58 +109,7 @@ export function FormularioEntrega({ id, volver, conDeuda, saldo, puedeAutorizar,
         <AvisoEstado tono="exito">Pagado por completo.</AvisoEstado>
       )}
 
-      {/* El título adentro de la tarjeta, como el resto del paso (sistema-del-panel.md §2, 18/11) */}
-      <section aria-labelledby="firma-titulo" className="tt-tarjeta-panel flex flex-col">
-        {/* Sin la frase de ayuda (21/11): "Firme aquí" ya va dentro del recuadro */}
-        <CabeceraTarjeta id="firma" titulo="Firma del cliente" />
-        <div className="flex flex-col gap-4 p-4 sm:p-5">
-          {sinFirma && <input type="hidden" name="sinFirma" value="on" />}
-          {!sinFirma && (
-            <>
-              <PanelFirma alCambiar={alCambiarFirma} etiqueta="Recuadro para la firma del cliente" invalido={!!e.firma} describedBy={e.firma ? "firma-error" : undefined} />
-              {e.firma && <MensajeError id="firma-error">{e.firma}</MensajeError>}
-              <Campo id="firmaNombre" etiqueta="Nombre de quien recibe" error={e.firmaNombre}>
-                <Input
-                  id="firmaNombre"
-                  name="firmaNombre"
-                  value={nombre}
-                  onChange={(ev) => setNombre(ev.target.value)}
-                  autoComplete="off"
-                  aria-invalid={!!e.firmaNombre}
-                  aria-describedby={e.firmaNombre ? "firmaNombre-error" : undefined}
-                  className="max-w-md"
-                />
-              </Campo>
-            </>
-          )}
-          {/* La excepción, en chico (21/11): antes pesaba lo mismo que la firma */}
-          <label htmlFor="sinFirma" className="flex min-h-11 cursor-pointer items-center gap-3 self-start text-sm text-tinta-suave">
-            <Checkbox
-              id="sinFirma"
-              checked={sinFirma}
-              onCheckedChange={(si) => {
-                setSinFirma(si === true);
-                // La firma que había no se envía: al volver, el recuadro empieza vacío
-                if (si) setFirma(null);
-              }}
-            />
-            <span>El cliente no puede firmar</span>
-          </label>
-          {sinFirma && (
-            <Campo id="sinFirmaMotivo" etiqueta="Motivo" error={e.sinFirmaMotivo} ayuda="Por ejemplo: retiró otra persona.">
-              <Textarea
-                id="sinFirmaMotivo"
-                name="sinFirmaMotivo"
-                rows={2}
-                value={motivo}
-                onChange={(ev) => setMotivo(ev.target.value)}
-                aria-invalid={!!e.sinFirmaMotivo}
-                aria-describedby={e.sinFirmaMotivo ? "sinFirmaMotivo-error" : "sinFirmaMotivo-ayuda"}
-              />
-            </Campo>
-          )}
-        </div>
-      </section>
+      <FirmaDelCliente cliente={cliente} etiquetaNombre="Nombre de quien recibe" ayudaMotivo="Por ejemplo: retiró otra persona." alCambiarFirma={alCambiarFirma} errores={e} />
 
       {alEntregar}
       <AvisoAlSalir formulario={formulario} estado={estado} ademas={!!firma} />

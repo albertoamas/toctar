@@ -8,15 +8,52 @@ import { ETAPAS_CON_SUBIDA, TIPOS_DE_DETALLE } from "./reglas";
 
 const id = z.coerce.number().int().positive();
 
-/** Recibir el vehículo (HU-33): las observaciones de ingreso (pedido 32: sin técnico asignado). */
-export const esquemaRecibir = z.object({
-  id,
-  observaciones: z
+/**
+ * La firma del cliente (pedido 13 al entregar, pedido 60 al recibir): `conFirma` (llegó la imagen) con el nombre de quien
+ * firma, o "El cliente no puede firmar" con el motivo.
+ */
+const camposFirma = {
+  conFirma: z.boolean(),
+  firmaNombre: z
     .string()
     .trim()
-    .max(2000, "Hasta 2000 caracteres.")
+    .max(100, "Hasta 100 caracteres.")
     .transform((v) => v || null),
-});
+  sinFirma: z.literal("on").optional(),
+  sinFirmaMotivo: z
+    .string()
+    .trim()
+    .max(300, "Hasta 300 caracteres.")
+    .transform((v) => v || null),
+};
+
+type DatosFirma = { conFirma: boolean; firmaNombre: string | null; sinFirma?: "on"; sinFirmaMotivo: string | null };
+
+/** Con firma, el nombre; sin ella, el motivo. `quien` completa "Escribe el nombre de …". */
+const exigirFirma = (quien: string) => (d: DatosFirma, ctx: z.RefinementCtx) => {
+  if (d.sinFirma) {
+    if (!d.sinFirmaMotivo || d.sinFirmaMotivo.length < 3) ctx.addIssue({ code: "custom", path: ["sinFirmaMotivo"], message: "Cuenta por qué no firma." });
+    return;
+  }
+  if (!d.conFirma) ctx.addIssue({ code: "custom", path: ["firma"], message: "Falta la firma del cliente, o marca «El cliente no puede firmar»." });
+  if (!d.firmaNombre) ctx.addIssue({ code: "custom", path: ["firmaNombre"], message: `Escribe el nombre de ${quien}.` });
+};
+
+/**
+ * Recibir el vehículo (HU-33): las observaciones de ingreso (pedido 32: sin técnico asignado) y, desde el pedido 60, la
+ * firma del cliente de que el vehículo llega como dice el checklist.
+ */
+export const esquemaRecibir = z
+  .object({
+    id,
+    observaciones: z
+      .string()
+      .trim()
+      .max(2000, "Hasta 2000 caracteres.")
+      .transform((v) => v || null),
+    ...camposFirma,
+  })
+  .superRefine(exigirFirma("quien deja el vehículo"));
 
 /** Una foto de la orden: a qué orden y de qué etapa (inicio o final, pedido 27). La foto va aparte, en el campo "foto". */
 export const esquemaFotoOrden = z.object({ trabajoId: id, etapa: z.enum(ETAPAS_CON_SUBIDA) });
@@ -62,27 +99,9 @@ export const esquemaEntregar = z
   .object({
     id,
     conSaldo: z.literal("on").optional(),
-    conFirma: z.boolean(),
-    firmaNombre: z
-      .string()
-      .trim()
-      .max(100, "Hasta 100 caracteres.")
-      .transform((v) => v || null),
-    sinFirma: z.literal("on").optional(),
-    sinFirmaMotivo: z
-      .string()
-      .trim()
-      .max(300, "Hasta 300 caracteres.")
-      .transform((v) => v || null),
+    ...camposFirma,
   })
-  .superRefine((d, ctx) => {
-    if (d.sinFirma) {
-      if (!d.sinFirmaMotivo || d.sinFirmaMotivo.length < 3) ctx.addIssue({ code: "custom", path: ["sinFirmaMotivo"], message: "Cuenta por qué no firma." });
-      return;
-    }
-    if (!d.conFirma) ctx.addIssue({ code: "custom", path: ["firma"], message: "Falta la firma del cliente, o marca «El cliente no puede firmar»." });
-    if (!d.firmaNombre) ctx.addIssue({ code: "custom", path: ["firmaNombre"], message: "Escribe el nombre de quien recibe." });
-  });
+  .superRefine(exigirFirma("quien recibe"));
 
 /** Registrar el aviso de "listo" (datos sueltos: se validan). */
 export const esquemaAvisoListo = z.object({ id });

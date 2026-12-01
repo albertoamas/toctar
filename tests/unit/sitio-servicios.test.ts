@@ -3,6 +3,7 @@ import { iconoDe } from "@/modulos/sitio/beneficios";
 import { erroresDe } from "@/lib/formularios";
 import { PATRON_SLUG, crearSlug } from "@/lib/slug";
 import { mensajeColor } from "@/lib/whatsapp";
+import { conFotosValidas } from "@/modulos/sitio/colores";
 import { esquemaId, esquemaIdFormulario, esquemaParteServicio, esquemaServicio, esquemaVisibilidad, loQueFaltaEnPagina, motivoParaNoMostrar } from "@/modulos/sitio/esquemas";
 
 // HU-07 Servicios del sitio: la página de cada servicio. Criterios: docs/09-pruebas/criterios-entrega-1.md (7.x). El
@@ -172,4 +173,22 @@ describe("colores del probador", () => {
   test("el mensaje de WhatsApp lleva el servicio y el color elegido", () => {
     expect(mensajeColor("Repintado de aros", "Bronce", "Satinado")).toBe("Hola, quiero consultar por Repintado de aros en bronce satinado.");
   });
+});
+
+// Pedido 61: la foto de cada color del probador se sube aparte; al guardar los colores solo valen las que ya tenía el servicio
+test("al guardar los colores, cada uno conserva su foto; una de afuera o repetida se descarta, y las sobrantes se borran", () => {
+  const negro = { nombre: "Negro", hex: "#141414", acabado: "mate" as const };
+  const bronce = { nombre: "Bronce", hex: "#7a5530", acabado: "satinado" as const };
+  const anteriores = [{ ...negro, fotoArchivoId: 10 }, { ...bronce, fotoArchivoId: 11 }];
+  // Reordenados y sin cambios: las mismas fotos
+  expect(conFotosValidas([{ ...bronce, fotoArchivoId: 11 }, { ...negro, fotoArchivoId: 10 }], anteriores)).toEqual({
+    colores: [{ ...bronce, fotoArchivoId: 11 }, { ...negro, fotoArchivoId: 10 }],
+    sobrantes: [],
+  });
+  // Quitado el bronce: su foto sobra; una foto que no era del servicio no entra
+  expect(conFotosValidas([{ ...negro, fotoArchivoId: 10 }, { ...bronce, fotoArchivoId: 99 }], anteriores)).toEqual({ colores: [{ ...negro, fotoArchivoId: 10 }, bronce], sobrantes: [11] });
+  // La misma foto en dos colores: queda en el primero
+  expect(conFotosValidas([{ ...negro, fotoArchivoId: 10 }, { ...bronce, fotoArchivoId: 10 }], anteriores)).toEqual({ colores: [{ ...negro, fotoArchivoId: 10 }, bronce], sobrantes: [11] });
+  // Un color nuevo sin foto
+  expect(conFotosValidas([negro], [])).toEqual({ colores: [negro], sobrantes: [] });
 });

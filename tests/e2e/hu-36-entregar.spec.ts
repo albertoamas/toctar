@@ -63,8 +63,9 @@ test("pagada: el dueño suma un adicional, se cobra y se entrega; queda programa
   // Cuándo y quién, en el historial; debajo de la placa ya no se repite (pedido 45)
   await expect(page.getByRole("list", { name: "Historial de la orden" }).getByText("Vehículo entregado.", { exact: true })).toBeVisible();
   await expect(page.getByText(/^Entregado el /)).toHaveCount(0);
-  const firma = page.getByRole("region", { name: "Firma de entrega" });
-  await expect(firma).toContainText(`Recibido conforme por Hermana de Entrega ${s}.`);
+  // Una fila chica en "Firmas del cliente" (30/11), con quién firmó
+  const firma = page.getByRole("list", { name: "Firmas del cliente" }).getByRole("listitem").filter({ hasText: "Al llevárselo" });
+  await expect(firma).toContainText(`Hermana de Entrega ${s}`);
   await expect(firma.getByRole("img", { name: `Firma de Hermana de Entrega ${s}` })).toBeVisible();
   const [f] = await consultar<{ nombre: string; privado: boolean; motivo: string | null }>(
     "select t.firma_nombre as nombre, a.privado, t.sin_firma_motivo as motivo from trabajo t join archivo a on a.id = t.firma_archivo_id where t.id = $1",
@@ -95,8 +96,8 @@ test("pagada: el dueño suma un adicional, se cobra y se entrega; queda programa
   await ingresar(page, `taller-hu36-${s}`, "taller-123");
   await expect(page).toHaveURL(/\/panel$/);
   await page.goto(`/panel/ordenes/${id}`);
-  const vista = page.getByRole("region", { name: "Firma de entrega" });
-  await expect(vista).toContainText(`Recibido conforme por Hermana de Entrega ${s}.`);
+  const vista = page.getByRole("list", { name: "Firmas del cliente" }).getByRole("listitem").filter({ hasText: "Al llevárselo" });
+  await expect(vista).toContainText(`Hermana de Entrega ${s}`);
   await expect(vista.getByRole("img", { name: `Firma de Hermana de Entrega ${s}` })).toHaveJSProperty("complete", true);
   expect(await vista.getByRole("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 });
@@ -147,7 +148,7 @@ test("con saldo: el encargado sin el permiso no entrega; con el permiso sí, y q
   // Quién lo entregó con saldo, en el historial; el saldo que queda, en su tarjeta
   await expect(page.getByRole("list", { name: "Historial de la orden" }).getByText("Vehículo entregado con saldo pendiente.")).toBeVisible();
   await expect(page.getByRole("list", { name: "Historial de la orden" })).toContainText("Encargada con permiso");
-  await expect(page.getByRole("region", { name: "Firma de entrega" })).toContainText("Entregado sin firma: Se lo lleva el chofer de la empresa.")
+  await expect(page.getByRole("list", { name: "Firmas del cliente" }).getByRole("listitem").filter({ hasText: "Al llevárselo" })).toContainText("Se lo lleva el chofer de la empresa.")
   // Entregada con saldo: se sigue cobrando (HU-37)
   await expect(page.getByRole("button", { name: "Registrar pago" })).toBeVisible();
 
@@ -182,7 +183,8 @@ test("sin firma ni «Entregar sin firma» no se entrega; sin firma pide el motiv
   await entrega.getByLabel("Motivo").fill("El cliente mandó a su hijo.");
   await entrega.getByRole("button", { name: "Entregar vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?entregado=1(?:[?&]volver=[^&#]*)?$`));
-  await expect(page.getByRole("region", { name: "Firma de entrega" })).toContainText("Entregado sin firma: El cliente mandó a su hijo.");
+  await expect(page.getByRole("list", { name: "Firmas del cliente" }).getByRole("listitem").filter({ hasText: "Al llevárselo" })).toContainText("Sin firma");
+  await expect(page.getByRole("list", { name: "Firmas del cliente" }).getByRole("listitem").filter({ hasText: "Al llevárselo" })).toContainText("El cliente mandó a su hijo.");
   const [t] = await consultar<{ firma: number | null; nombre: string | null; motivo: string; conFirma: boolean }>(
     `select t.firma_archivo_id as firma, t.firma_nombre as nombre, t.sin_firma_motivo as motivo, (a.datos->>'conFirma')::boolean as "conFirma"
      from trabajo t join auditoria a on a.entidad = 'trabajo' and a.entidad_id = t.id and a.accion = 'entregar' where t.id = $1`,
