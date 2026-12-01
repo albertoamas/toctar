@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { consultar, crearUsuario, ingresar, ingresarComoDueno, PERFIL_TALLER, PNG } from "./apoyo";
+import { consultar, crearClienteEnBase, crearUsuario, ingresar, ingresarComoDueno, PERFIL_TALLER, PNG } from "./apoyo";
 
 // HU-17 Atender reclamos. Criterios: docs/09-pruebas/criterios-entrega-1.md (17.x).
 // Cada proyecto deja su propio reclamo por el sitio, con una IP inventada para no tocar el límite por hora de HU-16.
@@ -151,11 +151,35 @@ test("el encargado entra a reclamos solo con el permiso; sin él o con el perfil
   }
 });
 
-test("un reclamo sin fotos no lo repite en su fila (cambio 4d)", async ({ page }, info) => {
+test("un reclamo sin fotos no lo repite en su fila (cambio 4d); la fila dice qué pasó", async ({ page }, info) => {
   const nombre = `Sin imagenes ${sufijo(info)}${info.retry}`;
-  await consultar("insert into reclamo (nombre, telefono, placa, descripcion, ip_hash) values ($1, '59176543210', '3312ABC', 'Prueba sin fotos.', 'e2e')", [nombre]);
+  await consultar("insert into reclamo (nombre, telefono, placa, descripcion, ip_hash) values ($1, '59176543210', '3312ABC', 'El faro izquierdo se empañó otra vez.', 'e2e')", [nombre]);
   await ingresarComoDueno(page);
   await page.goto("/panel/reclamos");
-  await expect(enLaLista(page, nombre)).toBeVisible();
-  await expect(enLaLista(page, nombre)).not.toContainText("foto");
+  const fila = enLaLista(page, nombre);
+  await expect(fila).toBeVisible();
+  await expect(fila).not.toContainText(/\d+ fotos?/);
+  // Recorrido visual (01/12): el comienzo de qué pasó, para saber si urge sin abrirlo; el estado, solo en "Todos"
+  await expect(fila).toContainText("El faro izquierdo se empañó otra vez.");
+  await expect(fila).not.toContainText("Pendiente");
+});
+
+test("si la placa del reclamo está registrada, la ficha lleva al vehículo y su «Volver» regresa al reclamo (01/12)", async ({ page }, info) => {
+  const s = `${sufijo(info)}${info.retry}`;
+  const placa = `RV17${s}`;
+  await crearClienteEnBase({ nombre: `Dueño del auto ${s}`, telefono: `5917712${info.project.name === "celular" ? 1 : 2}${info.retry}00`, placa });
+  const [{ id }] = await consultar<{ id: number }>(
+    "insert into reclamo (nombre, telefono, placa, descripcion, ip_hash) values ($1, '59176543210', $2, 'Se despegó el polarizado.', 'e2e') returning id",
+    [`Con vehículo ${s}`, placa],
+  );
+  await ingresarComoDueno(page);
+  await page.goto(`/panel/reclamos/${id}`);
+  const datos = page.getByRole("group", { name: "Datos del reclamo" });
+  // El WhatsApp, al lado del número, con el saludo ya escrito
+  await expect(datos.getByRole("link", { name: `Escribir por WhatsApp a Con vehículo ${s}` })).toHaveAttribute("href", /^https:\/\/wa\.me\/59176543210\?text=/);
+  // Sin servicio ni fecha del trabajo: no ocupan filas
+  await expect(datos).not.toContainText("No indicó");
+  await datos.getByRole("link", { name: new RegExp(`Ver ficha del vehículo: .*${placa}`) }).click();
+  await expect(page).toHaveURL(/\/panel\/clientes\/\d+\/vehiculos\/\d+\?volver=%2Fpanel%2Freclamos%2F\d+$/);
+  await expect(page.getByRole("link", { name: "Volver a Reclamo" })).toHaveAttribute("href", `/panel/reclamos/${id}`);
 });
