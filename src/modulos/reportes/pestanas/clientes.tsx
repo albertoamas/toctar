@@ -1,16 +1,16 @@
 import "server-only";
-import { FileCheckIcon, RepeatIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { FileCheckIcon, ReceiptIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { formatearWhatsApp } from "@/lib/whatsapp";
 import { clientesQueMasPagaron } from "../calculos";
 import { clientesPorId } from "../datos";
 import { elTallerEntre } from "../consultas";
-import { Dona, GraficoSerie, ListaProgreso } from "../componentes/graficos";
+import { Dona, GraficoBarras, ListaProgreso } from "../componentes/graficos";
 import { bsRedondo } from "../reglas";
 import { Cambio, cambioDe, Indicadores, porciento, puntosDe, SinDatos, type Cargado } from "./comun";
 
-// Clientes (Reportes v2, 19/11): cuántos se atendieron (con una orden completada), cuántos eran nuevos y cuántos
-// volvieron, y qué parte de las cotizaciones se aceptó. Los que más pagaron, nuevos frente a los que volvieron y los
+// Clientes (Reportes v2, 19/11): cuántos se atendieron (con una orden completada), cuántos eran nuevos, cuánto se cobró
+// por cliente (01/12; antes "Volvieron", que repetía la dona) y qué parte de las cotizaciones se aceptó. Los que más pagaron, nuevos frente a los que volvieron y los
 // atendidos por tramo.
 
 export async function Clientes({ c }: { c: Cargado }) {
@@ -22,8 +22,11 @@ export async function Clientes({ c }: { c: Cargado }) {
     elTallerEntre(periodo.inicio, periodo.fin),
     elTallerEntre(periodo.antes.inicio, periodo.antes.fin),
   ]);
-  const volvieron = act.clientes ? act.volvieron / act.clientes : null;
-  const volvieronAntes = ant.clientes ? ant.volvieron / ant.clientes : null;
+  // Lo cobrado por cliente que pagó (01/12, en lugar de "Volvieron", que ya dice la dona de abajo)
+  const rankingAntes = clientesQueMasPagaron(c.antes.cobros);
+  const ticket = (r: { total: number }[]) => (r.length ? r.reduce((s, x) => s + x.total, 0) / r.length : null);
+  const ticketAct = ticket(ranking);
+  const ticketAnt = ticket(rankingAntes);
   const aceptadas = cotAct.cotizaciones.enviadas ? cotAct.cotizaciones.aceptadas / cotAct.cotizaciones.enviadas : null;
   const aceptadasAntes = cotAnt.cotizaciones.enviadas ? cotAnt.cotizaciones.aceptadas / cotAnt.cotizaciones.enviadas : null;
   const puntos = (a: number | null, b: number | null) => (a === null || b === null ? null : Math.round((a - b) * 100));
@@ -34,7 +37,12 @@ export async function Clientes({ c }: { c: Cargado }) {
         items={[
           { icono: UsersIcon, titulo: "Clientes atendidos", valor: String(act.clientes), nota: <Cambio cambio={cambioDe(act.clientes, ant.clientes)} contra={vs} /> },
           { icono: UserPlusIcon, titulo: "Nuevos", valor: String(act.nuevos), nota: <Cambio cambio={cambioDe(act.nuevos, ant.nuevos)} contra={vs} /> },
-          { icono: RepeatIcon, titulo: "Volvieron", valor: volvieron === null ? "—" : `${Math.round(volvieron * 100)} %`, nota: <Cambio cambio={puntos(volvieron, volvieronAntes)} unidad="pts" contra={vs} /> },
+          {
+            icono: ReceiptIcon,
+            titulo: "Ticket por cliente",
+            valor: ticketAct === null ? "—" : bsRedondo(ticketAct),
+            nota: ticketAct === null ? "Sin cobros en estas fechas" : <Cambio cambio={ticketAnt ? cambioDe(ticketAct, ticketAnt) : null} contra={vs} />,
+          },
           {
             icono: FileCheckIcon,
             titulo: "Cotizaciones aceptadas",
@@ -63,8 +71,9 @@ export async function Clientes({ c }: { c: Cargado }) {
           {act.clientes === 0 ? (
             <SinDatos>Sin clientes atendidos en estas fechas.</SinDatos>
           ) : (
-            <div className="flex flex-col items-center gap-5">
-              <div className="w-48">
+            // La dona arriba y su desglose debajo, como en el celular de Resumen (01/12: al lado no entraban en un iPhone)
+            <div className="flex flex-col items-center gap-4 lg:gap-5">
+              <div className="w-40 shrink-0 lg:w-48">
                 <Dona
                   formato="cantidad"
                   porciones={[
@@ -85,7 +94,7 @@ export async function Clientes({ c }: { c: Cargado }) {
                       <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: e.color }} />
                       {e.nombre}
                     </dt>
-                    <dd className="tabular-nums">
+                    <dd className="whitespace-nowrap tabular-nums">
                       <span className="font-semibold">{e.valor}</span>
                       <span className="text-tinta-suave"> · {porciento(e.valor, act.clientes)} %</span>
                     </dd>
@@ -97,7 +106,7 @@ export async function Clientes({ c }: { c: Cargado }) {
         </Seccion>
       </div>
       <Seccion id="atendidos-tramo" titulo={`Clientes atendidos ${c.por}`} descripcion="Clientes distintos con una orden completada.">
-        {act.clientes === 0 || !c.tramos.length ? <SinDatos>Sin clientes atendidos en estas fechas.</SinDatos> : <GraficoSerie formato="cantidad" series={[{ nombre: "Clientes", color: "var(--grafico-1)", area: true }]} puntos={puntosDe(c, (p) => [p.clientes])} />}
+        {act.clientes === 0 || !c.tramos.length ? <SinDatos>Sin clientes atendidos en estas fechas.</SinDatos> : <GraficoBarras formato="cantidad" series={[{ nombre: "Clientes", color: "var(--grafico-1)" }]} puntos={puntosDe(c, (p) => [p.clientes])} />}
       </Seccion>
     </>
   );

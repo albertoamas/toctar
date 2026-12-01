@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { CalendarIcon, ChevronDownIcon } from "lucide-react";
-import { cn } from "cn";
+import { ChevronDownIcon } from "lucide-react";
 import { useHidratado } from "@/componentes/hidratado";
 import { Button } from "@/componentes/ui/button";
 import { Input } from "@/componentes/ui/input";
@@ -17,10 +15,11 @@ import { CancelarModal, PieModal } from "@/componentes/panel/modal-pie";
 import { useCerrarModal } from "@/componentes/panel/modal-contexto";
 import { rangoValido } from "../reglas";
 
-// Las fechas de Reportes (v2, 19/11, prototipo aprobado). En la computadora, un control segmentado con los seis
-// períodos; en el celular, un selector compacto que los abre en un menú. "Elegir fechas" abre un modal con desde y
-// hasta (en el celular, la hoja desde abajo). Lo elegido va en la dirección (?periodo=, y desde/hasta para un rango):
-// se comparte, Atrás funciona y se aplica a todo lo de la pestaña. El servidor vuelve a revisar el rango.
+// Las fechas de Reportes (v2, 19/11). Sistema de listas (01/12, sistema-del-panel.md §5a): el mismo botón que los demás
+// de la barra, "Período: Mes pasado ▾", en la computadora y en el celular (antes, un control segmentado en uno y un menú
+// en el otro). "Elegir fechas…" abre un modal con desde y hasta (en el celular, la hoja desde abajo). Lo elegido va en la
+// dirección (?periodo=, y desde/hasta para un rango): se comparte, Atrás funciona y se aplica a todo lo de la pestaña.
+// El servidor vuelve a revisar el rango.
 
 export type OpcionPeriodo = { clave: string; texto: string; href: string };
 
@@ -37,59 +36,34 @@ export function SelectorPeriodo(props: { opciones: OpcionPeriodo[]; activa: stri
   const hidratado = useHidratado();
   const [, iniciar] = useTransition();
   const [eligiendo, setEligiendo] = useState(false);
+  // Se cierra al elegir: las opciones de radio de base-ui dejan el menú abierto y tapaba la pantalla al cambiar de fechas
+  const [abierto, setAbierto] = useState(false);
   const ir = (href: string) => iniciar(() => router.push(href as Route));
   return (
     <>
-      {/* Computadora: los seis a la vista */}
-      <div role="group" aria-label="Fechas" className="hidden w-fit flex-wrap gap-0.5 rounded-lg bg-neutro-fondo p-1 sm:flex">
-        {opciones.map((o) => (
-          <Link
-            key={o.clave}
-            href={o.href as Route}
-            aria-current={activa === o.clave ? "true" : undefined}
-            className={cn("flex h-8 items-center rounded-md px-3.5 text-[0.8125rem] font-medium whitespace-nowrap text-tinta-suave hover:text-tinta", activa === o.clave && "bg-fondo font-semibold text-tinta shadow-sm")}
+      <DropdownMenu open={abierto} onOpenChange={setAbierto}>
+        <DropdownMenuTrigger render={<Button type="button" variant="outline" disabled={!hidratado} aria-label={`Período: ${texto}`} />}>
+          <span className="text-tinta-suave">Período:</span> {texto}
+          <ChevronDownIcon aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-auto min-w-52">
+          <DropdownMenuRadioGroup
+            value={activa}
+            onValueChange={(clave) => {
+              setAbierto(false);
+              if (clave === "rango") return setEligiendo(true);
+              const o = opciones.find((x) => x.clave === clave);
+              if (o) ir(o.href);
+            }}
           >
-            {o.texto}
-          </Link>
-        ))}
-        <button
-          type="button"
-          disabled={!hidratado}
-          onClick={() => setEligiendo(true)}
-          aria-pressed={activa === "rango"}
-          className={cn("flex h-8 items-center rounded-md px-3.5 text-[0.8125rem] font-medium whitespace-nowrap text-tinta-suave hover:text-tinta", activa === "rango" && "bg-fondo font-semibold text-tinta shadow-sm")}
-        >
-          {activa === "rango" ? texto : "Elegir fechas"}
-        </button>
-      </div>
-      {/* Celular: un selector compacto, a lo ancho */}
-      <div className="sm:hidden">
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button type="button" variant="outline" disabled={!hidratado} aria-label={`Fechas: ${texto}`} className="h-11 w-full justify-between gap-2 text-base" />}>
-            <span className="flex min-w-0 items-center gap-2">
-              <CalendarIcon aria-hidden className="text-tinta-suave" />
-              <span className="truncate">{texto}</span>
-            </span>
-            <ChevronDownIcon aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-(--anchor-width)">
-            <DropdownMenuRadioGroup
-              value={activa}
-              onValueChange={(clave) => {
-                if (clave === "rango") return setEligiendo(true);
-                const o = opciones.find((x) => x.clave === clave);
-                if (o) ir(o.href);
-              }}
-            >
-              {[...opciones, { clave: "rango", texto: "Elegir fechas", href: "" }].map((o) => (
-                <DropdownMenuRadioItem key={o.clave} value={o.clave} className="min-h-11 text-base">
-                  {o.texto}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+            {[...opciones, { clave: "rango", texto: "Elegir fechas…", href: "" }].map((o) => (
+              <DropdownMenuRadioItem key={o.clave} value={o.clave} className="min-h-9 px-3 text-base pointer-coarse:min-h-11">
+                {o.texto}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <ModalFormulario titulo="Elegir fechas" abierto={eligiendo} alCambiar={setEligiendo}>
         <FormularioFechas
           desde={activa === "rango" ? desde : sumarDiasCliente(hoy, -29)}

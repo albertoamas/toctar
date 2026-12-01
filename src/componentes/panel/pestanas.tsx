@@ -35,15 +35,17 @@ export function Pestanas(props: {
   // La pestaña tocada se marca al instante, sin esperar al servidor (NavegacionPendiente, 17/11)
   const destino = useDestinoPendiente();
   const tocada = destino ? pestanas.find((p) => direccion(conBusqueda(p.href)) === destino) : undefined;
+  const muchas = pestanas.length > 3;
   return (
     <nav aria-label={etiqueta} className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-      {/* En el celular, cada una con su parte del ancho y el número debajo del nombre: entran todas a 390 px sin
-          deslizar (C7 fase 3: la última de Cotizaciones se cortaba y no se notaba que había más) */}
-      <ul className="flex gap-2 border-b border-border sm:min-w-max sm:gap-6">
+      {/* En el celular, hasta tres: cada una con su parte del ancho y el número debajo del nombre; entran a 390 px sin
+          deslizar (C7 fase 3: la última de Cotizaciones se cortaba y no se notaba que había más). Con más (las cinco de
+          Reportes, 01/12: se pegaban una con otra), cada una a su tamaño y la fila se desliza; la que no entra asoma */}
+      <ul className={cn("flex border-b border-border sm:min-w-max sm:gap-6", muchas ? "min-w-max gap-5" : "gap-2")}>
         {pestanas.map((p) => {
           const activa = tocada ? p === tocada : elegida !== undefined ? elegida === p.href : ruta === p.href;
           return (
-            <li key={p.href} className="min-w-0 flex-1 sm:flex-none">
+            <li key={p.href} className={cn("sm:flex-none", muchas ? "flex-none" : "min-w-0 flex-1")}>
               <Link
                 href={conBusqueda(p.href)}
                 aria-current={activa ? "page" : undefined}

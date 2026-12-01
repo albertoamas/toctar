@@ -3,7 +3,7 @@ import { CarFrontIcon, ClockIcon, InboxIcon, WrenchIcon } from "lucide-react";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { ordenesPorEstado, serviciosRealizados } from "../calculos";
 import { enElTallerAhora } from "../datos";
-import { Dona, GraficoBarrasDobles, ListaProgreso } from "../componentes/graficos";
+import { Dona, GraficoBarras, ListaProgreso } from "../componentes/graficos";
 import { bsRedondo } from "../reglas";
 import { Cambio, cambioDe, Indicadores, porciento, puntosDe, SinDatos, textoDias, type Cargado } from "./comun";
 
@@ -44,7 +44,8 @@ export async function Taller({ c }: { c: Cargado }) {
         {act.recibidas + act.completadas === 0 || !c.tramos.length ? (
           <SinDatos>Sin órdenes recibidas ni completadas en estas fechas.</SinDatos>
         ) : (
-          <GraficoBarrasDobles
+          <GraficoBarras
+            formato="cantidad"
             series={[
               { nombre: "Recibidas", color: "var(--grafico-1)" },
               { nombre: "Completadas", color: "var(--grafico-ingreso)" },
@@ -70,8 +71,10 @@ export async function Taller({ c }: { c: Cargado }) {
           {totalEstados === 0 ? (
             <SinDatos>Sin órdenes recibidas en estas fechas.</SinDatos>
           ) : (
-            <div className="flex flex-col items-center gap-5 sm:flex-row">
-              <div className="w-48 shrink-0">
+            // En el celular, la dona arriba (160 px, centrada) y su desglose debajo a todo el ancho; al lado no entraban en
+            // un iPhone (01/12: el texto del centro tocaba el borde y la tabla se partía o se salía), como en Resumen (01/12)
+            <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
+              <div className="w-40 shrink-0 sm:w-48">
                 <Dona formato="cantidad" porciones={ESTADOS} centro={String(totalEstados)} centroTexto={totalEstados === 1 ? "orden" : "órdenes"} />
               </div>
               <dl className="flex w-full flex-col text-sm">
@@ -81,7 +84,7 @@ export async function Taller({ c }: { c: Cargado }) {
                       <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: e.color }} />
                       {e.nombre}
                     </dt>
-                    <dd className="tabular-nums">
+                    <dd className="whitespace-nowrap tabular-nums">
                       <span className="font-semibold">{e.valor}</span>
                       <span className="text-tinta-suave"> · {porciento(e.valor, totalEstados)} %</span>
                     </dd>
