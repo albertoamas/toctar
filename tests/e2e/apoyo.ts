@@ -350,12 +350,23 @@ export function conVolver(href: string): RegExp {
  */
 export async function verPorReservar(page: Page): Promise<Locator> {
   const lista = page.getByRole("list", { name: "Por reservar" });
+  // Con la página quieta: al volver de una reserva, la lista ya abierta (`?ver=por-reservar`) todavía se estaba dibujando,
+  // se tocaba la franja y se cerraba (falla intermitente del CI, 01/12)
+  await page.getByRole("heading", { level: 1, name: "Reservas" }).waitFor();
+  await page.waitForLoadState("networkidle");
   if (!(await lista.isVisible())) {
     const franja = page.getByRole("link", { name: /^Por reservar: / });
     await expect(franja).toBeVisible();
     await franja.click();
   }
   await expect(lista).toBeVisible();
+  // Con muchas, la lista muestra las que esperan hace más tiempo y "Ver las N" (30/11): las de una prueba son las más
+  // nuevas y pueden quedar fuera. Se abren todas
+  const todas = page.getByRole("link", { name: /^Ver las \d+$/ });
+  if (await todas.isVisible()) {
+    await todas.click();
+    await expect(todas).toHaveCount(0);
+  }
   return lista;
 }
 
