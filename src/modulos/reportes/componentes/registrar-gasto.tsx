@@ -78,7 +78,7 @@ function Formulario({ categorias, hoy }: Props) {
         error={e.categoriaId}
         className="grid-cols-2"
       />
-      <Campo id="monto" etiqueta="Monto (Bs)" error={e.monto}>
+      <Campo id="monto" etiqueta="Monto" error={e.monto}>
         <CampoMonto id="monto" name="monto" value={monto} onChange={(ev) => setMonto(ev.target.value)} aria-invalid={!!e.monto} aria-describedby={e.monto ? "monto-error" : undefined} />
       </Campo>
       <ElegirMetodo titulo="Cómo se pagó" valor={metodo} cambiar={setMetodo} error={e.metodo} />
@@ -104,7 +104,7 @@ function Formulario({ categorias, hoy }: Props) {
 
       <PieModal>
         <Button type="submit" disabled={ocupado}>
-          {preparando ? "Preparando foto…" : enviando ? "Guardando…" : "Guardar gasto"}
+          {preparando ? "Preparando foto…" : enviando ? "Registrando…" : "Registrar gasto"}
         </Button>
         <CancelarModal enviando={ocupado} />
       </PieModal>
