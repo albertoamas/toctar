@@ -2,8 +2,10 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { BarraLista, ResumenLista } from "@/componentes/panel/barra-lista";
+import { ChartPieIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { BarraLista } from "@/componentes/panel/barra-lista";
+import { ICONO_MODULO } from "@/componentes/panel/iconos-modulo";
+import { TarjetaNumero } from "@/componentes/panel/tarjeta-numero";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
@@ -55,7 +57,16 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes/gasto
   const visibles = filtro ? gastos.filter((g) => g.categoriaId === filtro) : gastos;
   const vigentes = visibles.filter((g) => !g.anulado);
   const total = vigentes.reduce((suma, g) => suma + Number(g.monto), 0);
-  const deQue = filtro ? `${enElMes.find(([id]) => id === filtro)![1]} en ${nombreMes(mes)}` : nombreMes(mes);
+  const categoriaFiltrada = filtro ? enElMes.find(([id]) => id === filtro)![1] : null;
+  // Lo que más pesó: sin filtro, la categoría con más plata; filtrada, el gasto más grande de esa categoría
+  const porCategoria = new Map<string, number>();
+  for (const g of vigentes) porCategoria.set(g.categoria, (porCategoria.get(g.categoria) ?? 0) + Number(g.monto));
+  const [categoriaMayor, montoMayor] = [...porCategoria.entries()].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+  const gastoMayor = [...vigentes].sort((a, b) => Number(b.monto) - Number(a.monto))[0];
+  const mayor =
+    categoriaFiltrada && gastoMayor
+      ? { titulo: "El más grande", valor: bsExacto(gastoMayor.monto), nota: gastoMayor.detalle || gastoMayor.categoria }
+      : { titulo: "Lo que más pesó", valor: bsExacto(montoMayor.toFixed(2)), nota: categoriaMayor };
 
   // Se vino de Reportes (`de=reportes`): "Volver" regresa a sus fechas, también al cambiar de mes aquí. Desde el menú,
   // Gastos es un módulo propio (19/11): sin flecha de volver, como las demás pantallas principales
@@ -75,9 +86,10 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes/gasto
     <>
       <EncabezadoPagina titulo="Gastos" volver={deReportes ? { href: volver, texto: "Reportes" } : undefined} accion={<RegistrarGasto categorias={categorias} hoy={hoy} />} />
       <BarraLista
-        // El mes entre sus flechas, a la derecha como la semana de la Agenda (C7 §4: nada centrado). Las dos flechas siempre
-        // en su lugar: la que no se puede usar queda apagada (antes desaparecía y el mes quedaba corrido)
-        derecha={
+        // El mes entre sus flechas, primero, en el lugar del buscador (recorrido visual, 01/12): decide qué se ve, y sin
+        // categorías (un mes vacío o de una sola) no queda un hueco a su lado; en el celular, arriba de las categorías. Las
+        // dos flechas siempre en su lugar: la que no se puede usar queda apagada (antes desaparecía y el mes quedaba corrido)
+        buscador={
           <nav aria-label="Meses" className="flex w-full items-center gap-2 sm:w-auto">
             <FlechaMes href={mes > primerMes ? enlace(sumarMeses(mes, -1), filtro) : null} etiqueta="Mes anterior">
               <ChevronLeftIcon />
@@ -102,12 +114,19 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes/gasto
           ) : undefined
         }
       />
-      {/* El total, como en las otras listas (Saldos): una línea arriba de la lista */}
-      {visibles.length > 0 && (
-        <ResumenLista>
-          <strong className="font-semibold text-tinta tabular-nums">{bsExacto(total.toFixed(2))}</strong> en {cantidad(vigentes.length, "gasto", "gastos")} de {deQue}
-          {vigentes.length < visibles.length && ` (y ${cantidad(visibles.length - vigentes.length, "anulado", "anulados")}, que no cuentan)`}
-        </ResumenLista>
+      {/* Recorrido visual (01/12): el total y lo que más pesó en tarjetas de número, como el Inicio, en lugar de una línea
+          suelta arriba de la tabla. Filtrada por una categoría, la segunda es el gasto más grande de ella */}
+      {vigentes.length > 0 && (
+        <section aria-label="Resumen del mes" className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
+          <TarjetaNumero
+            icono={ICONO_MODULO.gastos}
+            titulo={`Gastado en ${categoriaFiltrada ?? nombreMes(mes).split(" de ")[0]}`}
+            valor={bsExacto(total.toFixed(2))}
+            nota={`en ${cantidad(vigentes.length, "gasto", "gastos")}${vigentes.length < visibles.length ? `; ${cantidad(visibles.length - vigentes.length, "anulado", "anulados")} no cuentan` : ""}`}
+          />
+          {/* Con un solo gasto o una sola categoría, repetiría la primera */}
+          {(categoriaFiltrada ? vigentes.length : porCategoria.size) > 1 && <TarjetaNumero icono={ChartPieIcon} titulo={mayor.titulo} valor={mayor.valor} nota={mayor.nota} />}
+        </section>
       )}
 
       {visibles.length === 0 ? (
