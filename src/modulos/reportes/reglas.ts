@@ -153,7 +153,18 @@ export function rangoValido(desde: unknown, hasta: unknown, hoy: string): desde 
  */
 export function periodoDe(parametros: { periodo?: unknown; desde?: unknown; hasta?: unknown }, hoy: string, hora = "23:59"): Periodo {
   const p = periodoSinComparacion(parametros, hoy, hora);
-  const antes = p.clave === "hoy" ? `el ${DIAS_LARGOS[new Date(`${p.antes.inicio}T12:00:00Z`).getUTCDay()]} ${diaYMes(p.antes.inicio)} hasta la misma hora` : textoRango(p.antes.inicio, p.antes.fin).replace(/^Del /, "el ");
+  // Un mes entero contra otro se dice como mes; seis meses, como "los 6 meses anteriores" (01/12: las fechas exactas de
+  // un rango largo no se leían de un vistazo)
+  const antes =
+    p.clave === "hoy"
+      ? `el ${DIAS_LARGOS[new Date(`${p.antes.inicio}T12:00:00Z`).getUTCDay()]} ${diaYMes(p.antes.inicio)} hasta la misma hora`
+      : p.clave === "mes-pasado"
+        ? nombreMesSolo(p.antes.inicio.slice(0, 7))
+        : p.clave === "6-meses"
+          ? "los 6 meses anteriores"
+          : p.antes.inicio === p.antes.fin
+            ? `el ${diaYMes(p.antes.inicio)}`
+            : textoRango(p.antes.inicio, p.antes.fin).replace(/^Del /, "el ");
   return { ...p, comparacion: `comparado con ${antes}` };
 }
 
@@ -170,7 +181,7 @@ function periodoSinComparacion(parametros: { periodo?: unknown; desde?: unknown;
     }
     case "semana": {
       const lunes = sumarDias(hoy, 1 - diaDeLaSemanaIso(hoy));
-      return { clave, inicio: lunes, fin: hoy, antes: { inicio: sumarDias(lunes, -7), fin: sumarDias(hoy, -7) }, titulo: `Esta semana: ${textoRango(lunes, hoy).replace(/^Del /, "del ")}`, vs: "vs. semana pasada", mes: mesHoy };
+      return { clave, inicio: lunes, fin: hoy, antes: { inicio: sumarDias(lunes, -7), fin: sumarDias(hoy, -7) }, titulo: textoRango(lunes, hoy), vs: "vs. semana pasada", mes: mesHoy };
     }
     case "mes-pasado": {
       const mes = sumarMeses(mesHoy, -1);
@@ -181,7 +192,7 @@ function periodoSinComparacion(parametros: { periodo?: unknown; desde?: unknown;
       // Los 6 meses hasta hoy, con el mes en curso: la tendencia larga con un toque
       const inicio = `${sumarMeses(mesHoy, -5)}-01`;
       const dias = largo(inicio, hoy);
-      return { clave, inicio, fin: hoy, antes: { inicio: sumarDias(inicio, -dias), fin: sumarDias(inicio, -1) }, titulo: `Últimos 6 meses: ${textoRango(inicio, hoy).replace(/^Del /, "del ")}`, vs: "vs. 6 meses anteriores", mes: mesHoy };
+      return { clave, inicio, fin: hoy, antes: { inicio: sumarDias(inicio, -dias), fin: sumarDias(inicio, -1) }, titulo: mesesDe(inicio.slice(0, 7), mesHoy), vs: "vs. 6 meses anteriores", mes: mesHoy };
     }
     case "rango": {
       const valido = rangoValido(parametros.desde, parametros.hasta, hoy);
@@ -196,10 +207,18 @@ function periodoSinComparacion(parametros: { periodo?: unknown; desde?: unknown;
       const antes = sumarMeses(mesHoy, -1);
       const finAntes = rangoDelMes(antes).fin;
       const mismoDia = `${antes}-${hoy.slice(8)}`;
-      return { clave: "mes", inicio, fin: hoy, antes: { inicio: `${antes}-01`, fin: mismoDia < finAntes ? mismoDia : finAntes }, titulo: hoy.slice(8) === "01" ? `${tituloMes(mesHoy)}, día 1` : `${tituloMes(mesHoy)}, del 1 al ${Number(hoy.slice(8))}`, vs: corto(antes), mes: mesHoy };
+      return { clave: "mes", inicio, fin: hoy, antes: { inicio: `${antes}-01`, fin: mismoDia < finAntes ? mismoDia : finAntes }, titulo: mayusculaInicial(textoRango(inicio, hoy)), vs: corto(antes), mes: mesHoy };
     }
   }
 }
+
+/** "Junio a noviembre de 2026"; de un año a otro, "Diciembre de 2025 a mayo de 2026". */
+function mesesDe(desde: string, hasta: string): string {
+  const mismoAnio = desde.slice(0, 4) === hasta.slice(0, 4);
+  return mayusculaInicial(`${nombreMesSolo(desde)}${mismoAnio ? "" : ` de ${desde.slice(0, 4)}`} a ${nombreMesSolo(hasta)} de ${hasta.slice(0, 4)}`);
+}
+
+const mayusculaInicial = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 /** Día de la semana de una fecha: 1 = lunes … 7 = domingo. */
 function diaDeLaSemanaIso(fecha: string): number {

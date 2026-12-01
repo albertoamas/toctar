@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, isNotNull, lte, min, or, sql, type AnyColumn } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lte, min, or, sql, type AnyColumn } from "drizzle-orm";
 import { db } from "@/db";
 import { categoriaGasto, cliente, gasto, pago, servicio, trabajo, trabajoLinea, variante } from "@/db/esquema";
 import type { EstadoTrabajo, MetodoPago } from "@/db/esquema/trabajos";
@@ -107,12 +107,6 @@ export async function clientesPorId(ids: number[]): Promise<Map<number, { nombre
   if (!ids.length) return new Map();
   const filas = await db.select({ id: cliente.id, nombre: cliente.nombre, telefono: cliente.telefono }).from(cliente).where(inArray(cliente.id, ids));
   return new Map(filas.map((f) => [f.id, { nombre: f.nombre, telefono: f.telefono }]));
-}
-
-/** Los servicios en el orden del catálogo (por id): el color fijo de cada uno en los gráficos. */
-export async function ordenDeServicios(): Promise<Map<number, number>> {
-  const filas = await db.select({ id: servicio.id }).from(servicio).orderBy(asc(servicio.id));
-  return new Map(filas.map((f, i) => [f.id, i]));
 }
 
 /** Las órdenes en el taller ahora (recibidas, en proceso o listas): no depende de las fechas. */

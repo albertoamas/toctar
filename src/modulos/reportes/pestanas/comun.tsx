@@ -4,7 +4,7 @@ import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
 import { TarjetaNumero } from "@/componentes/panel/tarjeta-numero";
 import { hastaLaHora, horasConMovimiento, indicadores, porTramo, type Indicadores, type PuntoDelTramo } from "../calculos";
-import { datosEntre, ordenDeServicios, primerasEntregas, type DatosDelPeriodo } from "../datos";
+import { datosEntre, primerasEntregas, type DatosDelPeriodo } from "../datos";
 import { POR_UNIDAD, tramosDe, tramosPorHora, type Periodo, type Tramo, type UnidadTramo } from "../reglas";
 import type { PuntoSerie } from "../componentes/graficos";
 
@@ -26,15 +26,13 @@ export type Cargado = {
   puntos: PuntoDelTramo[];
   /** "por día", "por hora"…: lo que va en el título de un gráfico. */
   por: string;
-  /** El lugar de cada servicio en el catálogo: su color fijo. */
-  ordenServicios: Map<number, number>;
   /** El enlace a otra pestaña con las mismas fechas. */
   enlace: (p: Pestana) => Route;
 };
 
 /** Trae y calcula lo de unas fechas y lo del período anterior equivalente, una vez por pantalla. */
 export async function cargar(periodo: Periodo, hoy: string, enlace: (p: Pestana) => Route): Promise<Cargado> {
-  const [datos, antesEntero, ordenServicios] = await Promise.all([datosEntre(periodo.inicio, periodo.fin), datosEntre(periodo.antes.inicio, periodo.antes.fin), ordenDeServicios()]);
+  const [datos, antesEntero] = await Promise.all([datosEntre(periodo.inicio, periodo.fin), datosEntre(periodo.antes.inicio, periodo.antes.fin)]);
   const antes = hastaLaHora(antesEntero, periodo.hastaHora);
   const clientes = [...new Set([...datos.ordenes, ...antes.ordenes].map((o) => o.clienteId))];
   const primeras = await primerasEntregas(clientes);
@@ -59,7 +57,6 @@ export async function cargar(periodo: Periodo, hoy: string, enlace: (p: Pestana)
     tramos,
     puntos: porTramo(datos, tramos, esHoy),
     por: POR_UNIDAD[unidad],
-    ordenServicios,
     enlace,
   };
 }
@@ -67,12 +64,6 @@ export async function cargar(periodo: Periodo, hoy: string, enlace: (p: Pestana)
 /** Los puntos de un gráfico: el tramo y sus valores, en el orden de las series. */
 export function puntosDe(c: Cargado, valores: (p: PuntoDelTramo) => number[]): PuntoSerie[] {
   return c.tramos.map((t, i) => ({ corto: t.corto, nombre: t.nombre, valores: valores(c.puntos[i]) }));
-}
-
-/** El color fijo de un servicio por su lugar en el catálogo; "Otros", gris. */
-export function colorDeServicio(c: Cargado, servicioId: number | null): string {
-  const lugar = servicioId === null ? undefined : c.ordenServicios.get(servicioId);
-  return lugar === undefined ? "var(--grafico-otros)" : `var(--grafico-servicio-${(lugar % 8) + 1})`;
 }
 
 /** El cambio en %: null sin anterior con qué comparar (o con uno en cero o negativo). */
