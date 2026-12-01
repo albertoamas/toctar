@@ -53,7 +53,21 @@ function FilaEnlace({ href, oculto, children }: { href: string | null; /** Lo qu
  * El cliente de una ficha de trabajo: su nombre y su WhatsApp, como una fila que lleva a su ficha. `href` null: quien mira
  * no tiene Clientes, y la fila se ve pero no lleva a ningún lado.
  */
-export function FilaCliente({ href, nombre, telefono, conWhatsApp }: { href: string | null; nombre: string; telefono: string; /** El botón para escribirle, junto a su número (la reserva, 20/11). */ conWhatsApp?: boolean }) {
+export function FilaCliente({
+  href,
+  nombre,
+  telefono,
+  conWhatsApp,
+  mensaje,
+}: {
+  href: string | null;
+  nombre: string;
+  telefono: string;
+  /** El botón para escribirle, junto a su número (la reserva, 20/11). */
+  conWhatsApp?: boolean;
+  /** El mensaje ya escrito al abrir WhatsApp (el saludo de un reclamo, 01/12). */
+  mensaje?: string;
+}) {
   const fila = (
     <FilaEnlace href={href} oculto="Ver ficha del cliente: ">
       <FilaDato etiqueta="Cliente" como="span" enEnlace={href !== null}>
@@ -68,17 +82,17 @@ export function FilaCliente({ href, nombre, telefono, conWhatsApp }: { href: str
   return (
     <div className="flex items-center">
       <div className="min-w-0 flex-1">{fila}</div>
-      <BotonWhatsApp telefono={telefono} nombre={nombre} className="mr-4" />
+      <BotonWhatsApp telefono={telefono} nombre={nombre} mensaje={mensaje} className="mr-4" />
     </div>
   );
 }
 
 /** El botón para escribirle a alguien por WhatsApp en una fila de datos: el mismo en la orden, la reserva, la cotización y
  * la ficha del cliente (30/11). */
-export function BotonWhatsApp({ telefono, nombre, className }: { telefono: string; nombre: string; className?: string }) {
+export function BotonWhatsApp({ telefono, nombre, mensaje, className }: { telefono: string; nombre: string; mensaje?: string; className?: string }) {
   return (
     <a
-      href={enlaceWhatsApp(telefono)}
+      href={enlaceWhatsApp(telefono, mensaje)}
       target="_blank"
       rel="noreferrer"
       aria-label={`Escribir por WhatsApp a ${nombre}`}

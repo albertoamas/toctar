@@ -44,6 +44,8 @@ test("textoVolver dice a dónde se vuelve", () => {
   // Pedido 51: la ficha de un vehículo; el cambio de dueño no es un origen
   expect(textoVolver("/panel/clientes/3/vehiculos/9")).toBe("Vehículo");
   expect(textoVolver("/panel/clientes/3/vehiculos/9/dueno")).toBeNull();
+  // Un vehículo abierto desde un reclamo vuelve al reclamo (recorrido visual, 01/12)
+  expect(textoVolver("/panel/reclamos/4")).toBe("Reclamo");
   expect(textoVolver("/panel/catalogo/3")).toBe("Servicio del catálogo");
   expect(textoVolver("/panel/sitio/servicios/3")).toBe("Su página en el sitio");
   expect(textoVolver("/panel/usuarios/3")).toBeNull();

@@ -59,7 +59,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/ordenes">, "search
       {entregadas ? (
         <>
           {/* Fuera de la lista: al buscar, el campo no se vuelve a montar y no pierde el foco */}
-          <BarraLista buscador={<Buscador etiqueta="Buscar por placa, cliente o fecha de entrega" ejemplo="Placa, cliente o fecha (5/10)" />} />
+          <BarraLista buscador={<Buscador etiqueta="Buscar por placa, cliente o fecha de entrega" ejemplo="Cliente, placa o fecha (5/10)" />} />
           <Suspense fallback={<Cargando />}>
             <Entregadas q={typeof parametros.q === "string" ? parametros.q : ""} pagina={leerPagina(parametros.pagina)} desde={aqui("/panel/ordenes", parametros)} />
           </Suspense>
@@ -96,9 +96,10 @@ async function EnElTaller({ filtro, q, desde, conMontos }: { filtro: (typeof EST
   return (
     <>
       <BarraLista
-        buscador={<Buscador etiqueta="Buscar por placa, cliente o vehículo" ejemplo="Placa o cliente" />}
+        buscador={<Buscador etiqueta="Buscar por placa, cliente o vehículo" ejemplo="Cliente o placa" />}
         filtros={
           <Filtros
+            titulo="Estado"
             etiqueta="Filtrar por estado"
             filtros={[
               { href: conBusqueda(), texto: "Todas", cuenta: ordenes.length, activo: filtro === null },

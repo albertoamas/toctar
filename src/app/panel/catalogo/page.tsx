@@ -11,7 +11,7 @@ import { AgregarServicio } from "@/modulos/catalogo/componentes/agregar-servicio
 import { listarCatalogo } from "@/modulos/catalogo/consultas";
 import { mostrarMonto, textoDias } from "@/modulos/catalogo/reglas";
 import { BarraLista } from "@/componentes/panel/barra-lista";
-import { PildoraVista } from "@/componentes/panel/pildora-vista";
+import { SelectorVer } from "@/componentes/panel/selector-lista";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
 import { aqui } from "@/lib/volver";
 
@@ -45,7 +45,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/catalogo">, "searc
   const servicios = todos.filter((s) => s.activo !== inactivos);
   return (
     <>
-    <BarraLista derecha={<PildoraVista texto="Inactivos" valor="inactivos" />} />
+    <BarraLista derecha={<SelectorVer valor="inactivos" />} />
     {servicios.length === 0 ? (
       <EstadoVacio>
         {inactivos

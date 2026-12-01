@@ -11,17 +11,34 @@ import { cn } from "cn";
 // Pedido 16 (Reportes): sin `href` es solo un número (no lleva a ninguna lista), y la nota puede llevar el cambio frente
 // al mes anterior con su color ("▲ 12 % vs. oct.").
 
-type Props = { href?: Route; icono: LucideIcon; titulo: string; valor: React.ReactNode; nota: React.ReactNode; aviso?: boolean | "peligro"; className?: string };
+// Recorrido visual (01/12): `compacta` para el resumen arriba de una lista (Saldos, Gastos): el número a 18 px, menor que
+// el título de la página (24 px), y menos relleno; la lista es lo principal. La grande, en el Inicio y Reportes (tableros).
 
-export function TarjetaNumero({ href, icono: Icono, titulo, valor, nota, aviso = false, className }: Props) {
-  const clase = cn("tt-tarjeta-panel flex min-w-0 flex-col gap-1 p-3.5 @xl:px-[1.125rem] @xl:py-4", href && "transition-colors hover:border-tinta-suave/50", className);
+type Props = {
+  href?: Route;
+  icono: LucideIcon;
+  titulo: string;
+  valor: React.ReactNode;
+  nota: React.ReactNode;
+  aviso?: boolean | "peligro";
+  compacta?: boolean;
+  className?: string;
+};
+
+export function TarjetaNumero({ href, icono: Icono, titulo, valor, nota, aviso = false, compacta = false, className }: Props) {
+  const clase = cn(
+    "tt-tarjeta-panel flex min-w-0 flex-col gap-1",
+    compacta ? "px-3.5 py-3" : "p-3.5 @xl:px-[1.125rem] @xl:py-4",
+    href && "transition-colors hover:border-tinta-suave/50",
+    className,
+  );
   const contenido = (
     <>
       <span className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium text-tinta-suave">
         <Icono className="size-4 shrink-0" aria-hidden />
         <span className="min-w-0 break-words">{titulo}</span>
       </span>
-      <span className="text-[1.4rem] leading-tight font-bold tracking-tight tabular-nums @xl:text-[1.6rem]">{valor}</span>
+      <span className={cn("leading-tight font-bold tracking-tight tabular-nums", compacta ? "text-lg" : "text-[1.4rem] @xl:text-[1.6rem]")}>{valor}</span>
       <span
         className={cn(
           "text-xs",

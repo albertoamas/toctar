@@ -120,9 +120,39 @@ En los dos casos, al crear se llega a la ficha de lo creado (o se ve en la secci
 **Listas largas (17/11):** una lista que crece con el uso del taller (clientes, cotizaciones, reclamos, lo cerrado) va de a
 páginas, nunca cortada con "busca para ver más". La base trae solo la página pedida y cuenta el total
 (`listarClientes` es el ejemplo: `leerPagina`, `ajustarPagina` y `POR_PAGINA`). La página va en la dirección
-(`?pagina=2`): Atrás vuelve a la misma y se combina con los filtros; el buscador y las píldoras la borran al cambiar.
-Una página después de la última muestra la última. Las listas cortas por naturaleza (saldos pendientes, usuarios,
-catálogo, la semana de la agenda) no llevan páginas.
+(`?pagina=2`): Atrás vuelve a la misma y se combina con los filtros; el buscador y los botones de la barra la borran al
+cambiar. Una página después de la última muestra la última. Las listas cortas por naturaleza (usuarios, catálogo, los
+gastos de un mes) no llevan páginas; Saldos pendientes sí, desde el 01/12 (el total de arriba es de todas).
+
+## 5a. Lo de arriba de una lista: un orden y un control para cada cosa (01/12)
+
+Todas las listas, de arriba abajo, en este orden; cada una pone solo lo que necesita y nunca lo cambia de lugar:
+
+```
+1. Título                                      [+ Acción principal]
+2. Pestañas            (las vistas del módulo)
+3. Barra:  [Buscador o mes] [Filtro ▾] [Ordenar ▾] [Ver ▾]     ← todo a la izquierda
+4. Resumen             (tarjetas de número compactas, si hay un total)
+5. Lista, tabla o calendario
+```
+
+| Para | Control | Regla |
+|---|---|---|
+| Cambiar *qué* se mira (por estado o momento) | `Pestanas` | La cuenta, solo si es algo por atender ("Pendientes 24"); no en lo que es historia ("Aceptadas", "Todos") |
+| Recortar dentro de una vista (estado, categoría) | `Filtros` → `SelectorLista` ("Estado: Todas ▾") | Cada opción con su cuenta. Ya no son píldoras: en el celular se salían de la pantalla |
+| Ordenar | `SelectorOrden` ("Ordenar: Más antiguas ▾") | La primera opción es la de siempre, sin parámetro |
+| Los desactivados | `SelectorVer` ("Ver: Activos ▾") | Una sola palabra, "Desactivados", en Clientes, Usuarios y Catálogo |
+| Moverse de mes | `NavegadorMes` ("Noviembre de 2026 [Hoy] ‹ ›") | El mismo en los calendarios (Reservas, Mantenimientos) y en Gastos; en la barra va en el lugar del buscador |
+| Períodos de un reporte | `SelectorPeriodo` (botones pegados) | Debajo de las pestañas, como la barra |
+| El resumen de la lista | `TarjetaNumero compacta` | El número a 18 px, menor que el título de la página; la grande es para los tableros (Inicio, Reportes) |
+
+- **Nada a la derecha de la barra:** un botón solo a la derecha dejaba la fila vacía a la altura del título en la
+  computadora. Todos van a la izquierda, después del buscador, en el orden de la tabla. En el celular, el buscador a lo
+  ancho y los botones debajo.
+- **Los buscadores dicen primero a quién se busca:** "Nombre, placa o teléfono", "Cliente o placa", "Cliente, placa o
+  número". La etiqueta para el lector de pantalla puede ser más larga.
+- Las píldoras quedan para elegir dentro de un formulario (la opción de un servicio en sus precios) y la galería del
+  sitio, que todavía no pasó por el recorrido visual.
 
 ## 5b. Navegar: respuesta al instante (17/11)
 

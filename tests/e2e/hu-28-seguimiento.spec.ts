@@ -76,9 +76,10 @@ test("se busca por placa o número, y las pestañas cuentan lo encontrado", asyn
   await expect(filas(page)).toHaveCount(1);
   await expect(fila(page, `Buscada ${s}`)).toBeVisible();
   await expect(pestanas(page).getByRole("link", { name: "Pendientes 1" })).toBeVisible();
-  await expect(pestanas(page).getByRole("link", { name: "Aceptadas 1" })).toBeVisible();
+  // La cuenta, solo en "Pendientes" (sistema de listas, 01/12): "Aceptadas" ya no la lleva
+  await expect(pestanas(page).getByRole("link", { name: "Aceptadas", exact: true })).toBeVisible();
   // La pestaña conserva la búsqueda
-  await pestanas(page).getByRole("link", { name: "Aceptadas 1" }).click();
+  await pestanas(page).getByRole("link", { name: "Aceptadas", exact: true }).click();
   await expect(fila(page, `Aceptada buscada ${s}`)).toBeVisible();
   await expect(buscador).toHaveValue(`bu28${s}`);
 

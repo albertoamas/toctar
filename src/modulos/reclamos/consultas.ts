@@ -1,8 +1,8 @@
 import "server-only";
-import { asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { ajustarPagina, POR_PAGINA } from "@/lib/paginacion";
-import { archivo, reclamo, reclamoArchivo, servicio, usuario, type EstadoReclamo } from "@/db/esquema";
+import { archivo, reclamo, reclamoArchivo, servicio, usuario, vehiculo, type EstadoReclamo } from "@/db/esquema";
 import { urlsFoto, urlsFotoPrivada, type UrlsFoto } from "@/lib/fotos";
 
 // Lecturas del módulo de reclamos (HU-17). Quien las llama ya pasó por exigirModulo("reclamos").
@@ -12,6 +12,8 @@ export type FilaReclamo = {
   nombre: string;
   placa: string;
   servicio: string | null;
+  /** Qué pasó, como lo escribió el cliente: la lista muestra el comienzo (recorrido visual, 01/12). */
+  descripcion: string;
   estado: EstadoReclamo;
   fotos: number;
   createdAt: Date;
@@ -23,7 +25,7 @@ const fotosDelReclamo = sql<number>`(select count(*)::int from ${reclamoArchivo}
  * Los pendientes primero; dentro de cada grupo, los más nuevos arriba. De a páginas (17/11: antes, todos de una vez): cuenta
  * los de la pestaña y los pendientes (el número de su pestaña) y trae solo la página pedida.
  */
-export async function listarReclamos(datos: { soloPendientes: boolean; pagina: number }): Promise<{ reclamos: FilaReclamo[]; total: number; pendientes: number; pagina: number; paginas: number }> {
+export async function listarReclamos(datos: { soloPendientes: boolean; pagina: number }): Promise<{ reclamos: FilaReclamo[]; total: number; pendientes: number; todos: number; pagina: number; paginas: number }> {
   const filtro = datos.soloPendientes ? eq(reclamo.estado, "pendiente") : undefined;
   const [cuenta] = await db
     .select({ todos: count(), pendientes: sql<number>`(count(*) filter (where ${reclamo.estado} = 'pendiente'))::int` })
@@ -36,6 +38,7 @@ export async function listarReclamos(datos: { soloPendientes: boolean; pagina: n
       nombre: reclamo.nombre,
       placa: reclamo.placa,
       servicio: servicio.nombre,
+      descripcion: reclamo.descripcion,
       estado: reclamo.estado,
       fotos: fotosDelReclamo,
       createdAt: reclamo.createdAt,
@@ -46,7 +49,7 @@ export async function listarReclamos(datos: { soloPendientes: boolean; pagina: n
     .orderBy(sql`case when ${reclamo.estado} = 'pendiente' then 0 else 1 end`, desc(reclamo.createdAt), desc(reclamo.id))
     .limit(POR_PAGINA)
     .offset((pagina - 1) * POR_PAGINA);
-  return { reclamos, total, pendientes: cuenta.pendientes, pagina, paginas };
+  return { reclamos, total, pendientes: cuenta.pendientes, todos: cuenta.todos, pagina, paginas };
 }
 
 /**
@@ -115,4 +118,17 @@ export async function obtenerReclamo(id: number): Promise<DetalleReclamo | null>
   // Las fotos de reclamos son privadas: enlaces firmados que vencen (quien llama ya verificó el permiso).
   // Las subidas antes de existir el bucket privado siguen en el público.
   return { ...fila, fotos: await Promise.all(fotos.map((f) => (f.privado ? urlsFotoPrivada(f) : urlsFoto(f)))) };
+}
+
+/**
+ * El vehículo registrado con la placa del reclamo (recorrido visual, 01/12): la ficha del reclamo lleva a él, con sus
+ * órdenes, para ver qué trabajo se le hizo. Solo el activo (la placa es única entre ellos); null si no está registrada.
+ */
+export async function vehiculoDelReclamo(placa: string): Promise<{ id: number; clienteId: number; detalle: string[] } | null> {
+  const [v] = await db
+    .select({ id: vehiculo.id, clienteId: vehiculo.clienteId, marca: vehiculo.marca, modelo: vehiculo.modelo, anio: vehiculo.anio, color: vehiculo.color })
+    .from(vehiculo)
+    .where(and(eq(vehiculo.placa, placa), eq(vehiculo.activo, true)));
+  if (!v) return null;
+  return { id: v.id, clienteId: v.clienteId, detalle: [v.marca, v.modelo, v.anio, v.color].filter((x): x is string | number => x !== null && x !== "").map(String) };
 }

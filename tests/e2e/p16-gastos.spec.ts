@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { PERMISOS } from "../../src/lib/permisos";
-import { consultar, crearUsuario, ingresar, ingresarComoDueno, PNG } from "./apoyo";
+import { consultar, crearUsuario, elegirEnBarra, ingresar, ingresarComoDueno, PNG } from "./apoyo";
 
 // Pedido 16, primera parte: los gastos (P16-reportes-y-gastos.md §9). Cada proyecto usa su propio mes del año pasado,
 // así sus totales no se mezclan con los de otro proyecto que corre a la vez.
@@ -24,7 +24,7 @@ async function registrar(page: Page, datos: { categoria: string; monto: string; 
   await page.getByRole("button", { name: "Registrar gasto" }).click();
   const form = page.getByRole("form", { name: "Registrar gasto" });
   await form.getByRole("radio", { name: datos.categoria, exact: true }).click();
-  await form.getByLabel("Monto (Bs)").fill(datos.monto);
+  await form.getByLabel("Monto").fill(datos.monto);
   await form.getByRole("radio", { name: datos.metodo, exact: true }).click();
   if (datos.detalle) await form.getByLabel("Detalle").fill(datos.detalle);
   if (datos.foto) {
@@ -33,8 +33,8 @@ async function registrar(page: Page, datos: { categoria: string; monto: string; 
   }
   await form.getByText("Cambiar fecha", { exact: true }).click();
   await form.getByLabel("Fecha").fill(datos.fecha);
-  await expect(form.getByLabel("Monto (Bs)")).toHaveValue(datos.monto);
-  await form.getByRole("button", { name: "Guardar gasto" }).click();
+  await expect(form.getByLabel("Monto")).toHaveValue(datos.monto);
+  await form.getByRole("button", { name: "Registrar gasto" }).click();
   return form;
 }
 
@@ -51,7 +51,7 @@ test("registrar gastos con su comprobante, filtrarlos y anular uno: el total los
   await page.getByRole("button", { name: "Registrar gasto" }).click();
   const vacio = page.getByRole("form", { name: "Registrar gasto" });
   await expect(vacio.getByRole("radio", { name: "Insumos y productos", exact: true })).toBeVisible();
-  await vacio.getByRole("button", { name: "Guardar gasto" }).click();
+  await vacio.getByRole("button", { name: "Registrar gasto" }).click();
   await expect(vacio.getByText("Elige qué se pagó.")).toBeVisible();
   await expect(vacio.getByText("Escribe el monto del gasto.")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -66,8 +66,8 @@ test("registrar gastos con su comprobante, filtrarlos y anular uno: el total los
   await expect(page.getByText("Gasto registrado: Otros, 200 Bs.")).toBeVisible();
 
   await page.goto(`/panel/reportes/gastos?mes=${mes}`);
-  // El total, en la línea de arriba de la lista, como en Saldos
-  const total = page.locator("p", { hasText: / Bs en \d+ gastos? de / }).filter({ visible: true });
+  // El total, en su tarjeta de número arriba de la lista (recorrido visual, 01/12)
+  const total = page.getByRole("region", { name: "Resumen del mes" });
   await expect(total).toContainText("1380,50 Bs");
   await expect(total).toContainText("en 2 gastos");
   const lista = page.getByRole("list", { name: /^Gastos de / });
@@ -82,14 +82,13 @@ test("registrar gastos con su comprobante, filtrarlos y anular uno: el total los
   await page.keyboard.press("Escape");
 
   // Por categoría
-  const filtros = page.getByRole("navigation", { name: "Filtrar por categoría" });
-  await filtros.getByRole("link", { name: /^Otros/ }).click();
+  await elegirEnBarra(page, "Filtrar por categoría", /^Otros/);
   await expect(lista.getByRole("listitem")).toHaveCount(1);
   await expect(lista).toContainText(`Bolsas ${sufijo}`);
   // El total es el de la categoría elegida
-  await expect(total).toContainText("de Otros en ");
+  await expect(total).toContainText("Gastado en Otros");
   await expect(total).toContainText("200 Bs");
-  await filtros.getByRole("link", { name: /^Todos/ }).click();
+  await elegirEnBarra(page, "Filtrar por categoría", /^Todos/);
   await expect(lista.getByRole("listitem")).toHaveCount(2);
 
   // Anular el de Otros: pide motivo, queda tachado y deja de contar

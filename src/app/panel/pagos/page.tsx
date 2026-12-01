@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, ClockIcon } from "lucide-react";
 import { Suspense } from "react";
-import { cn } from "cn";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
 import { DatosDeFila, FilaConAcciones, ListaEnTarjeta } from "@/componentes/panel/fila-lista";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
-import { IconoWhatsApp } from "@/componentes/sitio/iconos-marca";
-import { buttonVariants } from "@/componentes/ui/button";
+import { BotonWhatsApp } from "@/componentes/panel/datos-en-bloques";
+import { Paginacion } from "@/componentes/panel/paginacion";
 import { fechaCorta, fechaEnBolivia, textoHace } from "@/lib/fechas";
 import { puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
-import { enlaceWhatsApp } from "@/lib/whatsapp";
+import { ajustarPagina, conPagina, leerPagina, POR_PAGINA } from "@/lib/paginacion";
 import { mostrarMonto } from "@/modulos/catalogo/reglas";
 import { Buscador } from "@/componentes/panel/buscador";
 import { normalizarBusqueda, vehiculoEnLista } from "@/modulos/clientes/reglas";
@@ -26,8 +25,11 @@ import { filtrarSaldos, ORDENES_SALDOS, ordenarSaldos, type OrdenSaldos } from "
 import { TablaAcciones } from "@/componentes/panel/tabla-acciones";
 import { CeldaDoble } from "@/componentes/panel/tabla-lista";
 import { CeldaConFoto } from "@/componentes/panel/miniatura";
-import { BarraLista, ResumenLista } from "@/componentes/panel/barra-lista";
-import { Ordenar } from "@/componentes/panel/ordenar";
+import { BarraLista } from "@/componentes/panel/barra-lista";
+import { ICONO_MODULO } from "@/componentes/panel/iconos-modulo";
+import { TarjetaNumero } from "@/componentes/panel/tarjeta-numero";
+import { cantidad } from "@/lib/cantidad";
+import { SelectorOrden } from "@/componentes/panel/selector-lista";
 import { aqui, conDesde } from "@/lib/volver";
 
 export const metadata: Metadata = { title: "Saldos pendientes" };
@@ -42,13 +44,16 @@ export const metadata: Metadata = { title: "Saldos pendientes" };
 // Pulido final (10/11): en el celular cada fila ocupaba unos 255 px, con WhatsApp, "Registrar pago" y "Ver la orden"
 // uno debajo del otro. Ahora el cliente, el auto y la fecha son el enlace a la orden (con "›", como toda fila del
 // panel; sin enlace si quien mira no puede abrirla) y los dos botones van lado a lado.
+// Recorrido visual (01/12): de a 25 por página (el total de arriba, de todas; se busca y se ordena antes de paginar); el
+// WhatsApp con solo su ícono, como en las fichas; lo que dice a quién cobrar primero, cuánto hace que se entregó, arriba
+// y la fecha abajo; en el celular, la antigüedad y los dos botones en una línea.
 export default function PaginaSaldos({ searchParams }: PageProps<"/panel/pagos">) {
   return (
     <PaginaPanel tipo="lista">
       <EncabezadoPagina titulo="Saldos pendientes" />
       {/* Aparte de la lista: al buscar, el campo no se vuelve a montar y no pierde el foco */}
       <Suspense fallback={<div className="h-9 pointer-coarse:h-11" />}>
-        <BarraLista buscador={<Buscador />} derecha={<Ordenar opciones={(Object.keys(ORDENES_SALDOS) as OrdenSaldos[]).map((o) => ({ valor: o, texto: ORDENES_SALDOS[o] }))} />} />
+        <BarraLista buscador={<Buscador />} derecha={<SelectorOrden opciones={(Object.keys(ORDENES_SALDOS) as OrdenSaldos[]).map((o) => ({ valor: o, texto: ORDENES_SALDOS[o] }))} />} />
       </Suspense>
       <Suspense fallback={<Cargando />}>
         <Lista searchParams={searchParams} />
@@ -78,32 +83,43 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
     todos.map((s) => s.saldo),
     "0",
   );
-  const saldos = ordenarSaldos(filtrarSaldos(todos, normalizarBusqueda(q)), orden);
+  // La que se entregó hace más tiempo, de todas: a quién cobrar primero. Con una sola, repetiría la primera tarjeta
+  const masAntigua = todos.length > 1 ? [...todos].sort((x, y) => x.entregadoAt.getTime() - y.entregadoAt.getTime())[0] : null;
+  const encontrados = ordenarSaldos(filtrarSaldos(todos, normalizarBusqueda(q)), orden);
+  const { pagina, paginas } = ajustarPagina(leerPagina(parametros.pagina), encontrados.length);
+  const saldos = encontrados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
 
-  // En la tabla y en las tarjetas: en el celular, "WhatsApp" a secas para que entren los dos botones
+  // En la tabla y en las tarjetas, el mismo botón de las fichas (solo el ícono), con el mensaje del saldo ya escrito
   const botonWhatsApp = (s: (typeof saldos)[number], vehiculo: { marca: string | null; modelo: string | null; placa: string }) => (
-    <a
-      href={enlaceWhatsApp(s.telefono, mensajeSaldo({ plantilla: plantillas.saldo, negocio: negocio.nombre, cliente: s.cliente, vehiculo, saldo: s.saldo }))}
-      target="_blank"
-      rel="noreferrer"
-      className={cn(buttonVariants({ variant: "outline" }))}
-    >
-      <IconoWhatsApp />
-      <span>
-        <span className="sr-only sm:not-sr-only">Escribir por </span>WhatsApp
-      </span>
-    </a>
+    <BotonWhatsApp
+      telefono={s.telefono}
+      nombre={s.cliente}
+      mensaje={mensajeSaldo({ plantilla: plantillas.saldo, negocio: negocio.nombre, cliente: s.cliente, vehiculo, saldo: s.saldo })}
+    />
   );
 
   return (
     <>
-      {/* El resumen de la lista: el total es siempre el de todas; buscando, cuántas se ven */}
-      <ResumenLista>
-        {/* El total, grande: es lo primero que se busca en la pantalla (C7, 18/11) */}
-        <strong className="mr-1 text-2xl font-bold text-tinta tabular-nums">{mostrarMonto(total)} Bs</strong> por cobrar en{" "}
-        {todos.length === 1 ? "1 orden" : `${todos.length} órdenes`}
-        {q.trim() && `; se ven ${saldos.length}`}
-      </ResumenLista>
+      {/* El resumen (recorrido visual, 01/12): el total y la más antigua en tarjetas de número, como el Inicio, en lugar de
+          una línea suelta. El total es siempre el de todas; buscando, la nota dice cuántas se ven */}
+      <section aria-label="Resumen de los saldos" className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
+        <TarjetaNumero
+          compacta
+          icono={ICONO_MODULO.pagos}
+          titulo="Por cobrar"
+          valor={`${mostrarMonto(total)} Bs`}
+          nota={`en ${cantidad(todos.length, "orden", "órdenes")}${q.trim() ? `; se ven ${encontrados.length}` : ""}`}
+        />
+        {masAntigua && (
+          <TarjetaNumero
+            compacta
+            icono={ClockIcon}
+            titulo="La más antigua"
+            valor={textoHace(fechaEnBolivia(masAntigua.entregadoAt), hoy).replace(/^./, (l) => l.toUpperCase())}
+            nota={masAntigua.cliente}
+          />
+        )}
+      </section>
 
       {saldos.length === 0 ? (
         <EstadoVacio>Ningún saldo coincide con «{q.trim()}».</EstadoVacio>
@@ -114,11 +130,11 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
           <TablaAcciones
             etiqueta="Órdenes con saldo"
             columnas={[
-              { titulo: "Cliente y vehículo", ancho: "minmax(0,1.4fr)" },
-              { titulo: "Entregada", ancho: "minmax(0,1fr)" },
+              { titulo: "Cliente y vehículo", ancho: "minmax(0,1fr)" },
+              { titulo: "Entregada", ancho: "9rem" },
               { titulo: "Saldo", ancho: "7rem", alinear: "derecha" },
             ]}
-            anchoAcciones="23rem"
+            anchoAcciones="13rem"
             filas={saldos.map((s) => {
               const entregada = fechaEnBolivia(s.entregadoAt);
               const vehiculo = { marca: s.marca, modelo: s.modelo, placa: s.placa };
@@ -131,7 +147,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
                   <CeldaConFoto key="c" miniatura={s.miniatura}>
                     <CeldaDoble principal={s.cliente} secundario={vehiculoEnLista(vehiculo)} peso="fuerte" />
                   </CeldaConFoto>,
-                  <CeldaDoble key="e" principal={fechaCorta(entregada, hoy)} secundario={textoHace(entregada, hoy)} peso="normal" />,
+                  <CeldaDoble key="e" principal={textoHace(entregada, hoy)} secundario={fechaCorta(entregada, hoy)} peso="normal" />,
                   <span key="s" className="font-semibold whitespace-nowrap tabular-nums">
                     {mostrarMonto(s.saldo)} Bs
                   </span>,
@@ -161,14 +177,11 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
                       </span>
                     </CeldaConFoto>
                     <span className="flex shrink-0 items-center gap-1">
-                      <span className="tt-placa text-xl whitespace-nowrap">{mostrarMonto(s.saldo)} Bs</span>
+                      <span className="font-semibold whitespace-nowrap tabular-nums">{mostrarMonto(s.saldo)} Bs</span>
                       {/* La tarjeta se ve solo sin la tabla: lleva su "›" siempre */}
                       {trabajo && <ChevronRightIcon className="size-5 text-tinta-suave" aria-hidden />}
                     </span>
                   </div>
-                  <p className="text-sm">
-                    Entregada el {fechaCorta(entregada, hoy)}, {textoHace(entregada, hoy)}
-                  </p>
                 </>
               );
               return (
@@ -177,17 +190,24 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/pagos">, "searchPa
                   <DatosDeFila href={trabajo?.href} etiqueta={etiquetaSaldo(s, trabajo, hoy)}>
                     {datos}
                   </DatosDeFila>
-                  {/* Lado a lado también en el celular ("WhatsApp" a secas para que entren); si no entran (320 px), uno por
-                      renglón, a lo ancho */}
-                  <div className="flex flex-wrap gap-2 *:flex-1 lg:flex-nowrap lg:*:flex-none">
-                    {botonWhatsApp(s, vehiculo)}
-                    <RegistrarPago trabajoId={s.id} saldo={s.saldo} hoy={hoy} />
+                  {/* Cuánto hace que se entregó (lo que dice a quién cobrar primero) y los dos botones, en una línea; el
+                      WhatsApp, solo el ícono (01/12). La fecha exacta, en la orden */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold">
+                      <span className="sr-only">Entregada </span>
+                      <span className="inline-block first-letter:uppercase">{textoHace(entregada, hoy)}</span>
+                    </p>
+                    <div className="flex items-center gap-2">
+                      {botonWhatsApp(s, vehiculo)}
+                      <RegistrarPago trabajoId={s.id} saldo={s.saldo} hoy={hoy} />
+                    </div>
                   </div>
                 </FilaConAcciones>
               );
             })}
           </ListaEnTarjeta>
           </div>
+          <Paginacion pagina={pagina} paginas={paginas} total={encontrados.length} nombre={["orden", "órdenes"]} enlace={(p) => conPagina("/panel/pagos", parametros, p)} />
         </>
       )}
     </>

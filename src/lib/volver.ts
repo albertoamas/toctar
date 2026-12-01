@@ -31,6 +31,8 @@ const PANTALLAS: { ruta: RegExp; texto: string; modulo: Modulo }[] = [
   { ruta: /^\/panel\/pagos$/, texto: MODULOS.pagos.nombreMenu, modulo: "pagos" },
   { ruta: /^\/panel\/mantenimientos$/, texto: "Mantenimientos", modulo: "mantenimientos" },
   { ruta: /^\/panel\/reclamos$/, texto: "Reclamos", modulo: "reclamos" },
+  // El vehículo abierto desde un reclamo (recorrido visual, 01/12) vuelve al reclamo
+  { ruta: /^\/panel\/reclamos\/\d+$/, texto: "Reclamo", modulo: "reclamos" },
   { ruta: /^\/panel\/catalogo$/, texto: "Catálogo y precios", modulo: "catalogo" },
   { ruta: /^\/panel\/catalogo\/\d+$/, texto: "Servicio del catálogo", modulo: "catalogo" },
   { ruta: /^\/panel\/reportes$/, texto: "Reportes", modulo: "reportes" },

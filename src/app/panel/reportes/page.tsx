@@ -68,6 +68,8 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes">, "s
       <EncabezadoPagina titulo="Reportes">
         {periodo.titulo} · {periodo.comparacion}
       </EncabezadoPagina>
+      <Pestanas etiqueta="Partes de los reportes" activa={enlace(vista)} pestanas={VISTAS.map((v) => ({ href: enlace(v), texto: NOMBRE_VISTA[v] }))} />
+      {/* Las pestañas primero y el período debajo, como la barra de las otras listas (sistema de listas, 01/12) */}
       <SelectorPeriodo
         opciones={OPCIONES_PERIODO.map((o) => ({ clave: o.clave, texto: o.texto, href: enlace(vista, o.clave) }))}
         activa={periodo.clave}
@@ -77,7 +79,6 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes">, "s
         hasta={periodo.fin}
         hoy={hoy}
       />
-      <Pestanas etiqueta="Partes de los reportes" activa={enlace(vista)} pestanas={VISTAS.map((v) => ({ href: enlace(v), texto: NOMBRE_VISTA[v] }))} />
       {/* Cada pestaña espera sus datos; el encabezado, el selector y las pestañas ya están a la vista */}
       <Suspense key={`${vista}-${periodo.clave}-${periodo.inicio}-${periodo.fin}`} fallback={<Cargando filas={3} />}>
         <PestanaElegida vista={vista} periodo={periodo} hoy={hoy} enlaces={Object.fromEntries(VISTAS.map((v) => [v, enlace(v)])) as Record<Pestana, Route>} />

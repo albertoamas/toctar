@@ -15,7 +15,7 @@ import { exigirModulo } from "@/lib/sesion";
 import { listarUsuarios } from "@/modulos/usuarios/consultas";
 import { NOMBRE_ROL } from "@/modulos/usuarios/textos";
 import { BarraLista } from "@/componentes/panel/barra-lista";
-import { PildoraVista } from "@/componentes/panel/pildora-vista";
+import { SelectorVer } from "@/componentes/panel/selector-lista";
 import { aqui } from "@/lib/volver";
 
 export const metadata: Metadata = { title: "Usuarios" };
@@ -53,7 +53,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/usuarios">, "searc
   return (
     <>
       {typeof creado === "string" && <AvisoFlotante mensaje={`Usuario ${creado} creado. Pásale su usuario y contraseña.`} />}
-      <BarraLista derecha={<PildoraVista texto="Desactivados" valor="desactivados" />} />
+      <BarraLista derecha={<SelectorVer valor="desactivados" />} />
       {otros.length === 0 && !desactivados && <EstadoVacio>Todavía no hay otros usuarios. Agrega uno para cada persona del taller.</EstadoVacio>}
       {desactivados && usuarios.length === 0 ? (
         <EstadoVacio>No hay usuarios desactivados.</EstadoVacio>

@@ -350,12 +350,25 @@ export function conVolver(href: string): RegExp {
  */
 export async function verPorReservar(page: Page): Promise<Locator> {
   const lista = page.getByRole("list", { name: "Por reservar" });
-  if (!(await lista.isVisible())) {
-    const franja = page.getByRole("link", { name: /^Por reservar: / });
-    await expect(franja).toBeVisible();
+  // Sin adivinar si está abierta (01/12, falla intermitente del CI): al volver de una reserva, la lista ya abierta todavía
+  // se estaba dibujando, se tocaba la franja y se cerraba. El enlace de la franja dice a dónde lleva: con
+  // `ver=por-reservar`, la abre (está cerrada); sin él, la cierra (ya está abierta) y no se toca
+  const franja = page.getByRole("link", { name: /^Por reservar: / });
+  await expect(franja).toBeVisible();
+  if ((await franja.getAttribute("href"))?.includes("ver=por-reservar")) {
     await franja.click();
+    await expect(page).toHaveURL(/ver=por-reservar/);
   }
   await expect(lista).toBeVisible();
+  // Con muchas, la lista muestra las que esperan hace más tiempo y "Ver las N" (30/11): las de una prueba son las más
+  // nuevas y pueden quedar fuera. Se abren todas
+  const todas = page.getByRole("link", { name: /^Ver las \d+$/ });
+  if (await todas.isVisible()) {
+    await todas.click();
+    await expect(todas).toHaveCount(0);
+  }
+  // Quieta antes de tocar una fila: si no, la fila se movía y el toque caía en otro lado
+  await page.waitForLoadState("networkidle");
   return lista;
 }
 
@@ -413,4 +426,15 @@ export async function editarVehiculo(page: Page, placa: string): Promise<Locator
   const modal = page.getByRole("dialog", { name: `Editar ${placa}` });
   await expect(modal).toBeVisible();
   return modal;
+}
+
+/**
+ * Elige una opción de un botón de la barra de una lista (sistema de listas, 01/12): "Estado: Todas ▾", "Ver: Activos ▾",
+ * "Ordenar: …". `boton` es el comienzo de su nombre ("Filtrar por estado", "Ver"); `opcion`, la opción del menú.
+ */
+export async function elegirEnBarra(page: Page, boton: string, opcion: RegExp) {
+  const elBoton = page.getByRole("button", { name: new RegExp(`^${boton}:`) });
+  await expect(elBoton).toBeEnabled();
+  await elBoton.click();
+  await page.getByRole("menuitem", { name: opcion }).click();
 }

@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Insignia } from "@/componentes/panel/insignia";
-import { fechaCorta, formatearFecha } from "@/lib/fechas";
+import { fechaConMes, formatearFecha } from "@/lib/fechas";
 import { VerComprobante } from "@/modulos/pagos/componentes/ver-comprobante";
 import { NOMBRE_METODO } from "@/modulos/pagos/reglas";
 import type { GastoEnLista } from "../consultas";
@@ -30,7 +30,7 @@ const Monto = ({ g }: { g: GastoEnLista }) => <span className={cn("font-semibold
 /** Las celdas de la tabla: fecha, el gasto (y por qué se anuló), categoría, cómo se pagó y monto. */
 export function celdasDeGasto(g: GastoEnLista, hoy: string): React.ReactNode[] {
   return [
-    <span key="f" className="tabular-nums">{fechaCorta(g.fecha, hoy)}</span>,
+    <span key="f" className="tabular-nums">{fechaConMes(g.fecha, hoy)}</span>,
     <span key="d" className="flex flex-col gap-0.5">
       <Titulo g={g} />
       {g.anulado && <span className="text-sm text-tinta-suave">Motivo: {g.motivoAnulacion}</span>}
@@ -57,7 +57,7 @@ export function AccionesDeGasto({ g }: { g: GastoEnLista }) {
  * "⋯", a la derecha en la misma fila (abajo, en su propio renglón como en Saldos, quedaría un renglón casi vacío).
  */
 export function TarjetaGasto({ g, hoy }: { g: GastoEnLista; hoy: string }) {
-  const debajo = [g.detalle ? g.categoria : null, fechaCorta(g.fecha, hoy), NOMBRE_METODO[g.metodo]].filter(Boolean).join(" · ");
+  const debajo = [g.detalle ? g.categoria : null, fechaConMes(g.fecha, hoy), NOMBRE_METODO[g.metodo]].filter(Boolean).join(" · ");
   return (
     <li className="flex items-start gap-2 py-3 pr-2 pl-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
