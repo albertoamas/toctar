@@ -21,7 +21,7 @@ El dueño lo pidió dentro del precio: **Incluido** (se le olvidó mencionarlo a
   - En la página pública del servicio, el probador, debajo de los beneficios y antes de "Cómo lo hacemos".
   - "Quiero este color" abre WhatsApp con "Hola, quiero repintar mis aros en bronce satinado." (el nombre del servicio, no
     "aros" fijo: "Hola, quiero el {servicio} en bronce satinado.").
-- **No incluye:** fotos por color, precios por color (el sitio no muestra precios), ni otros dibujos que el aro.
+- **No incluye:** precios por color (el sitio no muestra precios), ni otros dibujos que el aro. Las fotos por color llegaron con el pedido 61 (§13).
 
 ## 3. Reglas que se cumplen
 - Sin precios en el sitio.
@@ -83,3 +83,12 @@ pantalla; toda la suite pasa.
 
 ## 12. Decisiones abiertas
 Ninguna.
+
+## 13. Pedido 61: una foto por color (30/11/2026)
+Pedido de la reunión de cierre: el dueño prefiere dejar 4 o 5 colores y que al tocar uno se vea una foto suya de un aro de ese color (no tiene que ser el mismo aro). Sin costo.
+
+- **Datos:** cada color de `servicio.colores` suma `fotoArchivoId` (opcional; sin migración, es `jsonb`). La foto va al bucket público (es del sitio), con miniatura y mediana como las demás del servicio.
+- **Panel:** la sección "Probador de colores" lista cada color con su muestra y su foto; la foto se sube, se cambia o se quita al momento (`subirFotoDeColor`, `quitarFotoDeColor`), como las fotos de las secciones. El color se busca por su lugar y su tono, con el servicio bloqueado: si otra persona cambió la lista, no se guarda ("Los colores cambiaron recién. Recarga la página."). Nombre, tono, acabado y orden siguen en "Editar colores".
+- **Al guardar los colores:** cada uno conserva su foto; el servidor solo acepta fotos que ya eran del servicio (`conFotosValidas`, con prueba unitaria) y borra las de los colores quitados.
+- **Sitio:** un color con foto se ve en su foto, que llena la tarjeta del aro; sin foto, en el aro dibujado. Las fotos van todas en la tarjeta, una encima de otra, y se ve la del elegido (cambian al momento; con "menos movimiento", sin el fundido). La foto del elegido se anuncia como "Aros en {color} {acabado}".
+- **Pruebas E2E:** subir la foto de un color y verla en el sitio al elegirlo; quitar un color con foto borra su archivo.

@@ -3,10 +3,10 @@ import { and, asc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { archivo, contenidoPagina, faq, galeriaItem, servicio, type Beneficio, type ColorServicio, type Paso } from "@/db/esquema";
+import { archivo, contenidoPagina, faq, galeriaItem, servicio, type Beneficio, type Paso } from "@/db/esquema";
 import { urlsFoto, type UrlsFoto } from "@/lib/fotos";
 import { leerContenido, type ContenidoPagina, type Pagina, type PaginaConFoto } from "./contenido";
-import { ETIQUETA_CONTENIDO, ETIQUETA_GALERIA, ETIQUETA_SERVICIOS, fotosDeSecciones, obtenerFotoDePagina, obtenerVideoDePortada, opcionesDelSitio, type FotosDeSecciones, type VideoPortada } from "./consultas";
+import { coloresConFoto, ETIQUETA_CONTENIDO, ETIQUETA_GALERIA, ETIQUETA_SERVICIOS, fotosDeSecciones, obtenerFotoDePagina, obtenerVideoDePortada, opcionesDelSitio, type ColorConFoto, type FotosDeSecciones, type VideoPortada } from "./consultas";
 
 // Lecturas del sitio público (B4). Van en caché hasta que el panel guarda un cambio: las acciones
 // de B3 invalidan estas etiquetas (updateTag). Solo devuelven lo visible.
@@ -66,8 +66,8 @@ export async function galeriaPublica(): Promise<FotoGaleria[]> {
 export type DetalleServicioPublico = ServicioPublico & {
   beneficios: Beneficio[];
   pasos: Paso[];
-  /** Pedido 56: los colores del probador; sin colores, no sale. */
-  colores: ColorServicio[];
+  /** Pedido 56: los colores del probador, con su foto si tienen (pedido 61); sin colores, no sale. */
+  colores: ColorConFoto[];
   /** Las opciones van de menor a mayor: se ven como escalones. */
   opcionesEnEscalera: boolean;
   variantes: { nombre: string; descripcion: string | null }[];
@@ -94,10 +94,11 @@ export async function servicioPublico(slug: string): Promise<DetalleServicioPubl
     .where(and(eq(servicio.slug, slug), eq(servicio.activo, true), eq(servicio.visibleSitio, true)));
   if (!fila) return null;
   const s = fila.servicio;
-  const [variantes, suyos, fotosSecciones] = await Promise.all([
+  const [variantes, suyos, fotosSecciones, colores] = await Promise.all([
     opcionesDelSitio(s.id),
     galeriaPublica().then((g) => g.filter((f) => f.servicio.slug === s.slug)),
     fotosDeSecciones(s.id),
+    coloresConFoto(s.colores),
   ]);
   const puntaje = (f: FotoGaleria) => (f.enPortada && f.antes ? 2 : f.antes ? 1 : 0);
   const ordenados = [...suyos].sort((a, b) => puntaje(b) - puntaje(a));
@@ -109,7 +110,7 @@ export async function servicioPublico(slug: string): Promise<DetalleServicioPubl
     foto: fila.foto ? urlsFoto(fila.foto) : null,
     beneficios: s.beneficios,
     pasos: s.pasos,
-    colores: s.colores,
+    colores,
     opcionesEnEscalera: s.opcionesEnEscalera,
     variantes,
     fotosSecciones,

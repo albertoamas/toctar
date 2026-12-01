@@ -8,8 +8,9 @@ import { eliminarFoto, eliminarFotosSinFallar, guardarFoto } from "@/lib/fotos";
 import { reordenar, type Direccion } from "@/lib/orden";
 import { exigirModulo } from "@/lib/sesion";
 import { listarServicios } from "../consultas";
+import { conFotosValidas } from "../colores";
 import { servicioCambiado } from "../servicio-cambiado";
-import { esquemaFotoSeccion, esquemaId, esquemaIdFormulario, esquemaMover, esquemaParteServicio, esquemaQuitarFotoSeccion, esquemaVisibilidad, motivoParaNoMostrar, type ParteServicio } from "../esquemas";
+import { esquemaFotoColor, esquemaFotoSeccion, esquemaId, esquemaIdFormulario, esquemaMover, esquemaParteServicio, esquemaQuitarFotoColor, esquemaQuitarFotoSeccion, esquemaVisibilidad, motivoParaNoMostrar, type ParteServicio } from "../esquemas";
 import { ERROR_FOTO, servicioExiste } from "./comun";
 
 // Sitio web (HU-07 a HU-09; RF-10 a RF-12). Entra el dueño o un encargado con el permiso "sitio". Al guardar se
@@ -18,6 +19,8 @@ import { ERROR_FOTO, servicioExiste } from "./comun";
 // orden). El alta, el nombre y las variantes son del catálogo (catalogo/acciones.ts).
 
 const SLUG_REPETIDO = "Ya hay otra página con esa dirección.";
+const BORRAR_FOTO_COLOR_FALLO = "No se pudo borrar del almacenamiento la foto de un color";
+const COLORES_CAMBIARON = "Los colores cambiaron recién. Recarga la página.";
 
 const GUARDADO: Record<ParteServicio, string> = {
   resumen: "Resumen guardado.",
@@ -70,11 +73,22 @@ export async function guardarParteServicio(_previo: EstadoFormulario, datos: For
               ? { opcionesEnEscalera: d.opcionesEnEscalera }
               : { slug: d.slug };
 
+  // Pedido 61: los colores guardan la foto que ya tenían (se suben aparte); con el servicio bloqueado, como al subir una
+  let sobrantes: number[] = [];
   try {
-    await db
-      .update(servicio)
-      .set({ ...cambios, updatedAt: new Date(), updatedBy: Number(autor.id) })
-      .where(eq(servicio.id, d.id));
+    await db.transaction(async (tx) => {
+      let paraGuardar = cambios;
+      if (d.parte === "colores") {
+        const [antes] = await tx.select({ colores: servicio.colores }).from(servicio).where(eq(servicio.id, d.id)).for("update");
+        const validos = conFotosValidas(d.colores, antes?.colores ?? []);
+        sobrantes = validos.sobrantes;
+        paraGuardar = { colores: validos.colores };
+      }
+      await tx
+        .update(servicio)
+        .set({ ...paraGuardar, updatedAt: new Date(), updatedBy: Number(autor.id) })
+        .where(eq(servicio.id, d.id));
+    });
   } catch (error) {
     // Otra persona tomó la misma dirección recién: la base frena la segunda
     if (indiceUnicoViolado(error) !== null) return { errores: { slug: SLUG_REPETIDO }, valores: devolver };
@@ -82,6 +96,8 @@ export async function guardarParteServicio(_previo: EstadoFormulario, datos: For
   }
 
   servicioCambiado(d.id);
+  // Las fotos de los colores quitados ya no se ven: se borran después (si el almacenamiento falla, lo guardado queda)
+  for (const archivoId of sobrantes) await eliminarFoto(archivoId).catch((e) => console.error(BORRAR_FOTO_COLOR_FALLO, e));
   return { ok: true, mensaje: GUARDADO[d.parte] };
 }
 
@@ -244,3 +260,64 @@ export async function moverServicio(datos: { id: number; direccion: Direccion })
 
 // ---------------------------------------------------------------------------------------------
 // HU-08 Textos del sitio y preguntas frecuentes. Al guardar se invalida la etiqueta "contenido".
+
+// Pedido 61: la foto de cada color del probador (un aro de ese color que sube el dueño; no tiene que ser el mismo). Una
+// por color: subir otra la reemplaza. Se guarda en la lista de colores del servicio, con el servicio bloqueado (como al
+// guardar los colores): el color se busca por su lugar y su tono, y si no coincide (otra persona cambió la lista), no se
+// guarda.
+
+
+export async function subirFotoDeColor(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const autor = await exigirModulo("sitio");
+  const entrada = esquemaFotoColor.safeParse({ servicioId: datos.get("servicioId"), indice: datos.get("indice"), hex: datos.get("hex") });
+  if (!entrada.success) return { mensaje: COLORES_CAMBIARON };
+  const { servicioId, indice, hex } = entrada.data;
+  const [existe] = await db.select({ colores: servicio.colores }).from(servicio).where(eq(servicio.id, servicioId));
+  if (!existe) return { mensaje: "Ese servicio ya no existe." };
+  if (existe.colores[indice]?.hex !== hex) return { mensaje: COLORES_CAMBIARON };
+
+  const foto = await guardarFoto(datos.get("foto"), { carpeta: "servicios", miniatura: true, autorId: Number(autor.id) });
+  if (!foto.ok) return { errores: { foto: foto.motivo === "vacia" ? "Elige una foto." : ERROR_FOTO } };
+
+  let anterior: number | null | undefined;
+  try {
+    anterior = await db.transaction(async (tx) => {
+      const [s] = await tx.select({ colores: servicio.colores }).from(servicio).where(eq(servicio.id, servicioId)).for("update");
+      const color = s?.colores[indice];
+      if (!s || color?.hex !== hex) return undefined;
+      const colores = s.colores.map((c, i) => (i === indice ? { ...c, fotoArchivoId: foto.archivoId } : c));
+      await tx.update(servicio).set({ colores, updatedAt: new Date(), updatedBy: Number(autor.id) }).where(eq(servicio.id, servicioId));
+      return color.fotoArchivoId ?? null;
+    });
+  } catch (error) {
+    await eliminarFoto(foto.archivoId).catch((e) => console.error(BORRAR_FOTO_COLOR_FALLO, e));
+    throw error;
+  }
+  if (anterior === undefined) {
+    await eliminarFoto(foto.archivoId).catch((e) => console.error(BORRAR_FOTO_COLOR_FALLO, e));
+    return { mensaje: COLORES_CAMBIARON };
+  }
+  servicioCambiado(servicioId);
+  if (anterior) await eliminarFoto(anterior).catch((e) => console.error(BORRAR_FOTO_COLOR_FALLO, e));
+  return { ok: true, mensaje: "Foto guardada." };
+}
+
+export async function quitarFotoDeColor(datos: { servicioId: number; indice: number; hex: string }): Promise<EstadoFormulario> {
+  const autor = await exigirModulo("sitio");
+  const entrada = esquemaQuitarFotoColor.safeParse(datos);
+  if (!entrada.success) return { mensaje: COLORES_CAMBIARON };
+  const { servicioId, indice, hex } = entrada.data;
+  const quitada = await db.transaction(async (tx) => {
+    const [s] = await tx.select({ colores: servicio.colores }).from(servicio).where(eq(servicio.id, servicioId)).for("update");
+    const color = s?.colores[indice];
+    if (!s || color?.hex !== hex || !color.fotoArchivoId) return null;
+    const colores = s.colores.map((c, i) => (i === indice ? { nombre: c.nombre, hex: c.hex, acabado: c.acabado } : c));
+    await tx.update(servicio).set({ colores, updatedAt: new Date(), updatedBy: Number(autor.id) }).where(eq(servicio.id, servicioId));
+    return color.fotoArchivoId;
+  });
+  if (!quitada) return { mensaje: COLORES_CAMBIARON };
+  // Primero sale del sitio; después se borra el archivo
+  servicioCambiado(servicioId);
+  await eliminarFoto(quitada).catch((e) => console.error(BORRAR_FOTO_COLOR_FALLO, e));
+  return { ok: true, mensaje: "Foto quitada. El sitio muestra ese color en el aro dibujado." };
+}

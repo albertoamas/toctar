@@ -59,6 +59,8 @@ const esquemaColores = z
         .regex(/^#[0-9a-fA-F]{6}$/, "Elige el color.")
         .transform((v) => v.toLowerCase()),
       acabado: z.enum(ACABADOS_COLOR, "Elige el acabado."),
+      /** Pedido 61: la foto que ya tenía; la acción solo acepta las del servicio (`conFotosValidas`). */
+      fotoArchivoId: z.number().int().positive().nullish(),
     }),
   )
   .max(LIMITES.colores, `Hasta ${LIMITES.colores} colores.`);
@@ -135,3 +137,11 @@ export const esquemaEditarGaleria = z.object({ id: z.coerce.number().int().posit
 const seccionFoto = z.enum(CLAVES_SECCION, "Esa sección no lleva foto.");
 export const esquemaFotoSeccion = z.object({ servicioId: esquemaIdFormulario, seccion: seccionFoto });
 export const esquemaQuitarFotoSeccion = z.object({ servicioId: idRegistro, seccion: seccionFoto });
+
+/**
+ * Pedido 61: la foto de un color del probador, por su lugar en la lista y su tono (si otra persona cambió los colores
+ * mientras tanto, no coincide y no se guarda).
+ */
+const colorDeLaLista = { indice: z.coerce.number().int().min(0).max(LIMITES.colores - 1), hex: z.string().regex(/^#[0-9a-f]{6}$/) };
+export const esquemaFotoColor = z.object({ servicioId: esquemaIdFormulario, ...colorDeLaLista });
+export const esquemaQuitarFotoColor = z.object({ servicioId: idRegistro, ...colorDeLaLista });

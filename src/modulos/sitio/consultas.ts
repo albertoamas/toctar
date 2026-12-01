@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { archivo, contenidoPagina, faq, galeriaItem, servicio, servicioFoto, variante, type Beneficio, type ColorServicio, type Paso } from "@/db/esquema";
@@ -50,9 +50,22 @@ export type DetalleServicio = FilaServicio & {
   activo: boolean;
   beneficios: Beneficio[];
   pasos: Paso[];
-  colores: ColorServicio[];
+  colores: ColorConFoto[];
   opcionesEnEscalera: boolean;
 };
+
+/** Un color del probador con su foto (pedido 61), lista para mostrar; sin foto, null. */
+export type ColorConFoto = ColorServicio & { foto: UrlsFoto | null };
+
+/** Los colores del probador con las direcciones de sus fotos (pedido 61), del bucket público. */
+export async function coloresConFoto(colores: ColorServicio[]): Promise<ColorConFoto[]> {
+  const ids = colores.flatMap((c) => (c.fotoArchivoId ? [c.fotoArchivoId] : []));
+  const archivos = ids.length > 0 ? await db.select().from(archivo).where(inArray(archivo.id, ids)) : [];
+  return colores.map((c) => {
+    const a = archivos.find((x) => x.id === c.fotoArchivoId);
+    return { ...c, foto: a ? urlsFoto(a) : null };
+  });
+}
 
 export async function obtenerServicio(id: number): Promise<DetalleServicio | null> {
   const [fila] = await db
@@ -73,7 +86,7 @@ export async function obtenerServicio(id: number): Promise<DetalleServicio | nul
     activo: s.activo,
     beneficios: s.beneficios,
     pasos: s.pasos,
-    colores: s.colores,
+    colores: await coloresConFoto(s.colores),
     opcionesEnEscalera: s.opcionesEnEscalera,
   };
 }
