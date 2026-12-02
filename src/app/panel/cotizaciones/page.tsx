@@ -21,7 +21,8 @@ import { contarPorVista, listarCotizaciones } from "@/modulos/cotizaciones/consu
 import { Paginacion } from "@/componentes/panel/paginacion";
 import { conPagina, leerPagina } from "@/lib/paginacion";
 import { FiltroHistorial } from "@/modulos/cotizaciones/componentes/filtro-historial";
-import { leerVista, NOMBRE_ESTADO, ESTADOS_HISTORIAL, VISTAS, type EstadoHistorial, type Vista } from "@/modulos/cotizaciones/reglas";
+import { SelectorOrden } from "@/componentes/panel/selector-lista";
+import { leerVista, NOMBRE_ESTADO, ESTADOS_HISTORIAL, ORDENES_LISTA, VISTAS, type EstadoHistorial, type Vista } from "@/modulos/cotizaciones/reglas";
 import { BarraLista } from "@/componentes/panel/barra-lista";
 import { aqui } from "@/lib/volver";
 
@@ -49,7 +50,7 @@ export default function PaginaCotizaciones({ searchParams }: PageProps<"/panel/c
         <PestanasConCuentas searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={<div className="h-9 pointer-coarse:h-11" />}>
-        <BarraLista buscador={<Buscador etiqueta="Buscar por cliente, teléfono, placa o número" ejemplo="Cliente, placa o número" />} filtros={<FiltroHistorial />} />
+        <BarraLista buscador={<Buscador etiqueta="Buscar por cliente, teléfono, placa o número" ejemplo="Cliente, placa o número" />} filtros={<FiltroHistorial />} derecha={<SelectorOrden opciones={ORDENES_LISTA} />} />
       </Suspense>
       <Suspense fallback={<Cargando />}>
         <Lista searchParams={searchParams} />
@@ -98,7 +99,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/cotizaciones">, "s
   // Una dirección de antes (`?vista=aceptadas` o `rechazadas`): a la de ahora, así la pestaña y el filtro la muestran
   if (parametros.vista === "aceptadas" || parametros.vista === "rechazadas") redirect(direccionNueva(vista, estado, parametros.q));
   const q = typeof parametros.q === "string" ? parametros.q : "";
-  const [{ cotizaciones, total, pagina, paginas }, parametrosNegocio] = await Promise.all([listarCotizaciones({ vista, estado, q, pagina: leerPagina(parametros.pagina) }), obtenerParametros()]);
+  const [{ cotizaciones, total, pagina, paginas }, parametrosNegocio] = await Promise.all([listarCotizaciones({ vista, estado, q, pagina: leerPagina(parametros.pagina), antiguas: parametros.orden === "antiguas" }), obtenerParametros()]);
   const nombre = estado ? NOMBRE_ESTADO[ESTADOS_HISTORIAL[estado]].toLowerCase() : DE_LA_VISTA[vista];
 
   return (

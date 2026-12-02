@@ -43,6 +43,12 @@ export const MOTIVOS = Object.keys(NOMBRE_MOTIVO) as [MotivoPerdida, ...MotivoPe
 export const VISTAS = ["pendientes", "reservar", "historial"] as const;
 export type Vista = (typeof VISTAS)[number];
 
+/** "Ordenar" de la lista (`?orden=`): la primera, la de siempre (las más nuevas primero). */
+export const ORDENES_LISTA = [
+  { valor: "recientes", texto: "Más recientes" },
+  { valor: "antiguas", texto: "Más antiguas" },
+];
+
 /** El filtro del historial (`?estado=`), cada uno con su estado. */
 export const ESTADOS_HISTORIAL = { aceptadas: "confirmado", rechazadas: "perdido" } as const satisfies Record<string, EstadoConsulta>;
 export type EstadoHistorial = keyof typeof ESTADOS_HISTORIAL;

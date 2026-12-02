@@ -47,9 +47,18 @@ test("pendientes por antigüedad, con su total y su número; las que esperan res
   await expect(fila(page, `De hoy ${s}`)).toContainText("hoy");
   await expect(fila(page, `Ya rechazada ${s}`)).toHaveCount(0);
 
-  // Las que llevan más tiempo sin respuesta primero (RF-35)
-  const textos = await filas(page).allInnerTexts();
-  const posicion = (nombre: string) => textos.findIndex((t) => t.includes(nombre));
+  // Las más nuevas primero (01/12: una recién creada caía al final); «Ordenar: Más antiguas», las que más esperan primero
+  const posiciones = async () => {
+    const textos = await filas(page).allInnerTexts();
+    return (nombre: string) => textos.findIndex((t) => t.includes(nombre));
+  };
+  let posicion = await posiciones();
+  expect(posicion(`De hoy ${s}`)).toBeLessThan(posicion(`Reciente ${s}`));
+  expect(posicion(`Reciente ${s}`)).toBeLessThan(posicion(`Sin respuesta ${s}`));
+  await elegirEnBarra(page, "Ordenar", /^Más antiguas/);
+  await expect(page).toHaveURL(/orden=antiguas/);
+  await expect(filas(page).first()).toContainText(`Sin respuesta ${s}`);
+  posicion = await posiciones();
   expect(posicion(`Sin respuesta ${s}`)).toBeLessThan(posicion(`Reciente ${s}`));
   expect(posicion(`Reciente ${s}`)).toBeLessThan(posicion(`De hoy ${s}`));
 

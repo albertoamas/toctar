@@ -136,15 +136,18 @@ function deLaVista(vista: Vista, estado: EstadoHistorial | null = null): SQL | u
   return estado === "aceptadas" ? aceptadas : estado === "rechazadas" ? rechazadas : or(aceptadas, rechazadas);
 }
 
-/** Lo que espera (pendientes y por reservar), lo que lleva más tiempo esperando primero (RF-35); el historial, lo más nuevo primero. */
-function ordenDe(vista: Vista) {
-  if (vista !== "historial") return [asc(consulta.ultimoMovimientoAt), asc(consulta.id)];
-  return [desc(consulta.ultimoMovimientoAt), desc(consulta.id)];
+/**
+ * Las más nuevas primero (01/12: con las que más esperan primero, una recién creada caía al final o en la página 2 y no
+ * se encontraba); con `antiguas`, las que llevan más tiempo así, primero. Las olvidadas igual se ven: el aviso «Sin
+ * respuesta» y Inicio.
+ */
+function ordenDe(antiguas: boolean) {
+  return antiguas ? [asc(consulta.ultimoMovimientoAt), asc(consulta.id)] : [desc(consulta.ultimoMovimientoAt), desc(consulta.id)];
 }
 
-/** Todas las pendientes, las que llevan más tiempo sin respuesta primero: para Inicio. */
+/** Todas las pendientes, las que llevan más tiempo sin respuesta primero (RF-35): para Inicio, «la más antigua». */
 export async function cotizacionesPendientes(): Promise<FilaCotizacion[]> {
-  return (await filas(deLaVista("pendientes")).orderBy(...ordenDe("pendientes"))).map(aFila);
+  return (await filas(deLaVista("pendientes")).orderBy(...ordenDe(true))).map(aFila);
 }
 
 /**
@@ -156,6 +159,8 @@ export async function listarCotizaciones(datos: {
   estado: EstadoHistorial | null;
   q: string;
   pagina: number;
+  /** Las que llevan más tiempo así, primero ("Ordenar: Más antiguas"). */
+  antiguas: boolean;
 }): Promise<{ cotizaciones: FilaCotizacion[]; total: number; pagina: number; paginas: number }> {
   const donde = and(deLaVista(datos.vista, datos.estado), coincide(datos.q));
   const [{ total }] = await db
@@ -167,7 +172,7 @@ export async function listarCotizaciones(datos: {
     .where(donde);
   const { pagina, paginas } = ajustarPagina(datos.pagina, total);
   const encontradas = await filas(donde)
-    .orderBy(...ordenDe(datos.vista))
+    .orderBy(...ordenDe(datos.antiguas))
     .limit(POR_PAGINA)
     .offset((pagina - 1) * POR_PAGINA);
   return { cotizaciones: await conMiniaturas(encontradas.map(aFila)), total, pagina, paginas };
