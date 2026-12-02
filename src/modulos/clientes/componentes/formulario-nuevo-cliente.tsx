@@ -13,6 +13,7 @@ import { crearCliente, type EstadoCliente } from "../acciones";
 import { CamposCliente, CamposVehiculo } from "./campos";
 import { ResumenClienteVehiculo } from "./resumen-cliente-vehiculo";
 import type { CatalogoVehiculos } from "@/modulos/clientes/catalogo-vehiculos";
+import { aSalvo } from "@/componentes/panel/avisos";
 
 // HU-21: alta de un cliente con, opcional, su primer vehículo (lo normal es registrarlo con su auto). Pulido 8.2: a la
 // vista, lo del caso común; correo, NIT y notas, plegados detrás de "Agregar …". El vehículo, completo (26/11).
@@ -25,7 +26,7 @@ type Vista = { nombre: string; telefono: string; placa: string; tamano: string; 
 const VACIA: Vista = { nombre: "", telefono: "", placa: "", tamano: "", detalle: [] };
 
 export function FormularioNuevoCliente({ tamanos, catalogo }: { tamanos: Tamano[]; catalogo: CatalogoVehiculos }) {
-  const [estado, accion, enviando] = useActionState<EstadoCliente, FormData>(crearCliente, {});
+  const [estado, accion, enviando] = useActionState<EstadoCliente, FormData>(aSalvo(crearCliente), {});
   const formulario = useRef<HTMLFormElement>(null);
   useFocoEnError(formulario, estado);
 

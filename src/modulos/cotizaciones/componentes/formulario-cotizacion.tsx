@@ -14,6 +14,7 @@ import { CamposPrecio, ResumenPrecios, TotalEnPie, usePrecios } from "./campos-p
 import { ConResumen } from "@/componentes/panel/con-resumen";
 import { ResumenClienteVehiculo } from "@/modulos/clientes/componentes/resumen-cliente-vehiculo";
 import { formatearWhatsApp } from "@/lib/whatsapp";
+import { aSalvo } from "@/componentes/panel/avisos";
 
 // Versión nueva de una cotización pendiente (RN-02): arranca con los servicios, precios y condiciones de la vigente, con
 // la validez de hoy. El cliente y el vehículo no cambian. Guardar es enviar: la anterior queda con su PDF.
@@ -26,7 +27,7 @@ type Props = {
 };
 
 export function FormularioNuevaVersion({ datos, hoy, volver }: Props) {
-  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(guardarVersion, {});
+  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(aSalvo(guardarVersion), {});
   const formulario = useRef<HTMLFormElement>(null);
   useFocoEnError(formulario, estado);
   const precios = usePrecios({ ...datos.inicial, modo: modoDe(datos.inicial.esEstimado) });

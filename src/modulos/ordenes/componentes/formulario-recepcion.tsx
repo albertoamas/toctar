@@ -15,6 +15,7 @@ import type { TipoDetalle } from "@/db/esquema/trabajos";
 import { NOMBRE_DETALLE } from "../reglas";
 import { FirmaDelCliente } from "./firma-del-cliente";
 import { useFaltanChecklist } from "./checklist-recepcion";
+import { aSalvo } from "@/componentes/panel/avisos";
 
 // HU-33: recibir el vehículo (RF-40). Cómo llegó lo dice el checklist (pedido 12), con la foto de cada detalle; aquí van
 // las observaciones (pedido 32: sin técnico asignado). El servidor no recibe con partes del checklist sin revisar.
@@ -39,10 +40,10 @@ export function FormularioRecepcion(props: {
   // La firma vive en el estado (no es un campo del formulario): se suma al enviar, como archivo
   const [firma, setFirma] = useState<Blob | null>(null);
   const alCambiarFirma = useCallback((f: Blob | null) => setFirma(f), []);
-  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(async (previo, datos) => {
+  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(aSalvo(async (previo, datos) => {
     if (firma && !datos.get("sinFirma")) datos.set("firma", new File([firma], "firma.png", { type: "image/png" }));
     return recibirVehiculo(previo, datos);
-  }, {});
+  }), {});
   const formulario = useRef<HTMLFormElement>(null);
   useFocoEnError(formulario, estado);
   const e = estado.errores ?? {};

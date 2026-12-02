@@ -16,6 +16,7 @@ import { Input } from "@/componentes/ui/input";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { publicarEnGaleria } from "../acciones/galeria";
 import type { FotoOrden } from "../consultas";
+import { aSalvo } from "@/componentes/panel/avisos";
 
 // HU-41: publicar en la galería las fotos de una orden entregada. Cada foto es una opción (un radio nativo: flechas,
 // foco y lector de pantalla sin nada propio) que se toca en la grilla; la elegida lleva marco y la palabra "Elegida".
@@ -34,7 +35,7 @@ type Props = {
 };
 
 export function FormularioPublicar({ id, volver, despues, antes, servicios }: Props) {
-  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(publicarEnGaleria, {});
+  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(aSalvo(publicarEnGaleria), {});
   const formulario = useRef<HTMLFormElement>(null);
   useFocoEnError(formulario, estado);
   // El valor en un campo oculto propio: la casilla de base-ui se vaciaba al reiniciarse el formulario
