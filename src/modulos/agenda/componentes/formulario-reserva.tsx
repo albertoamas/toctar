@@ -48,6 +48,7 @@ import { CabeceraTarjeta } from "@/componentes/panel/cabecera-seccion";
 import { GRIS_SIN_ELEGIR, ListaConNuevo, NUEVO } from "@/componentes/panel/lista-con-nuevo";
 import { Buscador } from "@/componentes/panel/buscador";
 import { useRouter } from "next/navigation";
+import { aSalvo } from "@/componentes/panel/avisos";
 
 // HU-30: agendar una reserva (RF-36, RF-37). Las fechas sugieren la entrega con la mayor duración de los servicios
 // (decisión del 20/10: es aproximada y se edita); pedido 55: sin espacio ni límite por día. El
@@ -195,7 +196,8 @@ export function FormularioReserva({ volver, origen, conPagos, adelantoSugerido, 
   // foco, que necesita el resultado de la acción
   const alTerminar = useRef<(r: EstadoCliente) => void>(() => {});
   const [estado, accion, enviando] = useActionState<EstadoCliente, FormData>(async (previo, datos) => {
-    const r = await agendarReserva(previo, datos);
+    // A salvo de un corte de la red (02/12): sin errores por campo, `alTerminar` no cambia de paso
+    const r = await aSalvo(agendarReserva)(previo, datos);
     alTerminar.current(r);
     return r;
   }, {});

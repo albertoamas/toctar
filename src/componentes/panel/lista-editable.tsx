@@ -2,7 +2,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { useFocoEnError } from "@/componentes/foco-en-error";
 import { useHidratado } from "@/componentes/hidratado";
-import { avisarResultado } from "@/componentes/panel/avisos";
+import { aSalvo, avisarResultado } from "@/componentes/panel/avisos";
 import { Campo } from "@/componentes/panel/campo";
 import { ModalFormulario } from "@/componentes/panel/modal-formulario";
 import { CancelarModal, PieModal } from "@/componentes/panel/modal-pie";
@@ -196,12 +196,12 @@ export function ListaEditable(props: Props) {
 
 function FormularioElemento(props: Props & { elemento?: ElementoLista; alTerminar: () => void; alDesactivar: () => void }) {
   const { id, singular, femenino, campoDescripcion, camposOcultos, elemento, alTerminar, alDesactivar } = props;
-  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(async (previo, datos) => {
+  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(aSalvo(async (previo, datos) => {
     const r = await props.acciones.guardar(previo, datos);
     avisarResultado(r);
     if (r.ok) alTerminar();
     return r;
-  }, {});
+  }), {});
   const v = estado.valores;
   const e = estado.errores ?? {};
   const prefijo = `${id}-${elemento?.id ?? "nuevo"}`;

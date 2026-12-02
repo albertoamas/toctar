@@ -4,7 +4,7 @@ import { useActionState, useRef, useState, useTransition } from "react";
 import { ChevronRightIcon, PlusIcon, TrashIcon } from "lucide-react";
 import { useFocoEnError } from "@/componentes/foco-en-error";
 import { useHidratado } from "@/componentes/hidratado";
-import { avisarResultado } from "@/componentes/panel/avisos";
+import { aSalvo, avisarResultado } from "@/componentes/panel/avisos";
 import { Campo } from "@/componentes/panel/campo";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
 import { Insignia } from "@/componentes/panel/insignia";
@@ -113,12 +113,12 @@ function FormularioPregunta({ pregunta, alEliminar }: { pregunta?: Pregunta; alE
   const cerrar = useCerrarModal();
   // Si se muestra viaja con el texto (un campo oculto): se guarda todo junto, en un solo cambio
   const [visible, setVisible] = useState(pregunta?.visible ?? true);
-  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(async (previo, datos) => {
+  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(aSalvo(async (previo, datos) => {
     const r = await guardarPregunta(previo, datos);
     avisarResultado(r);
     if (r.ok) cerrar();
     return r;
-  }, {});
+  }), {});
   const v = estado.valores;
   const e = estado.errores ?? {};
   const prefijo = `pregunta-${pregunta?.id ?? "nueva"}`;

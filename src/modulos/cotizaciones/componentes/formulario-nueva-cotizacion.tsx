@@ -32,6 +32,7 @@ import type { Linea } from "./lineas-servicio";
 import { conDesde } from "@/lib/volver";
 import { ConResumen } from "@/componentes/panel/con-resumen";
 import type { CatalogoVehiculos } from "@/modulos/clientes/catalogo-vehiculos";
+import { aSalvo } from "@/componentes/panel/avisos";
 
 // Nueva cotización en pasos (pedido 40, etapas/P40-cotizacion-en-pasos.md): el cliente, su vehículo y los servicios con
 // su precio, un paso por pantalla. Un solo formulario: los pasos que no están a la vista se esconden y se envían igual,
@@ -105,7 +106,8 @@ export function FormularioNuevaCotizacion({ cliente, tamanos, catalogo, opciones
   // resultado de la acción
   const alTerminar = useRef<(r: EstadoCliente) => void>(() => {});
   const [estado, accion, enviando] = useActionState<EstadoCliente, FormData>(async (previo, datos) => {
-    const r = await crearCotizacion(previo, datos);
+    // A salvo de un corte de la red (02/12): sin errores por campo, `alTerminar` no cambia de paso
+    const r = await aSalvo(crearCotizacion)(previo, datos);
     alTerminar.current(r);
     return r;
   }, {});

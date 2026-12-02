@@ -13,8 +13,7 @@ Qué tiene el VPS de producción y pruebas, cómo se configuró y cómo se manti
 | Plan | **CX23**, Cost-Optimized, x86: 2 vCPU, 4 GB de RAM, 40 GB de disco |
 | Ubicación | Nuremberg (nbg1), Alemania |
 | Sistema | **Ubuntu 26.04 LTS**, con soporte hasta 2031 |
-| IPv4 | `5.75.168.229` |
-| IPv6 | `2a01:4f8:1c1f:8bcc::1` (bloque `2a01:4f8:1c1f:8bcc::/64`) |
+| IPv4 e IPv6 | En Hetzner → servidor `toctar`. No se escriben aquí: el repositorio es público (se sacaron el 02/12/2026) |
 | Creado | 23/10/2026 |
 | Protecciones | **Delete protection** y **Rebuild protection** activadas. Para borrar o reinstalar, primero hay que desactivarlas a mano en **Settings** |
 | Backups de Hetzner | **Desactivados**: lo decide el dueño (cuestan un 20 % del plan). La base se respalda igual a R2 (guía, paso 8) |
@@ -32,7 +31,7 @@ Qué tiene el VPS de producción y pruebas, cómo se configuró y cómo se manti
 - **Solo con clave SSH**, nunca con contraseña. La clave es `~/.ssh/toctar` en la PC de YankoSoft, protegida con una frase guardada en el gestor (entrada "SSH TocTar Hetzner"). En Hetzner está cargada como `toctar-hetzner`.
 - Para entrar:
   ```powershell
-  ssh -i $env:USERPROFILE\.ssh\toctar root@5.75.168.229
+  ssh -i $env:USERPROFILE\.ssh\toctar root@<IP del servidor>
   ```
 - **Si se pierde la clave o su frase**, no hay forma de recuperarla. Se crea una nueva (`ssh-keygen -t ed25519 -C "toctar-hetzner" -f ...`), se carga en Hetzner y se entra por la **consola web** del servidor (Hetzner → servidor → **Console**) para agregarla a `/root/.ssh/authorized_keys`. Con el servidor vacío, es más simple borrarlo y crearlo de nuevo, como se hizo el 23/10.
 - **Lección del 23/10:** la primera clave quedó inservible porque la frase se escribió mal al crearla (no se ve mientras se escribe). Desde entonces, la frase se crea primero en el gestor y se **pega** con clic derecho, y se comprueba con `ssh-keygen -y -f ~/.ssh/toctar` antes de usarla.
@@ -50,6 +49,7 @@ Aplicado al servidor `toctar`. Todo lo que no está en la lista se descarta: un 
 - Salientes: todo permitido.
 - **El 8000** (panel de Coolify) estuvo abierto solo mientras se configuraba; se cerró el 24/10, cuando Coolify tuvo su dominio con https.
 - **El 3000 nunca se abre:** la app solo se alcanza por el proxy de Coolify.
+- **Desde el 02/12/2026, producción va directo, sin el proxy de Cloudflare** (abajo, "Lentitud del 02/12/2026"): al 80 y al 443 se les sumaron reglas con origen **Any IPv4 / Any IPv6**, sin borrar las de Cloudflare. Hoy el firewall tiene 5 reglas: 22 desde Any, 80 y 443 desde los rangos de Cloudflare, y 80 y 443 desde Any. Para volver a cerrarlo: borrar las dos reglas "Any" del 80 y el 443, **después** de volver a poner la nube naranja (al revés, producción deja de responder).
 - **Con el proxy de Cloudflare (nube naranja, `guia-de-despliegue.md`, paso 3b), aplicado el 14/11/2026:** el 80 y el 443 aceptan solo los rangos de Cloudflare (los 22 de https://www.cloudflare.com/ips-v4 y /ips-v6); el 22 sigue abierto para SSH, solo con llave. `pruebas` y `coolify` en naranja; `@` y `www` también en naranja desde el 14/11, con el secreto propio de producción y su regla (responden 526 hasta que producción se despliegue y saque su certificado).
 - Cuando se creó, el firewall no traía la regla del 22 y SSH no respondía. Se agregó a mano.
 
@@ -90,7 +90,7 @@ uname -r && free -h | grep Swap && systemctl is-active fail2ban
 
 Instalado con el instalador oficial (`curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash`), que también instaló Docker. Se usa por esto: https automático, despliegue en cada push, dos entornos, respaldos a R2 con retención, logs y rollback. Desventajas conocidas y cómo se cuidan: es software en beta (sus menús cambian), consume unos 0,5 a 1 GB de RAM y su panel está en internet. Por eso: verificación en dos pasos, actualizarlo cuando avise (no en semana de demo) y respaldos fuera del servidor.
 
-- **Panel:** `https://coolify.toctardetailing.com` (Let's Encrypt; se renueva solo). Zona horaria **UTC**. El puerto 8000 ya está cerrado: `http://5.75.168.229:8000` no responde.
+- **Panel:** `https://coolify.toctardetailing.com` (Let's Encrypt; se renueva solo). Zona horaria **UTC**. El puerto 8000 ya está cerrado: `http://<IP del servidor>:8000` no responde.
 - **Usuarios:** el administrador es la cuenta de YankoSoft (correo de trabajo; contraseña en el gestor). **Pendiente:** su verificación en dos pasos, e invitar al dueño en **Team** con rol Admin u Owner y sus propios dos pasos.
 - **Servidor:** "This machine" (localhost).
 - **GitHub:** GitHub App **`toctar-github`** (en Integrations), instalada **solo** en `albertoamas/toctar`, con permisos de lectura (Contents, Metadata, Email), sin vistas previas por PR ni runners de Actions.
@@ -187,6 +187,46 @@ Para que el dueño pruebe la Entrega 2 en `pruebas.<dominio>` con clientes, órd
 7. **Cerrar el túnel y borrar `.env.pruebas`.**
 
 Para volver a empezar, se repite desde el paso 1.
+
+## Lentitud del 02/12/2026
+
+**Qué pasó:** el cliente usaba el panel y, cerca de las 10:20 y de las 11:20, las pantallas (y el sitio) tardaban 10 s o
+más o no cargaban; al crear una cotización le salió "Algo salió mal". Al desarrollador le pasaba lo mismo con wifi y
+datos de una misma empresa; a alguien con otra empresa le cargaba. Ya había pasado en pruebas el 17/11.
+
+**Qué se descartó, con datos:**
+
+- **El servidor:** 39 días sin reiniciarse, la app sin reinicios desde su despliegue, memoria y disco libres (el swap es
+  casi todo de Docker y Coolify, no de la app), sin tareas a esas horas (`journalctl`), CPU y disco planos en los
+  gráficos de Hetzner y ningún error en el registro de la app.
+- **La conexión de Cloudflare al servidor como corte:** en Cloudflare (Analytics → Origen), 100 % de alcance del origen
+  y 0 fallos de conexión; 0 errores 5xx a esas horas.
+
+**Qué se encontró:** con la nube naranja el viaje tiene dos tramos (la empresa de internet → Cloudflare en Río o
+Santiago → el servidor en Alemania). Ese día, lo que pasaba por Río (GIG) tardaba el doble que lo de Santiago (SCL), y
+entre las 10 y las 12 abrir la conexión de Cloudflare al servidor se triplicó (hasta 1,4 s). Cloudflare reintenta solo:
+esos pedidos figuran como correctos, pero llegan tarde. Hubo 17 pedidos cortados por el navegador (499) a las 10:00.
+
+**Qué se hizo:**
+
+- **Producción en nube gris** (`toctardetailing.com` y `www`, "Solo DNS") y el firewall abierto en 80 y 443. Pruebas,
+  Coolify y las fotos siguen en naranja: el mismo servidor por los dos caminos sirve de comparación. **Volver atrás:**
+  nube naranja en los dos registros, esperar 5 minutos y borrar las dos reglas "Any" del firewall.
+- **Un medidor dentro del servidor:** cada 30 s anota cuánto tarda la portada y `/api/salud` desde el propio servidor,
+  en `/root/medicion-toctar.log`. Si el cliente avisa una hora, se mira con `grep "T14:2" /root/medicion-toctar.log`
+  (la hora en UTC). Para pararlo: `pkill -f medicion-toctar`.
+- **En la app:** si la red se corta al guardar, el formulario se queda con lo escrito y dice "Se cortó la conexión y puede
+  que no se haya guardado…" (si se cortó después de guardar, sí quedó: hay que revisar antes de repetir) (antes, la pantalla de error lo borraba); y la pantalla de error del panel, si la causa fue la red, lo dice.
+  Las fotos y el video del sitio se guardan con caché de un año (su nombre nunca se repite).
+
+**Al medir desde la PC del desarrollador:** apagar WARP (la app 1.1.1.1). Cerrar la ventana no lo apaga: su servicio
+sigue y la conexión va por Cloudflare. Se comprueba en `https://pruebas.toctardetailing.com/cdn-cgi/trace`
+(`warp=off`).
+
+**Lo que sigue:** si con la nube gris no vuelve a pasar, el culpable era el camino por Cloudflare y se arma **Cloudflare
+Tunnel** (el servidor se conecta a Cloudflare en Frankfurt y el tráfico va por su red), para recuperar su protección
+sin ese tramo. Si vuelve a pasar igual, el problema es la empresa de internet, y la salida es acercar el servidor
+(EE. UU. o Brasil), a decidir con el dueño.
 
 ## Lo que falta
 
