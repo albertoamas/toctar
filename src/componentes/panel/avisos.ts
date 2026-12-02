@@ -21,8 +21,9 @@ export function avisarResultado(r: EstadoFormulario) {
 
 type Accion<E extends EstadoFormulario> = (previo: E, datos: FormData) => Promise<E>;
 
-/** Lo que se dice cuando el pedido no llegó al servidor o su respuesta no volvió (02/12: se cortaba la red). */
-export const SIN_CONEXION = "No se guardó: se cortó la conexión. Revisa tu internet y vuelve a intentar; lo que escribiste sigue aquí.";
+/** Lo que se dice cuando el pedido no llegó al servidor o su respuesta no volvió (02/12: se cortaba la red). Si se cortó
+ * después de guardar, quedó guardado: por eso "puede que no", y revisar antes de repetir (no duplicar una cotización). */
+export const SIN_CONEXION = "Se cortó la conexión y puede que no se haya guardado. Revisa la lista antes de volver a intentar; lo que escribiste sigue aquí.";
 
 /**
  * Si el error es de la red y no del servidor: el navegador no pudo mandar el pedido o no recibió la respuesta (cada
