@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { archivo } from "@/db/esquema";
-import { borrarArchivo, leerArchivo, subirArchivo, urlArchivo, urlArchivoPrivado, type Visibilidad } from "@/lib/almacenamiento";
+import { borrarArchivo, leerArchivo, subirArchivo, urlArchivo, urlFotoPrivada, type Visibilidad } from "@/lib/almacenamiento";
 import { BYTES_MAXIMOS_FOTO, TIPOS_FOTO } from "@/lib/formato-fotos";
 import { convertirAWebp } from "@/lib/imagen";
 
@@ -213,8 +213,8 @@ export function urlsFoto(fila: FilaFoto): UrlsFoto {
   };
 }
 
-/** Enlaces firmados y temporales de una foto privada. Llamarla solo después de verificar el permiso. */
+/** Enlaces firmados y temporales de una foto privada, los mismos durante la hora (el navegador la guarda). Llamarla solo después de verificar el permiso. */
 export async function urlsFotoPrivada(fila: FilaFoto): Promise<UrlsFoto> {
-  const [url, miniatura] = await Promise.all([urlArchivoPrivado(fila.clave), urlArchivoPrivado(fila.miniaturaClave ?? fila.clave)]);
+  const [url, miniatura] = await Promise.all([urlFotoPrivada(fila.clave), urlFotoPrivada(fila.miniaturaClave ?? fila.clave)]);
   return { url, miniatura, ancho: fila.ancho, alto: fila.alto };
 }
