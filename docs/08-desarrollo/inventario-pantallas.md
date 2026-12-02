@@ -110,7 +110,7 @@ Antes cada lista armaba su buscador, sus filtros y su orden a su manera. Prototi
 | Pantalla | Pestañas | Buscador | Filtros | A la derecha | Resumen |
 |---|---|---|---|---|---|
 | Clientes | — | ✓ | — | Desactivados | — |
-| Cotizaciones | Pendientes, Aceptadas, Rechazadas (con cuenta) | ✓ | — | — | — |
+| Cotizaciones | Pendientes y Por reservar (con cuenta), Historial (filtro por estado) | ✓ | — | — | — |
 | Órdenes | En el taller, Entregadas | ✓ en las dos (en el taller, nuevo) | Por estado, en el taller | — | — |
 | Saldos | — | ✓ | — | Ordenar | El total y cuántas |
 | Reclamos | Pendientes (con cuenta, la que abre), Todos | — | — | — | — |

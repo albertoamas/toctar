@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { consultar, crearClienteEnBase, crearCotizacionEnBase, crearUsuario, ingresar } from "./apoyo";
+import { consultar, crearClienteEnBase, crearCotizacionEnBase, crearUsuario, elegirEnBarra, ingresar } from "./apoyo";
 
 // Seguimiento de las cotizaciones (HU-28, pedido 23). Especificación: docs/08-desarrollo/etapas/P23-cotizacion-directa.md §9.
 // Cada proyecto (celular o escritorio) usa sus propios clientes; las cotizaciones se crean directo en la base.
@@ -40,22 +40,36 @@ test("pendientes por antigüedad, con su total y su número; las que esperan res
   await expect(pestanas(page).getByRole("link", { name: /^Pendientes \d+$/ })).toHaveAttribute("aria-current", "page");
   await expect(fila(page, `Sin respuesta ${s}`)).toContainText("Sin respuesta hace 9 días");
   await expect(fila(page, `Sin respuesta ${s}`)).toContainText("500 Bs");
-  await expect(fila(page, `Sin respuesta ${s}`)).toContainText(`2040-${n}001`);
+  // El número, en la ficha y el historial: la tarjeta lleva lo que decide (01/12)
+  await expect(fila(page, `Sin respuesta ${s}`)).not.toContainText(`2040-${n}001`);
   await expect(fila(page, `Reciente ${s}`)).toContainText("hace 3 días");
   await expect(fila(page, `Reciente ${s}`)).not.toContainText("Sin respuesta");
   await expect(fila(page, `De hoy ${s}`)).toContainText("hoy");
   await expect(fila(page, `Ya rechazada ${s}`)).toHaveCount(0);
 
-  // Las que llevan más tiempo sin respuesta primero (RF-35)
-  const textos = await filas(page).allInnerTexts();
-  const posicion = (nombre: string) => textos.findIndex((t) => t.includes(nombre));
+  // Las más nuevas primero (01/12: una recién creada caía al final); «Ordenar: Más antiguas», las que más esperan primero
+  const posiciones = async () => {
+    const textos = await filas(page).allInnerTexts();
+    return (nombre: string) => textos.findIndex((t) => t.includes(nombre));
+  };
+  let posicion = await posiciones();
+  expect(posicion(`De hoy ${s}`)).toBeLessThan(posicion(`Reciente ${s}`));
+  expect(posicion(`Reciente ${s}`)).toBeLessThan(posicion(`Sin respuesta ${s}`));
+  await elegirEnBarra(page, "Ordenar", /^Más antiguas/);
+  await expect(page).toHaveURL(/orden=antiguas/);
+  await expect(filas(page).first()).toContainText(`Sin respuesta ${s}`);
+  posicion = await posiciones();
   expect(posicion(`Sin respuesta ${s}`)).toBeLessThan(posicion(`Reciente ${s}`));
   expect(posicion(`Reciente ${s}`)).toBeLessThan(posicion(`De hoy ${s}`));
 
-  await pestanas(page).getByRole("link", { name: /^Rechazadas/ }).click();
-  await expect(page).toHaveURL(/\?vista=rechazadas&q=2040-/);
-  await expect(pestanas(page).getByRole("link", { name: /^Rechazadas/ })).toHaveAttribute("aria-current", "page");
-  // Una rechazada no se resalta, y la pestaña ya dice su estado: no se repite
+  // Las rechazadas, en el historial (recorrido visual, 01/12): con las aceptadas, cada fila dice su estado
+  await pestanas(page).getByRole("link", { name: "Historial", exact: true }).click();
+  await expect(page).toHaveURL(/\?vista=historial&q=2040-/);
+  await expect(pestanas(page).getByRole("link", { name: "Historial", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(fila(page, `Ya rechazada ${s}`)).toContainText("Rechazada");
+  // Una rechazada no se resalta; filtradas, el estado ya se sabe y no se repite
+  await elegirEnBarra(page, "Filtrar por estado", /^Rechazadas/);
+  await expect(page).toHaveURL(/estado=rechazadas/);
   await expect(fila(page, `Ya rechazada ${s}`)).toContainText("hace 2 días");
   await expect(fila(page, `Ya rechazada ${s}`)).not.toContainText("Sin respuesta");
   await expect(fila(page, `Ya rechazada ${s}`)).not.toContainText("Rechazada");
@@ -76,16 +90,17 @@ test("se busca por placa o número, y las pestañas cuentan lo encontrado", asyn
   await expect(filas(page)).toHaveCount(1);
   await expect(fila(page, `Buscada ${s}`)).toBeVisible();
   await expect(pestanas(page).getByRole("link", { name: "Pendientes 1" })).toBeVisible();
-  // La cuenta, solo en "Pendientes" (sistema de listas, 01/12): "Aceptadas" ya no la lleva
-  await expect(pestanas(page).getByRole("link", { name: "Aceptadas", exact: true })).toBeVisible();
+  // La cuenta, en lo que pide algo: una aceptada sin fecha está "Por reservar"; el historial no la lleva (01/12)
+  await expect(pestanas(page).getByRole("link", { name: "Por reservar 1" })).toBeVisible();
+  await expect(pestanas(page).getByRole("link", { name: "Historial", exact: true })).toBeVisible();
   // La pestaña conserva la búsqueda
-  await pestanas(page).getByRole("link", { name: "Aceptadas", exact: true }).click();
+  await pestanas(page).getByRole("link", { name: "Por reservar 1" }).click();
   await expect(fila(page, `Aceptada buscada ${s}`)).toBeVisible();
   await expect(buscador).toHaveValue(`bu28${s}`);
 
   await buscador.fill(`2041-${n}001`);
   await expect(page).toHaveURL(new RegExp(`q=2041-${n}001`));
-  await expect(page.getByText(`Ninguna cotización aceptada coincide con «2041-${n}001».`)).toBeVisible();
+  await expect(page.getByText(`Ninguna cotización por reservar coincide con «2041-${n}001».`)).toBeVisible();
   await expect(pestanas(page).getByRole("link", { name: "Pendientes 1" })).toBeVisible();
 });
 

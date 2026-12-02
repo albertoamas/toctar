@@ -7,7 +7,7 @@ import { ajustarPagina, POR_PAGINA } from "@/lib/paginacion";
 import { cliente, consulta, cotizacion, cotizacionLinea, trabajo, vehiculo } from "@/db/esquema";
 import type { EstadoConsulta, MotivoPerdida } from "@/db/esquema/consultas";
 import { escaparLike, nombreVehiculo, normalizarBusqueda } from "@/modulos/clientes/reglas";
-import { VISTAS, type Vista } from "../reglas";
+import { ESTADOS_HISTORIAL, type EstadoHistorial, type Vista } from "../reglas";
 import { conReservaActiva, esInteresado, nombreDeQuien, placaDeQuien, sinFecha, telefonoDeQuien, tieneVersiones } from "./comun";
 
 // Lecturas de las cotizaciones (C2, P23, P39, P40, P47). Quien las llama ya pasó por su permiso (Cotizaciones;
@@ -124,23 +124,45 @@ function coincide(q: string): SQL | undefined {
   );
 }
 
-/** Pendientes, las que llevan más tiempo sin respuesta primero (RF-35); Aceptadas, primero las que esperan fecha (pedido 31); y la historia, las más nuevas primero. */
-function ordenDe(vista: Vista) {
-  if (vista === "pendientes") return [asc(consulta.ultimoMovimientoAt), asc(consulta.id)];
-  return [...(vista === "aceptadas" ? [desc(sinFecha)] : []), desc(consulta.ultimoMovimientoAt), desc(consulta.id)];
+/**
+ * Qué entra en cada pestaña (recorrido visual, 01/12): las pendientes; las aceptadas sin reserva activa; y en el
+ * historial, las aceptadas con su reserva y las rechazadas (o solo unas, con el filtro).
+ */
+function deLaVista(vista: Vista, estado: EstadoHistorial | null = null): SQL | undefined {
+  if (vista === "pendientes") return eq(consulta.estado, "cotizado");
+  if (vista === "reservar") return sinFecha;
+  const aceptadas = and(eq(consulta.estado, ESTADOS_HISTORIAL.aceptadas), conReservaActiva);
+  const rechazadas = eq(consulta.estado, ESTADOS_HISTORIAL.rechazadas);
+  return estado === "aceptadas" ? aceptadas : estado === "rechazadas" ? rechazadas : or(aceptadas, rechazadas);
 }
 
-/** Todas las pendientes, las que llevan más tiempo sin respuesta primero: para Inicio. */
+/**
+ * Las más nuevas primero (01/12: con las que más esperan primero, una recién creada caía al final o en la página 2 y no
+ * se encontraba); con `antiguas`, las que llevan más tiempo así, primero. Las olvidadas igual se ven: el aviso «Sin
+ * respuesta» y Inicio.
+ */
+function ordenDe(antiguas: boolean) {
+  return antiguas ? [asc(consulta.ultimoMovimientoAt), asc(consulta.id)] : [desc(consulta.ultimoMovimientoAt), desc(consulta.id)];
+}
+
+/** Todas las pendientes, las que llevan más tiempo sin respuesta primero (RF-35): para Inicio, «la más antigua». */
 export async function cotizacionesPendientes(): Promise<FilaCotizacion[]> {
-  return (await filas(eq(consulta.estado, VISTAS.pendientes)).orderBy(...ordenDe("pendientes"))).map(aFila);
+  return (await filas(deLaVista("pendientes")).orderBy(...ordenDe(true))).map(aFila);
 }
 
 /**
  * Las cotizaciones de una pestaña, de a páginas (17/11): antes, Aceptadas y Rechazadas mostraban las 50 más recientes y
  * pedían buscar. Cuenta las de la pestaña (con la búsqueda) y trae solo la página pedida.
  */
-export async function listarCotizaciones(datos: { vista: Vista; q: string; pagina: number }): Promise<{ cotizaciones: FilaCotizacion[]; total: number; pagina: number; paginas: number }> {
-  const donde = and(eq(consulta.estado, VISTAS[datos.vista]), coincide(datos.q));
+export async function listarCotizaciones(datos: {
+  vista: Vista;
+  estado: EstadoHistorial | null;
+  q: string;
+  pagina: number;
+  /** Las que llevan más tiempo así, primero ("Ordenar: Más antiguas"). */
+  antiguas: boolean;
+}): Promise<{ cotizaciones: FilaCotizacion[]; total: number; pagina: number; paginas: number }> {
+  const donde = and(deLaVista(datos.vista, datos.estado), coincide(datos.q));
   const [{ total }] = await db
     .select({ total: count() })
     .from(consulta)
@@ -150,7 +172,7 @@ export async function listarCotizaciones(datos: { vista: Vista; q: string; pagin
     .where(donde);
   const { pagina, paginas } = ajustarPagina(datos.pagina, total);
   const encontradas = await filas(donde)
-    .orderBy(...ordenDe(datos.vista))
+    .orderBy(...ordenDe(datos.antiguas))
     .limit(POR_PAGINA)
     .offset((pagina - 1) * POR_PAGINA);
   return { cotizaciones: await conMiniaturas(encontradas.map(aFila)), total, pagina, paginas };
@@ -161,16 +183,18 @@ export async function listarCotizaciones(datos: { vista: Vista; q: string; pagin
  * versiones (la unión con la versión que vale): las consultas de antes sin cotizar no cuentan.
  */
 export async function contarPorVista(q: string): Promise<Record<Vista, number>> {
-  const porEstado = await db
-    .select({ estado: consulta.estado, total: count() })
+  const [fila] = await db
+    .select({
+      pendientes: sql<number>`count(*) filter (where ${deLaVista("pendientes")})`.mapWith(Number),
+      reservar: sql<number>`count(*) filter (where ${deLaVista("reservar")})`.mapWith(Number),
+      historial: sql<number>`count(*) filter (where ${deLaVista("historial")})`.mapWith(Number),
+    })
     .from(consulta)
     .innerJoin(cotizacion, versionActual)
     .leftJoin(cliente, eq(consulta.clienteId, cliente.id))
     .leftJoin(vehiculo, eq(consulta.vehiculoId, vehiculo.id))
-    .where(coincide(q))
-    .groupBy(consulta.estado);
-  const de = (estado: EstadoConsulta) => porEstado.find((f) => f.estado === estado)?.total ?? 0;
-  return { pendientes: de(VISTAS.pendientes), aceptadas: de(VISTAS.aceptadas), rechazadas: de(VISTAS.rechazadas) };
+    .where(coincide(q));
+  return fila;
 }
 
 /** Las cotizaciones de un cliente, de la más nueva a la más vieja (su ficha). */

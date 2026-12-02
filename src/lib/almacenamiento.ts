@@ -77,6 +77,30 @@ export async function urlArchivoPrivado(clave: string, opciones: { nombre?: stri
   return getSignedUrl(obtenerCliente(), comando, { expiresIn: SEGUNDOS_ENLACE_PRIVADO });
 }
 
+/**
+ * Cuánto dura igual el enlace de una foto privada (01/12): firmado de nuevo en cada pantalla, cambiaba cada segundo y el
+ * navegador volvía a bajar cada foto en cada visita. Ahora todas las firmas de una misma hora son la misma dirección, y
+ * el navegador la guarda (solo él: `private`, ninguna caché intermedia). Vence al terminar la hora más los 15 minutos
+ * de siempre: un enlace copiado sirve entre 15 y 75 minutos.
+ */
+const SEGUNDOS_VENTANA_FOTO = 60 * 60;
+
+/** Desde cuándo se firma una foto y cuánto dura su enlace: lo mismo durante toda la hora. */
+export function firmaDeFoto(ahora: number = Date.now()): { desde: Date; segundos: number } {
+  const inicio = Math.floor(ahora / 1000 / SEGUNDOS_VENTANA_FOTO) * SEGUNDOS_VENTANA_FOTO;
+  return { desde: new Date(inicio * 1000), segundos: SEGUNDOS_VENTANA_FOTO + SEGUNDOS_ENLACE_PRIVADO };
+}
+
+/**
+ * Enlace firmado a una foto del bucket privado, el mismo durante toda la hora (`firmaDeFoto`), para que el navegador la
+ * guarde. Solo para fotos: los PDF siguen con `urlArchivoPrivado`. Llamarla solo después de verificar permisos.
+ */
+export async function urlFotoPrivada(clave: string, ahora: number = Date.now()): Promise<string> {
+  const { desde, segundos } = firmaDeFoto(ahora);
+  const comando = new GetObjectCommand({ Bucket: bucket("privado"), Key: clave, ResponseCacheControl: `private, max-age=${SEGUNDOS_VENTANA_FOTO}` });
+  return getSignedUrl(obtenerCliente(), comando, { signingDate: desde, expiresIn: segundos });
+}
+
 /** El contenido de un archivo, para armar documentos (el logo y las fotos del PDF de la cotización). */
 export async function leerArchivo(clave: string, visibilidad: Visibilidad): Promise<Buffer> {
   const r = await obtenerCliente().send(new GetObjectCommand({ Bucket: bucket(visibilidad), Key: clave }));

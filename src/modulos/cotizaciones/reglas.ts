@@ -34,9 +34,37 @@ export const NOMBRE_MOTIVO: Record<MotivoPerdida, string> = { precio: "Precio", 
 /** Los motivos, del texto de cada uno y no del esquema de la base: así no se arrastra Drizzle al navegador. */
 export const MOTIVOS = Object.keys(NOMBRE_MOTIVO) as [MotivoPerdida, ...MotivoPerdida[]];
 
-/** Pestañas de la lista, cada una con su estado. */
-export const VISTAS = { pendientes: "cotizado", aceptadas: "confirmado", rechazadas: "perdido" } as const satisfies Record<string, EstadoConsulta>;
-export type Vista = keyof typeof VISTAS;
+/**
+ * Pestañas de la lista (recorrido visual, 01/12): por lo que hay que hacer. "Pendientes", las enviadas que esperan
+ * respuesta; "Por reservar", las aceptadas sin fecha; e "Historial", lo que ya terminó (aceptadas con su reserva y
+ * rechazadas), filtrable por estado. Antes eran Pendientes, Aceptadas y Rechazadas: los trabajos terminados quedaban
+ * para siempre en Aceptadas, entre las pocas que esperaban fecha.
+ */
+export const VISTAS = ["pendientes", "reservar", "historial"] as const;
+export type Vista = (typeof VISTAS)[number];
+
+/** "Ordenar" de la lista (`?orden=`): la primera, la de siempre (las más nuevas primero). */
+export const ORDENES_LISTA = [
+  { valor: "recientes", texto: "Más recientes" },
+  { valor: "antiguas", texto: "Más antiguas" },
+];
+
+/** El filtro del historial (`?estado=`), cada uno con su estado. */
+export const ESTADOS_HISTORIAL = { aceptadas: "confirmado", rechazadas: "perdido" } as const satisfies Record<string, EstadoConsulta>;
+export type EstadoHistorial = keyof typeof ESTADOS_HISTORIAL;
+
+/**
+ * La pestaña y el filtro de la dirección. Las direcciones de antes siguen sirviendo: `?vista=aceptadas` lleva a "Por
+ * reservar" (lo que pedía Inicio) y `?vista=rechazadas`, al historial con las rechazadas. hasOwn y no `in`:
+ * `?vista=__proto__` no es una pestaña.
+ */
+export function leerVista(vista: unknown, estado: unknown): { vista: Vista; estado: EstadoHistorial | null } {
+  if (vista === "aceptadas") return { vista: "reservar", estado: null };
+  if (vista === "rechazadas") return { vista: "historial", estado: "rechazadas" };
+  const v: Vista = typeof vista === "string" && (VISTAS as readonly string[]).includes(vista) ? (vista as Vista) : "pendientes";
+  const e = v === "historial" && typeof estado === "string" && Object.hasOwn(ESTADOS_HISTORIAL, estado) ? (estado as EstadoHistorial) : null;
+  return { vista: v, estado: e };
+}
 
 /**
  * Cambios de estado (RF-30): una pendiente se acepta (con "Aceptó" o al reservarla, pedido 31), se rechaza o
