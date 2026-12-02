@@ -73,6 +73,14 @@ export function SelectorVer({ valor, parametro = "ver" }: { valor: string; param
   return <SelectorLista titulo="Ver" opciones={opciones} />;
 }
 
+/**
+ * Un filtro por un parámetro de la dirección ("Estado: Todas ▾" por `?estado=`), sin cuentas: la primera opción, sin
+ * parámetro. Lee la dirección: va dentro de un Suspense.
+ */
+export function SelectorParametro({ titulo, etiqueta, parametro, opciones }: { titulo: string; etiqueta: string; parametro: string; opciones: { valor: string; texto: string }[] }) {
+  return <SelectorLista titulo={titulo} etiqueta={etiqueta} opciones={useOpcionesDeParametro(parametro, opciones)} />;
+}
+
 /** "Ordenar: Más antiguas ▾" por `?orden=`; la primera opción es la de siempre. Lee la dirección: va dentro de un Suspense. */
 export function SelectorOrden({ opciones, parametro = "orden" }: { opciones: { valor: string; texto: string }[]; parametro?: string }) {
   return <SelectorLista titulo="Ordenar" opciones={useOpcionesDeParametro(parametro, opciones)} />;
