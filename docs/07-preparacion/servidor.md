@@ -215,8 +215,8 @@ esos pedidos figuran como correctos, pero llegan tarde. Hubo 17 pedidos cortados
 - **Un medidor dentro del servidor:** cada 30 s anota cuánto tarda la portada y `/api/salud` desde el propio servidor,
   en `/root/medicion-toctar.log`. Si el cliente avisa una hora, se mira con `grep "T14:2" /root/medicion-toctar.log`
   (la hora en UTC). Para pararlo: `pkill -f medicion-toctar`.
-- **En la app:** si la red se corta al guardar, el formulario se queda con lo escrito y dice "No se guardó: se cortó la
-  conexión…" (antes, la pantalla de error lo borraba); y la pantalla de error del panel, si la causa fue la red, lo dice.
+- **En la app:** si la red se corta al guardar, el formulario se queda con lo escrito y dice "Se cortó la conexión y puede
+  que no se haya guardado…" (si se cortó después de guardar, sí quedó: hay que revisar antes de repetir) (antes, la pantalla de error lo borraba); y la pantalla de error del panel, si la causa fue la red, lo dice.
   Las fotos y el video del sitio se guardan con caché de un año (su nombre nunca se repite).
 
 **Al medir desde la PC del desarrollador:** apagar WARP (la app 1.1.1.1). Cerrar la ventana no lo apaga: su servicio

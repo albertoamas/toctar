@@ -19,7 +19,7 @@ test("si la red se corta al guardar, el formulario se queda con lo escrito, avis
     ruta.request().method() === "POST" ? ruta.abort("internetdisconnected") : ruta.continue();
   await page.route("**/panel/clientes/nuevo*", sinRed);
   await page.getByRole("button", { name: "Crear cliente" }).click();
-  await expect(page.getByText("No se guardó: se cortó la conexión.", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("Se cortó la conexión y puede que no se haya guardado.", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Algo salió mal" })).toHaveCount(0);
   await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue(nombre);
 
