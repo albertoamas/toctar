@@ -13,6 +13,7 @@ import { Checkbox } from "@/componentes/ui/checkbox";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { entregarVehiculo } from "../acciones/entrega";
 import { FirmaDelCliente } from "./firma-del-cliente";
+import { aSalvo } from "@/componentes/panel/avisos";
 
 // HU-36: confirmar la entrega (CU-19). Sin saldo, un botón. Con saldo, solo quien puede autorizarlo (el dueño o un
 // encargado con el permiso, RN-13) ve la casilla que lo confirma; quien no, ve por qué no puede. El servidor lo vuelve
@@ -40,10 +41,10 @@ type Props = {
 export function FormularioEntrega({ id, volver, conDeuda, saldo, puedeAutorizar, cliente, alEntregar, cobro }: Props) {
   // La firma vive en el estado (no es un campo del formulario): se suma al enviar, como archivo
   const [firma, setFirma] = useState<Blob | null>(null);
-  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(async (previo, datos) => {
+  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(aSalvo(async (previo, datos) => {
     if (firma && !datos.get("sinFirma")) datos.set("firma", new File([firma], "firma.png", { type: "image/png" }));
     return entregarVehiculo(previo, datos);
-  }, {});
+  }), {});
   const formulario = useRef<HTMLFormElement>(null);
   useFocoEnError(formulario, estado);
   // El valor en un campo oculto propio: la casilla de base-ui se vaciaba al reiniciarse el formulario

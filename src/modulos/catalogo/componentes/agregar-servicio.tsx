@@ -12,6 +12,7 @@ import { Button } from "@/componentes/ui/button";
 import { Input } from "@/componentes/ui/input";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { crearServicio } from "../acciones";
+import { aSalvo } from "@/componentes/panel/avisos";
 
 // HU-19: alta de un servicio con su nombre y su duración, en un modal desde la lista del catálogo (pulido 7.2: dos
 // campos no necesitan una pantalla). Al crearlo se abre su ficha, con sus precios para cargar; su página en el sitio se
@@ -34,7 +35,7 @@ export function AgregarServicio() {
 }
 
 function FormularioNuevoServicio() {
-  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(crearServicio, {});
+  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(aSalvo(crearServicio), {});
   const e = estado.errores ?? {};
   const formulario = useRef<HTMLFormElement>(null);
   useFocoEnError(formulario, estado);

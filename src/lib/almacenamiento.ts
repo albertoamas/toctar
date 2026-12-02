@@ -41,9 +41,16 @@ function bucket(visibilidad: Visibilidad): string {
   return variable(visibilidad === "privado" ? "S3_BUCKET_PRIVADO" : "S3_BUCKET");
 }
 
+/**
+ * Lo público (fotos y video del sitio) se guarda por un año en el navegador y en Cloudflare: su clave nunca se
+ * reutiliza, así que un archivo nunca cambia (02/12: el video de la portada se volvía a bajar cada 4 horas).
+ */
+export const CACHE_PUBLICO = "public, max-age=31536000, immutable";
+
 /** Guarda un archivo y devuelve su clave. Una clave nunca se reutiliza: los PDF enviados no cambian (RN-02). */
 export async function subirArchivo(clave: string, contenido: Uint8Array, tipo: string, visibilidad: Visibilidad = "publico"): Promise<string> {
-  await obtenerCliente().send(new PutObjectCommand({ Bucket: bucket(visibilidad), Key: clave, Body: contenido, ContentType: tipo }));
+  const cache = visibilidad === "publico" ? { CacheControl: CACHE_PUBLICO } : {};
+  await obtenerCliente().send(new PutObjectCommand({ Bucket: bucket(visibilidad), Key: clave, Body: contenido, ContentType: tipo, ...cache }));
   return clave;
 }
 

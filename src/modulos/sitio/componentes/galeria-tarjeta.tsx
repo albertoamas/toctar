@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import { EyeOffIcon, PencilIcon } from "lucide-react";
 import { useFocoEnError } from "@/componentes/foco-en-error";
-import { avisarResultado } from "@/componentes/panel/avisos";
+import { aSalvo, avisarResultado } from "@/componentes/panel/avisos";
 import { Campo } from "@/componentes/panel/campo";
 import { Selector } from "@/componentes/panel/selector";
 import { Button } from "@/componentes/ui/button";
@@ -103,12 +103,12 @@ export function Tarjeta({
 
 function EditarItem({ item, servicios }: { item: ItemGaleria; servicios: Servicio[] }) {
   const cerrar = useCerrarModal();
-  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(async (previo, datos) => {
+  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(aSalvo(async (previo, datos) => {
     const r = await guardarGaleriaItem(previo, datos);
     avisarResultado(r);
     if (r.ok) cerrar();
     return r;
-  }, {});
+  }), {});
   const e = estado.errores ?? {};
   const prefijo = `galeria-${item.id}`;
   const formulario = useRef<HTMLFormElement>(null);
