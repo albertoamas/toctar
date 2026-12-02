@@ -150,7 +150,7 @@ async function Contenido() {
         accion: ve("agenda") ? "Reservar" : "Ver",
       }),
       (c) => ({
-        href: ve("agenda") ? "/panel/agenda" : "/panel/cotizaciones?vista=aceptadas",
+        href: ve("agenda") ? "/panel/agenda" : "/panel/cotizaciones?vista=reservar",
         icono: CalendarClockIcon,
         titulo: `${aceptadas?.length ?? 0} aceptadas sin fecha`,
         detalle: `La que más espera: ${c.cliente}`,

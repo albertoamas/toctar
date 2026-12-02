@@ -511,10 +511,10 @@ test("la lista dice cuándo se envió, aceptó o rechazó, y por qué se perdió
   await crearClienteEnBase({ nombre: `Perdida ${s}`, telefono: `5917${info.project.name === "celular" ? 3 : 4}2509${info.retry}0`, placa: `LR25${s}1` });
   await crearCotizacionEnBase({ placa: `LR25${s}1`, numero: `2026-95${info.project.name === "celular" ? 1 : 2}${info.retry}`, estado: "perdido", dias: 4 });
   await ingresarComoDueno(page);
-  await page.goto(`/panel/cotizaciones?vista=rechazadas&q=LR25${s}1`);
+  await page.goto(`/panel/cotizaciones?vista=historial&estado=rechazadas&q=LR25${s}1`);
   const fila = page.getByRole("list", { name: "Cotizaciones" }).or(page.getByRole("table", { name: "Cotizaciones" })).getByRole("link").filter({ hasText: `Perdida ${s}` });
   await expect(fila).toContainText("Precio");
   await expect(fila).toContainText("hace 4 días");
-  // La tabla de la computadora titula la columna con lo que mide
+  // Filtrado por estado, la tabla de la computadora titula la columna con lo que mide
   if (info.project.name === "escritorio") await expect(page.getByRole("main").getByText("Rechazada", { exact: true })).toBeVisible();
 });

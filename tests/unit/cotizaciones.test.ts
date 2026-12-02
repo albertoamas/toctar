@@ -24,6 +24,8 @@ import {
   sePuedeReservar,
   transicionPermitida,
   VISTAS,
+  ESTADOS_HISTORIAL,
+  leerVista,
 } from "@/modulos/cotizaciones/reglas";
 
 // Cotizaciones (HU-25, pedido 23): totales, número, precio sugerido, validez, la validación del formulario (RF-31,
@@ -197,7 +199,19 @@ test("se reserva la pendiente o la aceptada sin fecha (pedido 31); nunca dos vec
 
 test("los estados se llaman como en el taller: pendiente, aceptada y rechazada", () => {
   expect([NOMBRE_ESTADO.cotizado, NOMBRE_ESTADO.confirmado, NOMBRE_ESTADO.perdido]).toEqual(["Pendiente", "Aceptada", "Rechazada"]);
-  expect(VISTAS).toEqual({ pendientes: "cotizado", aceptadas: "confirmado", rechazadas: "perdido" });
+  expect(ESTADOS_HISTORIAL).toEqual({ aceptadas: "confirmado", rechazadas: "perdido" });
+});
+
+test("las pestañas van por lo que hay que hacer, y las direcciones de antes siguen sirviendo", () => {
+  expect(VISTAS).toEqual(["pendientes", "reservar", "historial"]);
+  expect(leerVista(undefined, undefined)).toEqual({ vista: "pendientes", estado: null });
+  expect(leerVista("reservar", "rechazadas")).toEqual({ vista: "reservar", estado: null }); // el filtro, solo en el historial
+  expect(leerVista("historial", "aceptadas")).toEqual({ vista: "historial", estado: "aceptadas" });
+  expect(leerVista("historial", "__proto__")).toEqual({ vista: "historial", estado: null });
+  expect(leerVista("__proto__", undefined)).toEqual({ vista: "pendientes", estado: null });
+  // Las de antes: Aceptadas era lo que esperaba fecha (Inicio); Rechazadas, el historial filtrado
+  expect(leerVista("aceptadas", undefined)).toEqual({ vista: "reservar", estado: null });
+  expect(leerVista("rechazadas", undefined)).toEqual({ vista: "historial", estado: "rechazadas" });
 });
 
 test("los días se cuentan por fecha de Bolivia, no por horas", () => {

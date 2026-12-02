@@ -138,7 +138,7 @@ Todas las listas, de arriba abajo, en este orden; cada una pone solo lo que nece
 
 | Para | Control | Regla |
 |---|---|---|
-| Cambiar *qué* se mira (por estado o momento) | `Pestanas` | La cuenta, solo si es algo por atender ("Pendientes 24"); no en lo que es historia ("Aceptadas", "Todos") |
+| Cambiar *qué* se mira (por estado o momento) | `Pestanas` | La cuenta, solo si es algo por atender ("Pendientes 24"); no en lo que es historia ("Historial", "Todos") |
 | Recortar dentro de una vista (estado, categoría) | `Filtros` → `SelectorLista` ("Estado: Todas ▾") | Cada opción con su cuenta. Ya no son píldoras: en el celular se salían de la pantalla |
 | Ordenar | `SelectorOrden` ("Ordenar: Más antiguas ▾") | La primera opción es la de siempre, sin parámetro |
 | Los desactivados | `SelectorVer` ("Ver: Activos ▾") | Una sola palabra, "Desactivados", en Clientes, Usuarios y Catálogo |
@@ -206,7 +206,7 @@ buscar, los 8 clientes más recientes. Con una sola opción, ya viene marcada.
 
 Todo estado va en una **insignia** (`Insignia`, la píldora con fondo) y todo lo que pide hacer algo, en una **alerta**
 (`Alerta`: la misma píldora con un ícono en lugar del punto, para no depender del color). Cada cosa lleva **un solo
-estado y, como mucho, una alerta**; donde la pestaña ya dice el estado (Pendientes, Aceptadas), va solo la alerta. Los
+estado y, como mucho, una alerta**; donde la pestaña ya dice el estado (Pendientes, Por reservar), va solo la alerta. Los
 colores, como las insignias de Atlassian y Shopify Polaris (el detalle, en `src/lib/tonos.ts`):
 
 | Color | Significa | Ejemplos |

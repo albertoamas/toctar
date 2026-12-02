@@ -6,7 +6,7 @@ import { CeldaConFoto } from "@/componentes/panel/miniatura";
 import { cantidad } from "@/lib/cantidad";
 import { fechaConMes, fechaEnBolivia } from "@/lib/fechas";
 import type { FilaCotizacion } from "../consultas/lista";
-import { bs, diasDesde, NOMBRE_ESTADO, NOMBRE_MOTIVO, sinRespuesta, textoDias, TONO_ESTADO, type Vista } from "../reglas";
+import { bs, diasDesde, NOMBRE_ESTADO, NOMBRE_MOTIVO, sinRespuesta, textoDias, TONO_ESTADO } from "../reglas";
 import { conDesde } from "@/lib/volver";
 
 // Cotizaciones en una tabla (pedido 23; pedido 26): en Cotizaciones y en la ficha del cliente. Cada fila: el número, el
@@ -26,17 +26,14 @@ type Props = {
   conEstado?: boolean;
   /** La pantalla de la que salen sus enlaces: "Volver" lleva ahí, con su pestaña y búsqueda (pedido 43). */
   desde?: string;
-  /** La pestaña: el título de la columna del tiempo y lo que dice cada fila. */
-  vista?: Vista;
+  /** Sin el estado, el título de la columna del tiempo: desde cuándo está así ("Aceptada", "Rechazada"). */
+  tituloTiempo?: string;
 };
-
-/** Qué mide la columna del tiempo en cada pestaña: desde cuándo está así. */
-const TITULO_TIEMPO: Record<Vista, string> = { pendientes: "Enviada", aceptadas: "Aceptada", rechazadas: "Rechazada" };
 
 /** Una columna con lo que pone en cada fila: van juntas, así una celda no cae bajo el título de otra. */
 type Columna = ColumnaTabla & { celda: (c: FilaCotizacion) => React.ReactNode };
 
-export function ListaCotizaciones({ cotizaciones, umbral, sinCliente = false, conEstado = true, desde, vista }: Props) {
+export function ListaCotizaciones({ cotizaciones, umbral, sinCliente = false, conEstado = true, desde, tituloTiempo }: Props) {
   const hoy = new Date();
   const hoyBolivia = fechaEnBolivia(hoy);
   const columnas: (Columna | false)[] = [
@@ -64,7 +61,7 @@ export function ListaCotizaciones({ cotizaciones, umbral, sinCliente = false, co
     { titulo: "Servicios", ancho: "minmax(0,1.6fr)", movil: "detalle", celda: (c) => c.servicios },
     { titulo: "Total", ancho: "7rem", alinear: "derecha", movil: "estado", celda: (c) => <span className="font-semibold tabular-nums">{bs(c.total)}</span> },
     {
-      titulo: conEstado ? "Estado" : vista ? TITULO_TIEMPO[vista] : "Movimiento",
+      titulo: conEstado ? "Estado" : (tituloTiempo ?? "Movimiento"),
       // Con lugar para «No respondió · hace 12 días» en un renglón
       ancho: "minmax(13rem,1.1fr)",
       movil: "detalle",
@@ -83,7 +80,8 @@ export function ListaCotizaciones({ cotizaciones, umbral, sinCliente = false, co
             {/* Rechazada: por qué se perdió, y después hace cuánto */}
             {c.estado === "perdido" && c.motivo && (
               <span className="flex flex-wrap items-center gap-x-2 whitespace-nowrap">
-                <Insignia tono="peligro">{NOMBRE_MOTIVO[c.motivo]}</Insignia>
+                {/* Con la insignia del estado al lado (el historial con todas), el motivo en texto: dos rojas seguidas cansan */}
+                {conEstado ? <span className="font-medium">{NOMBRE_MOTIVO[c.motivo]}</span> : <Insignia tono="peligro">{NOMBRE_MOTIVO[c.motivo]}</Insignia>}
                 <span className="text-tinta-suave">{textoDias(dias)}</span>
               </span>
             )}
