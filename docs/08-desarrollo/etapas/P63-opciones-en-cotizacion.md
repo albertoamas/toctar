@@ -1,7 +1,7 @@
 # P63 Opciones en una cotización (el cliente elige una) — especificación
 
 - **Fase y semana:** D2 Soporte y mejora · diciembre de 2026
-- **Estado:** borrador (03/12/2026), para revisar con el desarrollador antes de programar
+- **Estado:** programado (03/12/2026), en revisión en el PR #360
 - **Pedido:** 63 de `03-cierre-comercial/registro-de-cambios.md` (incluido)
 - **Base:** C2 (cotizaciones), P39 (versión nueva), P31b (cotización rápida), P40 (cotización en pasos), RN-02 (una
   cotización enviada no cambia su precio ni su PDF), D-4 (los precios se copian al cotizar)
@@ -29,7 +29,7 @@ así la reserva y la orden llevan solo esa, con el monto correcto.
 |---|---|
 | **R1.** Las líneas de un mismo servicio en una versión son un **grupo de opciones**: se elige una | Al guardar la versión, el servidor numera el grupo de cada línea (`grupo_opcion`) según su servicio; nunca lo manda el formulario |
 | **R2.** El total de una versión con opciones es el **más bajo posible** (cada grupo con su opción más barata), y se muestra como "Desde …" | Servidor; la base guarda ese total (la regla `total = subtotal − descuento` se mantiene) |
-| **R3.** Con **un** grupo, se muestra el total con cada opción ("Con 1 año: 800 Bs") | Interfaz y PDF, calculado de las líneas (función pura `totalesPorOpcion`) |
+| **R3.** Con **un** grupo, se muestra el total con cada opción ("Con 1 año: 800 Bs") | Interfaz y PDF, calculado de las líneas (función pura `totalesConOpciones`) |
 | **R4.** Con **dos o más** grupos, "Desde X hasta Y" (no la tabla de combinaciones) | Interfaz y PDF |
 | **R5.** El descuento se resta de cada total; el adelanto sugerido no puede pasar el total más bajo | Zod y servidor |
 | **R6.** RN-02: la versión enviada no cambia. **Aceptar con una opción crea una versión nueva** (`aceptada`) con las líneas fijas y la opción elegida de cada grupo; la enviada queda `reemplazada`, con su PDF | Servidor, en una transacción con el bloqueo de la consulta que ya usa "Aceptó" |
@@ -133,6 +133,25 @@ Nueva reserva → pruebas. Revisión con `code-review` y capturas en 390, 820 y 
 Las seis E2E en verde; en pruebas, el dueño cotiza el caso de Pepito y lo reserva con una opción; el PDF se ve bien en
 el celular.
 
-## 12. Decisiones abiertas
+## 12. Cómo quedó programado (03/12)
+Lo que cambió respecto de lo escrito arriba, al programarlo y verlo en pantalla:
+
+- **Formulario:** las líneas siguen en la misma lista (EditorLista); en vez de un recuadro aparte, un aviso debajo dice
+  "Opciones de {servicio}: 1 año, 2 años, 3 años. El cliente elige una; el total se muestra con cada una." El resumen y
+  el total del pie dicen "desde" y, con un grupo, el total con cada opción.
+- **Una sola cuenta:** `gruposDeOpciones` y `totalesConOpciones` en `cotizaciones/reglas.ts` (no `totalesPorOpcion`);
+  los usan el formulario, la ficha, el PDF y el servidor. No hizo falta un componente `GrupoOpciones`.
+- **Ficha aceptada:** la línea elegida se ve como cualquier otra (servicio y opción en gris) y los datos de abajo dicen
+  "Opción elegida de la versión 1".
+- **Lista:** el total dice "desde" en una pendiente con opciones; los servicios siguen como en el resto de las listas
+  (el primero y "+ N más").
+- **Enlace al cliente:** el de la versión con opciones, cuando ya se eligió, lleva al de la versión aceptada (antes
+  habría dicho "tiene una versión nueva").
+- **PDF:** con opciones, la fila "Subtotal" sin descuento se quita (repetía el "Desde") y las filas dicen "Con 2 años".
+- **Pruebas:** unitarias en `tests/unit/cotizaciones.test.ts` y `pdf-cotizacion.test.ts`; E2E en
+  `tests/e2e/p63-opciones.spec.ts` (cotizar, no reservar sin elegir, Aceptó con la opción, enlace, Nueva reserva con el
+  total elegido, volver a pendiente, y una sin opciones como siempre).
+
+## 13. Decisiones abiertas
 - Ninguna que bloquee. Si más adelante hace falta elegir entre servicios distintos, se agrega un "Hacer opción" manual
   sobre la misma columna `grupo_opcion`.
