@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "cn";
 import { SeccionFormulario } from "@/componentes/panel/seccion-formulario";
 import { Campo, MensajeError } from "@/componentes/panel/campo";
 import { CampoMonto } from "@/componentes/panel/campo-monto";
@@ -8,7 +9,7 @@ import { MasDatos } from "@/componentes/panel/mas-datos";
 import { Input } from "@/componentes/ui/input";
 import { leerMonto, mostrarMonto } from "@/modulos/catalogo/reglas";
 import type { OpcionServicio } from "../consultas/servicios";
-import { bs, calcularTotales, leerMontoOCero, MODOS, NOMBRE_MODO, type Modo } from "../reglas";
+import { bs, calcularTotales, gruposDeOpciones, leerMontoOCero, MODOS, NOMBRE_MODO, totalesConOpciones, type Modo } from "../reglas";
 import { LineasServicio, type Linea } from "./lineas-servicio";
 import { ANCHO_DATO } from "@/componentes/panel/anchos";
 import { OpcionesEnTarjetas } from "@/componentes/panel/opciones-en-tarjetas";
@@ -50,6 +51,40 @@ export function usePrecios(inicial: Inicial) {
 
 type Precios = ReturnType<typeof usePrecios>;
 
+/**
+ * P63: los totales mientras se escribe, con las opciones (un servicio repetido: el cliente elige una). El servicio de cada
+ * línea sale del catálogo; el servidor lo vuelve a calcular. `nombres`, el de cada opción ("2 años"), por línea.
+ */
+function totalesDelFormulario(p: Precios, opciones: OpcionServicio[] | null | undefined) {
+  const de = (l: Linea) => opciones?.find((o) => o.varianteId === l.varianteId);
+  const grupos = gruposDeOpciones(p.lineas.map((l) => de(l)?.servicioId ?? null));
+  const totales = totalesConOpciones(
+    p.lineas.map((l, i) => ({ precio: leerMonto(l.precio) ?? "0", grupo: grupos[i] })),
+    leerMontoOCero(p.descuento) ?? "0",
+  );
+  const servicios = [...new Set(grupos.filter((g) => g !== null))].map((g) => {
+    const delGrupo = p.lineas.filter((_, i) => grupos[i] === g).map(de);
+    return { servicio: delGrupo[0]?.servicio ?? "", opciones: delGrupo.map((o) => o?.variante ?? "") };
+  });
+  return { ...totales, nombres: p.lineas.map((l) => de(l)?.variante ?? ""), servicios };
+}
+
+/** "Con 2 años: 1500 Bs" por opción (un servicio con opciones) o "Hasta …" (varios). */
+function TotalesPorOpcion({ t, className }: { t: ReturnType<typeof totalesDelFormulario>; className?: string }) {
+  if (!t.conOpciones) return null;
+  return (
+    <div className={cn("flex flex-col gap-0.5 text-sm text-tinta-suave tabular-nums", className)}>
+      {t.porOpcion.map((o) => (
+        <p key={o.indice} className="flex justify-between gap-4">
+          <span>Con {t.nombres[o.indice]}</span>
+          <span>{bs(o.total)}</span>
+        </p>
+      ))}
+      {t.porOpcion.length === 0 && <p>Hasta {bs(t.maximo)}, según las opciones que elija</p>}
+    </div>
+  );
+}
+
 type Props = {
   precios: Precios;
   /** Las opciones del catálogo con el precio sugerido del tamaño del vehículo; null si todavía no se sabe el tamaño. */
@@ -76,6 +111,12 @@ export function CamposPrecio({ precios: p, opciones, errores: e, hoy, anterior }
           <p className="text-tinta-suave">Elige el vehículo (o su tamaño) para ver los servicios con su precio.</p>
         )}
         {!opciones && e.lineas && <MensajeError id="lineas-error">{e.lineas}</MensajeError>}
+        {/* P63: un servicio repetido son opciones: se dice, para que no parezca un error */}
+        {totalesDelFormulario(p, opciones).servicios.map((s) => (
+          <p key={s.servicio} className="rounded-sm bg-info-fondo px-3 py-2 text-sm">
+            <span className="font-medium">Opciones de {s.servicio}:</span> {s.opciones.join(", ")}. El cliente elige una; el total se muestra con cada una.
+          </p>
+        ))}
       </SeccionFormulario>
 
       {/* El total y lo que va al PDF, juntos en su tarjeta (pulido final, 10/11: plegados sueltos debajo de la última
@@ -167,6 +208,7 @@ export function CamposPrecio({ precios: p, opciones, errores: e, hoy, anterior }
  */
 export function ResumenPrecios({ precios: p, anterior, opciones }: { precios: Precios; anterior?: Props["anterior"]; /** Para nombrar los servicios elegidos (24/11). */ opciones?: OpcionServicio[] | null }) {
   const conDescuento = p.totales.descuento !== "0.00";
+  const t = totalesDelFormulario(p, opciones);
   // Los servicios elegidos con su precio, como en Nueva reserva (24/11)
   const elegidos = p.lineas.flatMap((l) => {
     const o = opciones?.find((x) => x.varianteId === l.varianteId);
@@ -181,7 +223,8 @@ export function ResumenPrecios({ precios: p, anterior, opciones }: { precios: Pr
         {conDescuento && <FilaResumen etiqueta="Subtotal" valor={bs(p.totales.subtotal)} separada={elegidos.length > 0} />}
         {conDescuento && <FilaResumen etiqueta="Descuento" valor={`− ${bs(p.totales.descuento)}`} />}
         <div aria-live="polite">
-          <FilaResumen etiqueta="Total" valor={bs(p.totales.total)} fuerte separada={conDescuento || elegidos.length > 0} />
+          <FilaResumen etiqueta="Total" valor={`${t.conOpciones ? "desde " : ""}${bs(t.total)}`} fuerte separada={conDescuento || elegidos.length > 0} />
+          <TotalesPorOpcion t={t} className="mt-1" />
         </div>
         {p.adelanto && <FilaResumen etiqueta="Adelanto sugerido" valor={`${p.adelanto} Bs`} suave />}
       </dl>
@@ -194,12 +237,17 @@ export function ResumenPrecios({ precios: p, anterior, opciones }: { precios: Pr
  * El total, en el pie junto al botón, hasta que el resumen del costado lo muestra (en la computadora, @4xl). Es el único
  * total del formulario en lo angosto (24/11): se anuncia al cambiar.
  */
-export function TotalEnPie({ total }: { total: string }) {
+export function TotalEnPie({ precios, opciones }: { precios: Precios; opciones?: OpcionServicio[] | null }) {
+  const t = totalesDelFormulario(precios, opciones);
+  const total = t.total;
   return (
     // Después de los botones, a la derecha; en el celular sin la palabra "Total" para que entre en el renglón (20/11)
     <p className="order-last ml-auto flex items-baseline gap-2 @4xl:hidden" aria-live="polite">
       <span className="text-tinta-suave max-sm:sr-only">Total</span>
-      <span className="text-lg font-bold tabular-nums">{bs(total)}</span>
+      <span className="text-lg font-bold tabular-nums">
+        {t.conOpciones && <span className="mr-1 text-sm font-medium text-tinta-suave">desde</span>}
+        {bs(total)}
+      </span>
     </p>
   );
 }

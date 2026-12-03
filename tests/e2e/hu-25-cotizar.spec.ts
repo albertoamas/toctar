@@ -16,8 +16,8 @@ const telefono = (info: TestInfo, n: number) => `591${local(info, n)}`;
  * Un servicio con dos variantes: "Con precio" (450 Bs para el primer tamaño, el del vehículo de crearClienteEnBase) y
  * "Por evaluar" (según evaluación). Devuelve el nombre del servicio.
  */
-async function crearServicioConPrecios(info: TestInfo): Promise<string> {
-  const nombre = `Cotizable ${sufijo(info)}`;
+async function crearServicioConPrecios(info: TestInfo, base = "Cotizable"): Promise<string> {
+  const nombre = `${base} ${sufijo(info)}`;
   await consultar(
     `with s as (
        insert into servicio (nombre, slug, resumen, orden) values ($1, $2, 'Servicio de prueba para cotizar.', 99)
@@ -29,7 +29,7 @@ async function crearServicioConPrecios(info: TestInfo): Promise<string> {
      insert into precio (variante_id, tamano_id, monto, created_by)
      select v.id, (select id from tamano_vehiculo order by orden limit 1), case when v.nombre = 'Con precio' then 450 end, (select id from usuario where nombre_usuario = 'dueno')
      from v`,
-    [nombre, `cotizable-${sufijo(info).toLowerCase()}`],
+    [nombre, `${base.toLowerCase()}-${sufijo(info).toLowerCase()}`],
   );
   return nombre;
 }
@@ -56,6 +56,8 @@ const idDeLaPagina = (page: Page) => Number(new URL(page.url()).pathname.split("
 test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la foto, y los servicios con el precio del tamaño", async ({ page }, info) => {
   const s = sufijo(info);
   const nombre = await crearServicioConPrecios(info);
+  // Otro servicio para la segunda línea: dos líneas del mismo servicio son opciones (pedido 63) y no se sumarían
+  const otro = await crearServicioConPrecios(info, "Evaluable");
   await ingresarComoDueno(page);
   await page.goto("/panel/cotizaciones");
   await page.getByRole("link", { name: "Nueva cotización" }).click();
@@ -117,7 +119,7 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   await expect(precio(page, 1)).toHaveValue("450");
 
   await page.getByRole("button", { name: "Agregar servicio" }).click();
-  await elegir(page, 2, nombre, "Por evaluar");
+  await elegir(page, 2, otro, "Por evaluar");
   await expect(page.getByText("Según evaluación: escribe el precio")).toBeVisible();
   await precio(page, 2).fill("200,50");
   // Abierto se puede cerrar (pulido final del 10/11): "Quitar" borra lo escrito, así no se guarda escondido
@@ -174,7 +176,7 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   );
   expect(lineas).toEqual([
     { descripcion: `${nombre} (Con precio)`, precio_sugerido: "450.00", precio: "450.00" },
-    { descripcion: `${nombre} (Por evaluar)`, precio_sugerido: null, precio: "200.50" },
+    { descripcion: `${otro} (Por evaluar)`, precio_sugerido: null, precio: "200.50" },
   ]);
   const [registro] = await consultar<{ accion: string }>(
     "select a.accion from auditoria a join cotizacion c on c.id = a.entidad_id where a.entidad = 'cotizacion' and c.consulta_id = $1",

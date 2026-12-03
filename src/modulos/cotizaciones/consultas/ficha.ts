@@ -34,7 +34,9 @@ export type FilaVersion = {
    * Lo cotizado, en su orden (pedido 26: se ve en la ficha, como en el PDF), con el servicio y su opción por separado
    * para mostrarla en gris debajo (como en la orden). Vacío en una reemplazada.
    */
-  lineas: { servicio: string; opcion: string | null; precio: string }[];
+  lineas: { id: number; servicio: string; opcion: string | null; precio: string; /** P63: el grupo de opciones; null, fija. */ grupo: number | null }[];
+  /** P63: la versión aceptada que salió de elegir una opción, de qué versión salió. */
+  desdeVersion: number | null;
 };
 
 /** Las versiones de una cotización, de la más nueva a la más vieja, con sus líneas. */
@@ -53,6 +55,7 @@ async function versionesDeCotizacion(consultaId: number): Promise<FilaVersion[]>
       pdf: cotizacion.pdfArchivoId,
       autor: usuario.name,
       enlace: cotizacion.enlace,
+      desdeVersion: cotizacion.desdeVersion,
     })
     .from(cotizacion)
     .innerJoin(usuario, eq(cotizacion.createdBy, usuario.id))
@@ -63,13 +66,20 @@ async function versionesDeCotizacion(consultaId: number): Promise<FilaVersion[]>
   const porVersion = new Map<number, FilaVersion["lineas"]>();
   if (conLineas.length > 0) {
     const lineas = await db
-      .select({ cotizacionId: cotizacionLinea.cotizacionId, descripcion: cotizacionLinea.descripcion, opcion: variante.nombre, precio: cotizacionLinea.precio })
+      .select({
+        id: cotizacionLinea.id,
+        cotizacionId: cotizacionLinea.cotizacionId,
+        descripcion: cotizacionLinea.descripcion,
+        opcion: variante.nombre,
+        precio: cotizacionLinea.precio,
+        grupo: cotizacionLinea.grupoOpcion,
+      })
       .from(cotizacionLinea)
       .leftJoin(variante, eq(variante.id, cotizacionLinea.varianteId))
       .where(inArray(cotizacionLinea.cotizacionId, conLineas))
       .orderBy(asc(cotizacionLinea.orden), asc(cotizacionLinea.id));
-    for (const { cotizacionId, descripcion, opcion, precio } of lineas) {
-      porVersion.set(cotizacionId, [...(porVersion.get(cotizacionId) ?? []), { ...partirDescripcion(descripcion, opcion ?? ""), precio }]);
+    for (const { id, cotizacionId, descripcion, opcion, precio, grupo } of lineas) {
+      porVersion.set(cotizacionId, [...(porVersion.get(cotizacionId) ?? []), { id, ...partirDescripcion(descripcion, opcion ?? ""), precio, grupo }]);
     }
   }
   return filas.map(({ pdf, ...f }) => ({ ...f, tienePdf: pdf !== null, lineas: porVersion.get(f.id) ?? [] }));

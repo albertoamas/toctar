@@ -435,6 +435,13 @@
       "when": 1796085454438,
       "tag": "0061_firma_al_recibir",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796315466015,
+      "tag": "0062_opciones_en_cotizacion",
+      "breakpoints": true
     }
   ]
 }

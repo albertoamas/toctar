@@ -5,6 +5,8 @@ import { esquemaCambioEstado, esquemaClienteElegido, esquemaNuevaVersion, esquem
 import {
   anioCotizacion,
   calcularTotales,
+  gruposDeOpciones,
+  totalesConOpciones,
   claveCorrelativo,
   descripcionLinea,
   esCodigoEnlace,
@@ -269,4 +271,44 @@ test("el enlace del cliente vale mientras la cotización vale (pedido 47)", () =
   // Solo se busca un código bien formado
   expect(esCodigoEnlace("0123456789abcdef0123456789abcdef")).toBe(true);
   for (const malo of ["", "abc", "0123456789ABCDEF0123456789ABCDEF", "0123456789abcdef0123456789abcdeg", "../../panel"]) expect(esCodigoEnlace(malo)).toBe(false);
+});
+
+// P63: opciones en una cotización (un servicio repetido: el cliente elige una)
+test("un servicio repetido es un grupo de opciones; los que no se repiten, fijos", () => {
+  expect(gruposDeOpciones([7, 3, 7, 7, 5])).toEqual([1, null, 1, 1, null]);
+  expect(gruposDeOpciones([4, 9, 9, 4, null])).toEqual([1, 2, 2, 1, null]);
+  expect(gruposDeOpciones([1, 2, 3])).toEqual([null, null, null]);
+});
+
+test("con opciones, el total es desde la más barata y, con un grupo, el de cada opción", () => {
+  const lineas = [
+    { precio: "300.00", grupo: null },
+    { precio: "800.00", grupo: 1 },
+    { precio: "1200.00", grupo: 1 },
+    { precio: "1600.00", grupo: 1 },
+  ];
+  const t = totalesConOpciones(lineas, "100.00");
+  expect(t).toMatchObject({ subtotal: "1100.00", descuento: "100.00", total: "1000.00", conOpciones: true, maximo: "1800.00" });
+  expect(t.porOpcion).toEqual([
+    { indice: 1, total: "1000.00" },
+    { indice: 2, total: "1400.00" },
+    { indice: 3, total: "1800.00" },
+  ]);
+  // Sin grupos, como calcularTotales
+  expect(totalesConOpciones([{ precio: "300.00", grupo: null }, { precio: "200.50", grupo: null }], "0")).toMatchObject({ ...calcularTotales(["300.00", "200.50"], "0"), conOpciones: false, porOpcion: [] });
+  // Dos grupos: desde y hasta, sin la tabla de combinaciones
+  const dos = totalesConOpciones([{ precio: "100.00", grupo: 1 }, { precio: "150.00", grupo: 1 }, { precio: "40.00", grupo: 2 }, { precio: "60.00", grupo: 2 }], "0");
+  expect(dos).toMatchObject({ total: "140.00", maximo: "210.00", porOpcion: [] });
+});
+
+test("una pendiente con opciones no se reserva hasta elegir; la aceptada sí", () => {
+  expect(sePuedeReservar({ version: "enviada", encabezado: "cotizado", conReserva: false, conOpciones: true })).toBe(false);
+  expect(sePuedeReservar({ version: "enviada", encabezado: "cotizado", conReserva: false, conOpciones: false })).toBe(true);
+  expect(sePuedeReservar({ version: "aceptada", encabezado: "confirmado", conReserva: false })).toBe(true);
+});
+
+test("Aceptó lleva las opciones elegidas, sin repetir", () => {
+  expect(esquemaCambioEstado.parse({ id: "4", accion: "aceptar", opciones: ["12", "15"] })).toEqual({ id: 4, accion: "aceptar", opciones: [12, 15] });
+  expect(esquemaCambioEstado.parse({ id: "4", accion: "aceptar", opciones: [] })).toEqual({ id: 4, accion: "aceptar", opciones: [] });
+  expect(esquemaCambioEstado.safeParse({ id: "4", accion: "aceptar", opciones: ["12", "12"] }).success).toBe(false);
 });

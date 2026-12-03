@@ -7,7 +7,7 @@ import { archivo, cliente, consulta, cotizacion, cotizacionLinea, servicio, tama
 import { type UrlsFoto, urlsFotoPrivada } from "@/lib/fotos";
 import { duracionEfectiva } from "@/modulos/catalogo/reglas";
 import { detalleVehiculo } from "@/modulos/clientes/reglas";
-import { conReservaActiva, tamanoDeLaConsulta } from "@/modulos/cotizaciones/consultas/comun";
+import { conOpciones, conReservaActiva, tamanoDeLaConsulta } from "@/modulos/cotizaciones/consultas/comun";
 import { opcionesDeServicio, type OpcionServicio } from "@/modulos/cotizaciones/consultas/servicios";
 import { sePuedeReservar } from "@/modulos/cotizaciones/reglas";
 import { calcularSaldo, type Saldo } from "@/modulos/pagos/reglas";
@@ -25,6 +25,8 @@ export type DatosDeCotizacion = {
   consultaId: number;
   /** Pendiente, o aceptada sin fecha (pedido 31): se puede reservar (`sePuedeReservar`). */
   agendable: boolean;
+  /** P63: pendiente con opciones sin elegir (por eso no es agendable). */
+  conOpciones: boolean;
   /** Ya aceptada (sin fecha, si es agendable): los pasos del trabajo la muestran en "Aceptada" y no en "Cotizada". */
   aceptada: boolean;
   /** El cliente y el vehículo siguen activos (la de un interesado no tiene todavía). */
@@ -71,6 +73,7 @@ export async function datosDeCotizacion(cotizacionId: number): Promise<DatosDeCo
       consultaId: consulta.id,
       estadoConsulta: consulta.estado,
       conReserva: conReservaActiva,
+      conOpciones,
       clienteId: cliente.id,
       cliente: cliente.nombre,
       clienteActivo: cliente.activo,
@@ -126,8 +129,9 @@ export async function datosDeCotizacion(cotizacionId: number): Promise<DatosDeCo
     numero: c.numero,
     version: c.version,
     consultaId: c.consultaId,
+    conOpciones: c.conOpciones,
     // El vehículo tiene que seguir siendo de ese cliente: si cambió de dueño (pedido 37), su cotización ya no se reserva
-    agendable: sePuedeReservar({ version: c.estado, encabezado: c.estadoConsulta, conReserva: c.conReserva }) && (interesado !== null || c.vehiculoCliente === c.clienteId),
+    agendable: sePuedeReservar({ version: c.estado, encabezado: c.estadoConsulta, conReserva: c.conReserva, conOpciones: c.conOpciones }) && (interesado !== null || c.vehiculoCliente === c.clienteId),
     aceptada: c.estadoConsulta === "confirmado",
     activos: interesado !== null || (!!c.clienteActivo && !!c.vehiculoActivo),
     cliente: conCliente ? { id: c.clienteId!, nombre: c.cliente! } : null,
@@ -169,6 +173,9 @@ export type CotizacionParaReservar = {
   aceptada: boolean;
   /** Hasta cuándo vale la versión: vencida, se avisa antes de reservarla (23/11). */
   validaHasta: string;
+  /** P63: pendiente con opciones sin elegir: no se reserva, se marca la opción en su ficha. */
+  conOpciones: boolean;
+  consultaId: number;
 };
 
 /**
@@ -186,6 +193,8 @@ export async function cotizacionesParaReservar(clienteId: number, vehiculoId: nu
       total: cotizacion.total,
       validaHasta: cotizacion.validaHasta,
       estado: consulta.estado,
+      conOpciones,
+      consultaId: consulta.id,
       servicios: sql<string>`coalesce((select string_agg(${cotizacionLinea.descripcion}, ', ' order by ${cotizacionLinea.orden}) from ${cotizacionLinea} where ${cotizacionLinea.cotizacionId} = ${cotizacion.id}), '')`,
     })
     .from(cotizacion)

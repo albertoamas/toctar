@@ -86,7 +86,10 @@ function Tarjeta({ c, umbral, hoy, ahora, href, reservar }: { c: FilaCotizacion;
                 {(c.vehiculo || c.interesado) && <span className="max-w-full truncate text-sm text-tinta-suave">{c.interesado ? "Sin registrar" : c.vehiculo}</span>}
               </Link>
             </p>
-            <span className="shrink-0 font-semibold tabular-nums">{mostrarMonto(c.total)} Bs</span>
+            <span className="shrink-0 font-semibold tabular-nums">
+              {c.conOpciones && <span className="mr-1 text-sm font-normal text-tinta-suave">desde</span>}
+              {mostrarMonto(c.total)} Bs
+            </span>
           </div>
           {/* Con varios servicios, el primero y cuántos más; todos, al pasar el mouse y en la ficha */}
           <p className="text-sm text-tinta-suave" title={c.listaServicios.length > 1 ? c.servicios : undefined}>

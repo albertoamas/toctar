@@ -132,7 +132,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
       </Link>
     ) : pendiente && vigente ? (
       <>
-        <BotonAcepto id={c.id} />
+        <BotonAcepto id={c.id} lineas={vigente.lineas} descuento={vigente.descuento} />
         {enviarArriba && (
           <a href={enviar.get(enviarArriba)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "max-sm:h-auto max-sm:flex-none! max-sm:px-3")}>
             <IconoWhatsApp />

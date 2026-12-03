@@ -59,7 +59,12 @@ export function ListaCotizaciones({ cotizaciones, umbral, sinCliente = false, co
     // De ancho fijo: la placa y el modelo entran, y el estado queda en una línea
     sinCliente && { titulo: "Vehículo", ancho: "8.5rem", movil: "detalle", celda: (c) => <CeldaDoble principal={c.placa} secundario={c.vehiculo} peso="placa" /> },
     { titulo: "Servicios", ancho: "minmax(0,1.6fr)", movil: "detalle", celda: (c) => c.servicios },
-    { titulo: "Total", ancho: "7rem", alinear: "derecha", movil: "estado", celda: (c) => <span className="font-semibold tabular-nums">{bs(c.total)}</span> },
+    { titulo: "Total", ancho: "7rem", alinear: "derecha", movil: "estado", celda: (c) => (
+        <span className="font-semibold tabular-nums">
+          {c.conOpciones && <span className="mr-1 text-sm font-normal text-tinta-suave">desde</span>}
+          {bs(c.total)}
+        </span>
+      ) },
     {
       titulo: conEstado ? "Estado" : (tituloTiempo ?? "Movimiento"),
       // Con lugar para «No respondió · hace 12 días» en un renglón

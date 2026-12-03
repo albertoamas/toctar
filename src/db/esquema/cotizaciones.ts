@@ -37,6 +37,11 @@ export const cotizacion = pgTable(
     descuento: monto("descuento").notNull(),
     total: monto("total").notNull(),
     adelantoSugerido: monto("adelanto_sugerido").notNull(),
+    /**
+     * P63: en la versión aceptada que se creó al elegir una opción, de qué versión salió (la que tenía las opciones).
+     * Volver a pendiente vuelve a esa. Null en las demás.
+     */
+    desdeVersion: integer("desde_version"),
     validaHasta: date("valida_hasta").notNull(),
     condiciones: text("condiciones").notNull(),
     garantia: text("garantia").notNull(),
@@ -94,6 +99,11 @@ export const cotizacionLinea = pgTable(
     precioSugerido: monto("precio_sugerido"),
     precio: monto("precio").notNull(),
     orden: integer("orden").notNull(),
+    /**
+     * P63: las líneas de un mismo servicio repetido en una versión son opciones, y el cliente elige una: llevan el mismo
+     * número (1, 2…). Null en una línea fija (y en todas las de antes de P63, que suman como siempre).
+     */
+    grupoOpcion: integer("grupo_opcion"),
   },
   (t) => [index("cotizacion_linea_por_cotizacion").on(t.cotizacionId), check("cotizacion_linea_precio_positivo", sql`${t.precio} > 0`)],
 );

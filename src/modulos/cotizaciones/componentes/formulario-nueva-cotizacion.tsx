@@ -389,7 +389,7 @@ export function FormularioNuevaCotizacion({ cliente, tamanos, catalogo, opciones
       <AvisoAlSalir formulario={formulario} estado={estado} ademas={!!foto.vista} />
       <PieFormulario pegado>
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-          {paso === PASO_SERVICIOS && <TotalEnPie total={precios.totales.total} />}
+          {paso === PASO_SERVICIOS && <TotalEnPie precios={precios} opciones={delTamano(tamanoId)} />}
           <div className="flex gap-2">
             {paso > primerPaso && (
               <Button type="button" variant="outline" disabled={enviando} onClick={() => volverA(paso - 1)}>

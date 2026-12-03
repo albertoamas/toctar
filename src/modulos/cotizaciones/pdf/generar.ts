@@ -59,7 +59,7 @@ async function datosDelPdf(cotizacionId: number): Promise<DatosPdf> {
       .from(cotizacion)
       .where(eq(cotizacion.id, cotizacionId)),
     db
-      .select({ descripcion: cotizacionLinea.descripcion, precio: cotizacionLinea.precio })
+      .select({ descripcion: cotizacionLinea.descripcion, precio: cotizacionLinea.precio, grupo: cotizacionLinea.grupoOpcion })
       .from(cotizacionLinea)
       .where(eq(cotizacionLinea.cotizacionId, cotizacionId))
       .orderBy(asc(cotizacionLinea.orden)),
