@@ -193,6 +193,8 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   await page.goto(`/panel/cotizaciones?q=CN25${s}1`);
   const tarjeta = page.getByRole("list", { name: "Cotizaciones" }).getByRole("listitem").filter({ hasText: `CN25${s}1` });
   await expect(tarjeta).toContainText("Sin registrar");
+  // Con la foto que se tomó al cotizar, como en la ficha (03/12: la lista buscaba solo la del vehículo registrado)
+  await expect(tarjeta.locator("img")).toHaveCount(1);
 });
 
 test("una placa ya registrada avisa y ofrece cotizarle a su dueño", async ({ page }, info) => {
