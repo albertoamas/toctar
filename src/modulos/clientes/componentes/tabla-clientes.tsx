@@ -42,7 +42,7 @@ export function TablaClientes({ etiqueta, clientes, busqueda, href, atenuadas = 
           celdas: [
             <span key="n" className="flex min-w-0 flex-col gap-0.5">
               <span className="font-semibold">{c.nombre}</span>
-              <span className="text-tinta-suave @2xl:hidden">
+              <span className="text-tinta-suave @4xl:hidden">
                 {porTelefono ? (
                   <span className="tabular-nums">{porTelefono}</span>
                 ) : placas ? (

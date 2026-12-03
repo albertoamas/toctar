@@ -83,7 +83,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/reclamos">, "searc
                 {r.placa}
               </span>,
               // Dos renglones en el celular, uno en la tabla
-              <span key="q" className="line-clamp-2 text-tinta @2xl:line-clamp-1">
+              <span key="q" className="line-clamp-2 text-tinta @4xl:line-clamp-1">
                 {r.descripcion}
               </span>,
               fechaConMes(fechaEnBolivia(r.createdAt), hoy),
