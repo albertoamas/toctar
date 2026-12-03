@@ -165,7 +165,7 @@ function filaEntregada(o: OrdenEntregada, hoy: string): FilaTabla {
         {resumenServicios(o.servicios)}
       </span>,
       <span key="f">
-        <span className="@2xl:hidden">Entregada el </span>
+        <span className="@4xl:hidden">Entregada el </span>
         {fechaConMes(fechaEnBolivia(o.entregadoAt), hoy)}
       </span>,
     ],

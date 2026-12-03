@@ -10,7 +10,8 @@ import { conDesde } from "@/lib/volver";
 // lector de pantalla y las pruebas encuentran cada dato una vez. El nombre del enlace empieza por la primera celda
 // (la placa, el cliente o el número): así se nombra en voz alta.
 //
-// Necesita un contenedor @container (el <main> del panel).
+// Necesita un contenedor @container (el <main> del panel). Tabla desde 56rem del contenedor (03/12): con 42rem, en una
+// tablet parada la columna del cliente quedaba angosta y su foto, el nombre y la placa se montaban sobre los servicios.
 
 export type ColumnaTabla = {
   titulo: string;
@@ -55,7 +56,7 @@ export function FlechaFila() {
 }
 
 // Con espacio, todas en su columna, en una sola línea de la grilla
-const CELDA_TABLA = "@2xl:col-auto @2xl:col-span-1 @2xl:row-auto @2xl:block @2xl:justify-self-auto @2xl:text-tinta";
+const CELDA_TABLA = "@4xl:col-auto @4xl:col-span-1 @4xl:row-auto @4xl:block @4xl:justify-self-auto @4xl:text-tinta";
 
 export function TablaLista(props: {
   etiqueta: string;
@@ -73,7 +74,7 @@ export function TablaLista(props: {
   return (
     <div className="tt-tarjeta-panel overflow-hidden" style={plantilla}>
       {/* Los títulos de las columnas, solo a la vista: cada fila es un enlace que ya dice todo */}
-      <div aria-hidden className={cn("hidden @2xl:grid @2xl:grid-cols-[var(--columnas)]", ENCABEZADO_TABLA)}>
+      <div aria-hidden className={cn("hidden @4xl:grid @4xl:grid-cols-[var(--columnas)]", ENCABEZADO_TABLA)}>
         {columnas.map((c) => (
           <span key={c.titulo} className={cn(c.alinear === "derecha" && "text-right")}>
             {c.titulo}
@@ -86,7 +87,7 @@ export function TablaLista(props: {
             <Link
               href={conDesde(f.href, desde)}
               className={cn(
-                "grid grid-cols-[minmax(0,1fr)_auto] hover:bg-superficie/60 focus-visible:-outline-offset-2 @2xl:grid-cols-[var(--columnas)]",
+                "grid grid-cols-[minmax(0,1fr)_auto] hover:bg-superficie/60 focus-visible:-outline-offset-2 @4xl:grid-cols-[var(--columnas)]",
                 FILA_TABLA,
                 f.atenuada && "text-tinta-suave [&_*]:text-tinta-suave",
               )}
@@ -94,7 +95,7 @@ export function TablaLista(props: {
               {f.celdas.map((celda, i) => (
                 <span
                   key={i}
-                  className={cn("min-w-0", CELDA_MOVIL[columnas[i].movil], CELDA_TABLA, !tieneAlgo(celda) && "hidden", columnas[i].alinear === "derecha" && "@2xl:text-right")}
+                  className={cn("min-w-0", CELDA_MOVIL[columnas[i].movil], CELDA_TABLA, !tieneAlgo(celda) && "hidden", columnas[i].alinear === "derecha" && "@4xl:text-right")}
                 >
                   {celda}
                   {/* Entre celdas con algo, una coma para el lector de pantalla: el enlace se oye "3456GHT, Toyota Hilux,
