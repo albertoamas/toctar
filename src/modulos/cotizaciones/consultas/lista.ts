@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, count, desc, eq, isNull, like, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { conMiniaturas } from "@/modulos/clientes/consultas";
+import { miniaturasDeConsultas } from "./ficha";
 import { ajustarPagina, POR_PAGINA } from "@/lib/paginacion";
 import { cliente, consulta, cotizacion, cotizacionLinea, trabajo, vehiculo } from "@/db/esquema";
 import type { EstadoConsulta, MotivoPerdida } from "@/db/esquema/consultas";
@@ -175,7 +176,7 @@ export async function listarCotizaciones(datos: {
     .orderBy(...ordenDe(datos.antiguas))
     .limit(POR_PAGINA)
     .offset((pagina - 1) * POR_PAGINA);
-  return { cotizaciones: await conMiniaturas(encontradas.map(aFila)), total, pagina, paginas };
+  return { cotizaciones: await conFotoDeLaConsulta(await conMiniaturas(encontradas.map(aFila))), total, pagina, paginas };
 }
 
 /**
@@ -205,4 +206,10 @@ export async function cotizacionesDelCliente(clienteId: number): Promise<FilaCot
 /** Las cotizaciones de un vehículo, para su ficha (pedido 51), también las de un dueño anterior. */
 export async function cotizacionesDelVehiculo(vehiculoId: number): Promise<FilaCotizacion[]> {
   return (await filas(eq(consulta.vehiculoId, vehiculoId)).orderBy(desc(consulta.createdAt), desc(consulta.id))).map(aFila);
+}
+
+/** Sin foto del vehículo (el de un interesado no está registrado, 03/12), la primera foto de la cotización. */
+async function conFotoDeLaConsulta(filas: (FilaCotizacion & { miniatura: string | null })[]): Promise<FilaCotizacion[]> {
+  const deConsultas = await miniaturasDeConsultas(filas.filter((f) => f.miniatura === null).map((f) => f.id));
+  return filas.map((f) => (f.miniatura === null ? { ...f, miniatura: deConsultas.get(f.id) ?? null } : f));
 }

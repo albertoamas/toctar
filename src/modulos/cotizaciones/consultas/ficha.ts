@@ -148,6 +148,23 @@ export async function obtenerCotizacion(id: number): Promise<DetalleCotizacion |
   };
 }
 
+/**
+ * La miniatura de la primera foto de varias consultas de una vez (03/12), para la lista de Cotizaciones: la de un
+ * interesado no tiene vehículo registrado y su foto vive en la consulta (la ficha ya la mostraba; la lista no).
+ */
+export async function miniaturasDeConsultas(ids: number[]): Promise<Map<number, string>> {
+  if (ids.length === 0) return new Map();
+  const filas = await db
+    .select({ consultaId: consultaArchivo.consultaId, clave: archivo.clave, miniaturaClave: archivo.miniaturaClave, ancho: archivo.ancho, alto: archivo.alto })
+    .from(consultaArchivo)
+    .innerJoin(archivo, eq(consultaArchivo.archivoId, archivo.id))
+    .where(inArray(consultaArchivo.consultaId, [...new Set(ids)]))
+    .orderBy(asc(consultaArchivo.consultaId), asc(consultaArchivo.orden));
+  const primeras = new Map<number, (typeof filas)[number]>();
+  for (const f of filas) if (!primeras.has(f.consultaId)) primeras.set(f.consultaId, f);
+  return new Map(await Promise.all([...primeras].map(async ([id, f]) => [id, (await urlsFotoPrivada(f)).miniatura] as const)));
+}
+
 /** La primera foto de la consulta (P31b: la del vehículo del interesado), con sus enlaces firmados; null si no tiene. */
 export async function fotoDeConsulta(consultaId: number): Promise<UrlsFoto | null> {
   const [f] = await db
