@@ -12,11 +12,13 @@ import { useCerrarModal } from "@/componentes/panel/modal-contexto";
 import { ModalFormulario } from "@/componentes/panel/modal-formulario";
 import { CancelarModal, PieModal } from "@/componentes/panel/modal-pie";
 import { FormularioPaso } from "@/componentes/panel/formulario-paso";
+import { BOTON_PASO } from "@/componentes/panel/paso-siguiente";
 import { Button } from "@/componentes/ui/button";
 import { Textarea } from "@/componentes/ui/textarea";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { cambiarEstadoCotizacion } from "../acciones";
-import { MOTIVOS, NOMBRE_MOTIVO } from "../reglas";
+import type { FilaVersion } from "../consultas/ficha";
+import { bs, MOTIVOS, NOMBRE_MOTIVO, totalesConOpciones } from "../reglas";
 import { DatoClave } from "@/componentes/panel/dato-clave";
 import { OpcionesEnTarjetas } from "@/componentes/panel/opciones-en-tarjetas";
 
@@ -129,8 +131,23 @@ function FormularioReabrir({ id }: { id: number }) {
  * "Aceptó" (pedido 31): la cotización queda aceptada y, sin fecha, en "Por reservar" de la Agenda. Sin confirmación: se
  * deshace con "Volver a pendiente". El aviso sale flotante, como todo cambio en la misma pantalla.
  */
-export function BotonAcepto({ id }: { id: number }) {
+export function BotonAcepto({ id, lineas, descuento }: { id: number; lineas: FilaVersion["lineas"]; descuento: string }) {
   const [resultado, accion, enviando] = useActionState<EstadoFormulario, FormData>(conAviso(cambiarEstadoCotizacion), {});
+  const [abierto, setAbierto] = useState(false);
+  // P63: con opciones, "Aceptó" pregunta cuál eligió (la versión aceptada lleva solo esa)
+  if (lineas.some((l) => l.grupo !== null)) {
+    return (
+      <>
+        <Button type="button" size="paso" className={BOTON_PASO} onClick={() => setAbierto(true)}>
+          <CheckIcon />
+          Aceptó
+        </Button>
+        <ModalFormulario titulo="¿Qué opción eligió?" abierto={abierto} alCambiar={setAbierto}>
+          <FormularioOpcion id={id} lineas={lineas} descuento={descuento} />
+        </ModalFormulario>
+      </>
+    );
+  }
   return (
     // El paso siguiente de una pendiente: grande, como en Reserva y Orden (PasoSiguiente, C6)
     <FormularioPaso
@@ -144,5 +161,58 @@ export function BotonAcepto({ id }: { id: number }) {
       <CheckIcon />
       {enviando ? "Guardando…" : "Aceptó"}
     </FormularioPaso>
+  );
+}
+
+/**
+ * P63: "Aceptó" con opciones. Una opción por servicio con opciones, en tarjetas con su precio; abajo, el total con lo
+ * elegido. Se crea la versión aceptada con esas (la enviada no cambia, RN-02).
+ */
+function FormularioOpcion({ id, lineas, descuento }: { id: number; lineas: FilaVersion["lineas"]; descuento: string }) {
+  const cerrar = useCerrarModal();
+  const [resultado, accion, enviando] = useActionState<EstadoFormulario, FormData>(
+    conAviso(cambiarEstadoCotizacion, (r) => r.ok && cerrar()),
+    {},
+  );
+  const grupos = [...new Set(lineas.flatMap((l) => (l.grupo === null ? [] : [l.grupo])))].map((g) => lineas.filter((l) => l.grupo === g));
+  const [elegidas, setElegidas] = useState<Record<number, string>>({});
+  const completas = grupos.every((g) => elegidas[g[0].grupo!]);
+  // El total con lo elegido: las fijas y las elegidas, sin grupos
+  const total = completas
+    ? totalesConOpciones(
+        lineas.filter((l) => l.grupo === null || elegidas[l.grupo] === String(l.id)).map((l) => ({ precio: l.precio, grupo: null })),
+        descuento,
+      ).total
+    : null;
+  const e = resultado.errores ?? {};
+  return (
+    <form action={accion} className="flex flex-col gap-6" noValidate aria-label="Qué opción eligió">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="accion" value="aceptar" />
+      {Object.values(elegidas).map((v) => (
+        <input key={v} type="hidden" name="opcion" value={v} />
+      ))}
+      {resultado.mensaje && !resultado.ok && <MensajeError id="opcion-error">{resultado.mensaje}</MensajeError>}
+      {grupos.map((g) => (
+        <OpcionesEnTarjetas
+          key={g[0].grupo}
+          id={`opcion-${g[0].grupo}`}
+          titulo={g[0].servicio}
+          nombre={`opcion-${g[0].grupo}`}
+          valor={elegidas[g[0].grupo!] ?? ""}
+          cambiar={(v) => setElegidas((x) => ({ ...x, [g[0].grupo!]: v }))}
+          opciones={g.map((l) => ({ valor: String(l.id), texto: l.opcion ?? l.servicio, detalle: bs(l.precio) }))}
+          error={e.opciones}
+          className="grid-cols-2 sm:grid-cols-3"
+        />
+      ))}
+      <DatoClave etiqueta="Total con lo elegido" valor={total ? bs(total) : "Elige una opción"} />
+      <PieModal>
+        <Button type="submit" disabled={enviando || !completas}>
+          {enviando ? "Guardando…" : "Aceptar con esta opción"}
+        </Button>
+        <CancelarModal />
+      </PieModal>
+    </form>
   );
 }

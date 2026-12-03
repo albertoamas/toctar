@@ -84,8 +84,9 @@ export function transicionPermitida(estado: EstadoConsulta, destino: EstadoConsu
  * aceptada sin fecha (encabezado "confirmado", versión "aceptada" y ninguna reserva activa). Una reemplazada, una
  * rechazada o una que ya tiene reserva, no.
  */
-export function sePuedeReservar(c: { version: EstadoCotizacion; encabezado: EstadoConsulta; conReserva: boolean }): boolean {
-  if (c.encabezado === "cotizado") return c.version === "enviada";
+export function sePuedeReservar(c: { version: EstadoCotizacion; encabezado: EstadoConsulta; conReserva: boolean; conOpciones?: boolean }): boolean {
+  // P63: con opciones, primero se marca cuál eligió ("Aceptó"): la reserva no sabría cuál llevar
+  if (c.encabezado === "cotizado") return c.version === "enviada" && !c.conOpciones;
   if (c.encabezado === "confirmado") return c.version === "aceptada" && !c.conReserva;
   return false;
 }
@@ -120,6 +121,52 @@ export function calcularTotales(precios: readonly string[], descuento: string): 
   const subtotal = precios.reduce((suma, p) => suma + aCentavos(p), 0);
   const rebaja = aCentavos(descuento);
   return { subtotal: deCentavos(subtotal), descuento: deCentavos(rebaja), total: deCentavos(Math.max(0, subtotal - rebaja)) };
+}
+
+/**
+ * P63: el grupo de opciones de cada línea. Un servicio que aparece más de una vez en una versión son opciones (el
+ * cliente elige una): sus líneas llevan el mismo número (1, 2…, en el orden en que aparece cada servicio). Las demás,
+ * null. `servicioIds` en el orden de las líneas (sin servicio todavía: null).
+ */
+export function gruposDeOpciones(servicioIds: readonly (number | null | undefined)[]): (number | null)[] {
+  const veces = new Map<number, number>();
+  for (const s of servicioIds) if (s) veces.set(s, (veces.get(s) ?? 0) + 1);
+  const numero = new Map<number, number>();
+  return servicioIds.map((s) => {
+    if (!s || (veces.get(s) ?? 0) < 2) return null;
+    if (!numero.has(s)) numero.set(s, numero.size + 1);
+    return numero.get(s)!;
+  });
+}
+
+export type LineaConGrupo = { precio: string; grupo: number | null };
+
+/**
+ * P63: los totales de una versión con opciones. `subtotal` y `total`, los más bajos posibles (cada grupo con su opción
+ * más barata): los que se guardan y se muestran como "Desde". `maximo`, con la más cara de cada grupo. Con un solo
+ * grupo, `porOpcion` da el total con cada una de sus líneas (por su índice). Sin grupos es `calcularTotales`.
+ */
+export function totalesConOpciones(
+  lineas: readonly LineaConGrupo[],
+  descuento: string,
+): Totales & { conOpciones: boolean; maximo: string; porOpcion: { indice: number; total: string }[] } {
+  const rebaja = aCentavos(descuento);
+  const fijas = lineas.reduce((suma, l) => suma + (l.grupo === null ? aCentavos(l.precio) : 0), 0);
+  const grupos = new Map<number, { indice: number; centavos: number }[]>();
+  lineas.forEach((l, indice) => {
+    if (l.grupo !== null) grupos.set(l.grupo, [...(grupos.get(l.grupo) ?? []), { indice, centavos: aCentavos(l.precio) }]);
+  });
+  const extremo = (f: (...n: number[]) => number) => [...grupos.values()].reduce((suma, g) => suma + f(...g.map((o) => o.centavos)), fijas);
+  const minimo = extremo(Math.min);
+  const total = (subtotal: number) => deCentavos(Math.max(0, subtotal - rebaja));
+  return {
+    subtotal: deCentavos(minimo),
+    descuento: deCentavos(rebaja),
+    total: total(minimo),
+    conOpciones: grupos.size > 0,
+    maximo: total(extremo(Math.max)),
+    porOpcion: grupos.size === 1 ? [...grupos.values()][0].map((o) => ({ indice: o.indice, total: total(fijas + o.centavos) })) : [],
+  };
 }
 
 /** a ≤ b, con montos en texto. */

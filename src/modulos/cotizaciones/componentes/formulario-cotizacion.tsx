@@ -58,7 +58,7 @@ export function FormularioNuevaVersion({ datos, hoy, volver }: Props) {
       <AvisoAlSalir formulario={formulario} estado={estado} />
       <PieFormulario>
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-          <TotalEnPie total={precios.totales.total} />
+          <TotalEnPie precios={precios} opciones={datos.opciones} />
           <Button type="submit" disabled={enviando}>
             {enviando ? "Guardando y generando el PDF…" : `Guardar versión ${datos.desde.version + 1}`}
           </Button>

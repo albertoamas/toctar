@@ -128,8 +128,16 @@ export const esquemaCambioEstado = z.discriminatedUnion("accion", [
     })
     .refine((d) => d.motivo !== "otro" || d.detalle, { path: ["detalle"], message: "Cuenta qué pasó." }),
   z.object({ id, accion: z.literal("reabrir") }),
-  // "Aceptó" (pedido 31): queda aceptada y se reserva después, en la Agenda
-  z.object({ id, accion: z.literal("aceptar") }),
+  // "Aceptó" (pedido 31): queda aceptada y se reserva después, en la Agenda. P63: con opciones, las líneas elegidas
+  z.object({
+    id,
+    accion: z.literal("aceptar"),
+    opciones: z
+      .array(id)
+      .max(MAXIMO_LINEAS)
+      .refine((v) => new Set(v).size === v.length, "Elige una opción de cada servicio.")
+      .default([]),
+  }),
 ]);
 
 /**

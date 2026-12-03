@@ -9,7 +9,7 @@ import { cliente, consulta, cotizacion, cotizacionLinea, trabajo, vehiculo } fro
 import type { EstadoConsulta, MotivoPerdida } from "@/db/esquema/consultas";
 import { escaparLike, nombreVehiculo, normalizarBusqueda } from "@/modulos/clientes/reglas";
 import { ESTADOS_HISTORIAL, type EstadoHistorial, type Vista } from "../reglas";
-import { conReservaActiva, esInteresado, nombreDeQuien, placaDeQuien, sinFecha, telefonoDeQuien, tieneVersiones } from "./comun";
+import { conOpciones, conReservaActiva, esInteresado, nombreDeQuien, placaDeQuien, sinFecha, telefonoDeQuien, tieneVersiones } from "./comun";
 
 // Lecturas de las cotizaciones (C2, P23, P39, P40, P47). Quien las llama ya pasó por su permiso (Cotizaciones;
 // los precios, solo con él). Especificación: docs/08-desarrollo/etapas/C2-consultas-cotizaciones.md.
@@ -39,6 +39,8 @@ export type FilaCotizacion = {
   validaHasta: string;
   numero: string;
   total: string;
+  /** P63: pendiente con opciones sin elegir: el total es "desde". */
+  conOpciones: boolean;
   estado: EstadoConsulta;
   /** Aceptada sin una reserva activa (pedido 31): se reserva después. */
   sinFecha: boolean;
@@ -90,6 +92,7 @@ const columnasFila = {
   validaHasta: cotizacion.validaHasta,
   numero: cotizacion.numero,
   total: cotizacion.total,
+  conOpciones,
   estado: consulta.estado,
   sinFecha,
   fechaReserva: sql<string | null>`(select to_char(min(${trabajo.fechaInicio}), 'YYYY-MM-DD') from ${trabajo} where ${trabajo.consultaId} = ${consulta.id} and ${trabajo.estado} <> 'cancelado')`,
