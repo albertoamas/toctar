@@ -108,7 +108,7 @@ export function FormularioPublicar({ id, volver, despues, antes, servicios }: Pr
             </Selector>
           </Campo>
 
-          <Campo id="descripcion" etiqueta="Descripción" opcional error={e.descripcion} ayuda='La leen Google y los lectores de pantalla. Ejemplo: "Pulido y nano cerámico 5 años en una Hilux".'>
+          <Campo id="descripcion" etiqueta="Descripción" opcional error={e.descripcion} ayuda="Ej.: Pulido 5 años en una Hilux.">
             <Input id="descripcion" name="descripcion" autoComplete="off" defaultValue={v.descripcion} aria-invalid={!!e.descripcion} aria-describedby={e.descripcion ? "descripcion-error" : "descripcion-ayuda"} className="max-w-xl" />
           </Campo>
         </div>

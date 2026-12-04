@@ -82,8 +82,10 @@ export function SubirFotos({ servicios }: { servicios: Servicio[] }) {
 
   return (
     <form ref={formulario} onSubmit={enviar} className="flex flex-col gap-5" noValidate>
-      <p className="text-sm text-tinta-suave">Un par de antes y después, o solo la foto del resultado.</p>
-      <GuiaFoto titulo="Cómo sacar estas fotos" consejo="El auto, al centro. Antes y después, desde el mismo lugar y la misma distancia." />
+      {/* Recorrido visual (04/12): sin "Cámara normal, sin retrato ni panorámico" */}
+      <GuiaFoto titulo="Cómo sacar estas fotos">
+        Formato 4:3, con el celular acostado. El auto, al centro. Antes y después, desde el mismo lugar y la misma distancia.
+      </GuiaFoto>
 
       {/* Lado a lado desde la tableta; en el celular, una debajo de la otra (dos botones cada una no entran de a dos) */}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -110,7 +112,7 @@ export function SubirFotos({ servicios }: { servicios: Servicio[] }) {
           ))}
         </Selector>
       </Campo>
-      <Campo id="descripcion" etiqueta="Descripción" opcional error={e.descripcion} ayuda='La leen Google y los lectores de pantalla, y se ve debajo de la foto si va en la portada. Ejemplo: "Pulido y nano cerámico 5 años en una Hilux".'>
+      <Campo id="descripcion" etiqueta="Descripción" opcional error={e.descripcion} ayuda="Ej.: Pulido 5 años en una Hilux.">
         <Input id="descripcion" name="descripcion" autoComplete="off" defaultValue={estado.valores?.descripcion} aria-invalid={!!e.descripcion} aria-describedby={e.descripcion ? "descripcion-error" : "descripcion-ayuda"} />
       </Campo>
 

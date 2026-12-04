@@ -135,13 +135,15 @@ test("sube un par antes y después y una foto sola; los ordena, oculta, edita y 
   await page.getByRole("menuitem", { name: "Mover antes" }).click();
   await expect.poll(async () => (await posicion("Vidrios sin manchas de ácido")) < (await posicion("Pulido y nano cerámico en una Hilux"))).toBe(true);
 
-  // Filtrar por servicio
-  // En píldoras con su cuenta (barra de las listas, 10/11; antes un menú "Ver fotos de")
-  const verFotos = page.getByRole("group", { name: "Ver fotos de" });
-  await verFotos.getByRole("button", { name: /^Pulido de vidrios \d+$/ }).click();
+  // Filtrar por servicio, con el selector de las listas del panel ("Servicio: Todos ▾", 04/12; antes, píldoras)
+  await page.getByRole("button", { name: "Ver fotos de: Todos" }).click();
+  await page.getByRole("menuitem", { name: /^Pulido de vidrios \d+$/ }).click();
+  await expect(page).toHaveURL(/servicio=\d+/);
   await expect(item("Vidrios sin manchas de ácido")).toHaveCount(1);
   await expect(item("Pulido y nano cerámico en una Hilux")).toHaveCount(0);
-  await verFotos.getByRole("button", { name: /^Todas \d+$/ }).click();
+  await page.getByRole("button", { name: "Ver fotos de: Pulido de vidrios" }).click();
+  await page.getByRole("menuitem", { name: /^Todos \d+$/ }).click();
+  await expect(item("Pulido y nano cerámico en una Hilux")).toHaveCount(1);
 
   // Ocultar y editar
   await page.getByRole("button", { name: "Más: Vidrios sin manchas de ácido" }).click();
