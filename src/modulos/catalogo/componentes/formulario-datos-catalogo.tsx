@@ -13,12 +13,20 @@ import { Input } from "@/componentes/ui/input";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { guardarDatosCatalogo } from "../acciones";
 
-// HU-19: nombre, duración, mantenimiento y si el servicio está activo en el catálogo. Va en el modal de "Editar" de la
+// HU-19: nombre, duración, mantenimiento y si el servicio está activo en el catálogo. La duración, una por opción si tiene
+// varias (recorrido visual, 04/12: estaba en los precios de cada opción, "Duración propia", lejos de la del servicio). Va en el modal de "Editar" de la
 // ficha del servicio y lo cierra al guardar. Pedido 21: el mantenimiento es el servicio que se agenda (puede ser él
 // mismo) y cada cuántos meses; los campos aparecen al marcar la casilla.
 
 type Props = {
-  servicio: { id: number; nombre: string; duracionDias: number; mantenimiento: { servicioId: number; meses: number } | null };
+  servicio: {
+    id: number;
+    nombre: string;
+    duracionDias: number;
+    /** Con varias opciones, los días de cada una; con una, null (vale `duracionDias`). */
+    duraciones: { id: number; nombre: string; dias: number }[] | null;
+    mantenimiento: { servicioId: number; meses: number } | null;
+  };
   /** Los servicios activos para elegir su mantenimiento, este primero. */
   servicios: { id: number; nombre: string }[];
 };
@@ -55,26 +63,28 @@ export function FormularioDatosCatalogo({ servicio: s, servicios }: Props) {
           className="max-w-md"
         />
       </Campo>
-      <Campo
-        id="duracionDias"
-        etiqueta="Duración estimada"
-        error={e.duracionDias}
-        ayuda="Los días que suele ocupar un espacio. Solo sugiere la entrega al reservar."
-      >
-        <div className="flex items-center gap-2">
-          <Input
-            id="duracionDias"
-            name="duracionDias"
-            inputMode="numeric"
-            autoComplete="off"
-            defaultValue={v?.duracionDias ?? s.duracionDias}
-            aria-invalid={!!e.duracionDias}
-            aria-describedby={e.duracionDias ? "duracionDias-error" : "duracionDias-ayuda"}
-            className="max-w-24"
-          />
-          <span className="text-tinta-suave">días</span>
-        </div>
-      </Campo>
+      {s.duraciones ? (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-1 text-sm font-semibold">Duración estimada</legend>
+          <p className="-mt-1 text-sm text-tinta-suave">Los días que ocupa cada opción en el taller. Solo sugiere la entrega al reservar.</p>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            {s.duraciones.map((d) => (
+              <Campo key={d.id} id={`duracion-${d.id}`} etiqueta={d.nombre} error={e[`duracion-${d.id}`]}>
+                <Dias id={`duracion-${d.id}`} valor={v?.[`duracion-${d.id}`] ?? d.dias} error={!!e[`duracion-${d.id}`]} />
+              </Campo>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <Campo
+          id="duracionDias"
+          etiqueta="Duración estimada"
+          error={e.duracionDias}
+          ayuda="Los días que suele ocupar un espacio. Solo sugiere la entrega al reservar."
+        >
+          <Dias id="duracionDias" valor={v?.duracionDias ?? s.duracionDias} error={!!e.duracionDias} />
+        </Campo>
+      )}
 
       <div className="flex flex-col gap-4">
         {/* El valor en un campo oculto propio: la casilla de base-ui se vacía al reiniciarse el formulario */}
@@ -134,5 +144,15 @@ export function FormularioDatosCatalogo({ servicio: s, servicios }: Props) {
         <CancelarModal />
       </PieModal>
     </form>
+  );
+}
+
+/** Los días de una duración: el campo y "días" al lado. */
+function Dias({ id, valor, error }: { id: string; valor: string | number; error: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Input id={id} name={id} inputMode="numeric" autoComplete="off" defaultValue={valor} aria-invalid={error} className="max-w-20" />
+      <span className="text-tinta-suave">días</span>
+    </div>
   );
 }

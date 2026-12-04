@@ -12,7 +12,7 @@ import { crearSlug } from "@/lib/slug";
 import { servicioCambiado } from "@/modulos/sitio/servicio-cambiado";
 import { tamanosActivos } from "@/modulos/configuracion/consultas";
 import { historialPrecios, listarVariantes, preciosVigentes, type CambioPrecio } from "./consultas";
-import { esquemaCrearServicio, esquemaDatosCatalogo, esquemaIdServicio, esquemaEstadoVariante, esquemaIdVariante, esquemaMoverVariante, esquemaVariante, esquemaVarianteCatalogo } from "./esquemas";
+import { esquemaCrearServicio, esquemaDatosCatalogo, esquemaIdServicio, esquemaEstadoVariante, esquemaIdVariante, esquemaMoverVariante, esquemaVariante, esquemaVarianteCatalogo, leerDuraciones } from "./esquemas";
 import { leerMonto, MONTO_MAXIMO, preciosCambiados, type Monto } from "./reglas";
 
 // Catálogo y precios (HU-19, HU-20). Solo el dueño (módulo "catalogo", RN-01). Aquí vive el servicio: se crea, se
@@ -68,21 +68,32 @@ export async function crearServicio(_previo: EstadoFormulario, datos: FormData):
   redirect(`/panel/catalogo/${id}?creado=1`);
 }
 
-/** Nombre, duración y su mantenimiento (HU-19, RF-27, RF-28, RN-08, pedido 21). Desactivar va aparte (hallazgo 1). */
+/**
+ * Nombre, duración y su mantenimiento (HU-19, RF-27, RF-28, RN-08, pedido 21). Desactivar va aparte (hallazgo 1). La
+ * duración, una por opción si tiene varias (`leerDuraciones`, recorrido visual del 04/12).
+ */
 export async function guardarDatosCatalogo(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const autor = await exigirModulo("catalogo");
   const conMantenimiento = datos.get("conMantenimiento") === "on";
-  const valores = {
+  const valores: Record<string, string> = {
     id: String(datos.get("id") ?? ""),
     nombre: String(datos.get("nombre") ?? ""),
-    duracionDias: String(datos.get("duracionDias") ?? ""),
     conMantenimiento: conMantenimiento ? "on" : "",
     mantenimientoServicioId: String(datos.get("mantenimientoServicioId") ?? ""),
     mantenimientoMeses: String(datos.get("mantenimientoMeses") ?? ""),
   };
+  for (const [clave, valor] of datos.entries()) if (typeof valor === "string" && clave.startsWith("duracion")) valores[clave] = valor;
   const entrada = esquemaDatosCatalogo.safeParse({ ...valores, conMantenimiento });
-  if (!entrada.success) return { errores: erroresDe(entrada.error), valores };
-  const { id, nombre, duracionDias, mantenimiento } = entrada.data;
+  const servicioId = esquemaIdServicio.safeParse({ id: valores.id });
+  if (!servicioId.success) return { mensaje: "Ese servicio ya no existe. Recarga la página." };
+  // Las opciones activas las dice la base, no el formulario
+  const activas = (await listarVariantes(servicioId.data.id)).filter((v) => v.activo);
+  const duracion = leerDuraciones(activas, valores);
+  if ("faltan" in duracion) return { mensaje: "Cambiaron las opciones de este servicio. Recarga la página." };
+  if (!entrada.success || "errores" in duracion) {
+    return { errores: { ...(entrada.success ? {} : erroresDe(entrada.error)), ...("errores" in duracion ? duracion.errores : {}) }, valores };
+  }
+  const { id, nombre, mantenimiento } = entrada.data;
   // El servicio de mantenimiento tiene que existir (puede ser él mismo); uno inactivo no se agenda. Si no cambió, no se
   // vuelve a mirar: editar el nombre no obliga a cambiar el mantenimiento
   const [actual] = await db.select({ mantenimientoServicioId: servicio.mantenimientoServicioId }).from(servicio).where(eq(servicio.id, id));
@@ -95,18 +106,26 @@ export async function guardarDatosCatalogo(_previo: EstadoFormulario, datos: For
 
   let actualizado: { id: number } | undefined;
   try {
-    [actualizado] = await db
-      .update(servicio)
-      .set({
-        nombre,
-        duracionDias,
-        mantenimientoServicioId: mantenimiento?.servicioId ?? null,
-        mantenimientoMeses: mantenimiento?.meses ?? null,
-        updatedAt: new Date(),
-        updatedBy: Number(autor.id),
-      })
-      .where(eq(servicio.id, id))
-      .returning({ id: servicio.id });
+    actualizado = await db.transaction(async (tx) => {
+      const [fila] = await tx
+        .update(servicio)
+        .set({
+          nombre,
+          duracionDias: duracion.servicio,
+          mantenimientoServicioId: mantenimiento?.servicioId ?? null,
+          mantenimientoMeses: mantenimiento?.meses ?? null,
+          updatedAt: new Date(),
+          updatedBy: Number(autor.id),
+        })
+        .where(eq(servicio.id, id))
+        .returning({ id: servicio.id });
+      // Con varias opciones, cada una con sus días; con una, la del servicio y nada en la opción (hallazgo 2)
+      for (const v of activas) {
+        const dias = duracion.porOpcion ? duracion.porOpcion.get(v.id)! : null;
+        if (v.duracionDias !== dias) await tx.update(variante).set({ duracionDias: dias }).where(eq(variante.id, v.id));
+      }
+      return fila;
+    });
   } catch (error) {
     if (indiceUnicoViolado(error) !== null) return { errores: { nombre: NOMBRE_REPETIDO }, valores };
     throw error;
@@ -170,7 +189,7 @@ async function cambiarActivoServicio(datos: FormData, activo: boolean): Promise<
 const ERROR_MONTO = `Escribe solo números, mayor a cero y hasta ${MONTO_MAXIMO}, por ejemplo 250 o 250,50.`;
 
 /**
- * Precios de una variante por tamaño y su duración propia (HU-20, RF-26, RF-27). Los precios nunca se pisan: solo se
+ * Precios de una variante por tamaño (HU-20, RF-26). Su duración va en los datos del servicio (recorrido visual, 04/12). Los precios nunca se pisan: solo se
  * inserta una fila nueva por cada tamaño que cambió (D-3), con quién y cuándo (RNF-10). Cada campo se llama
  * "precio-<id del tamaño>"; vacío es "según evaluación".
  */
@@ -179,7 +198,7 @@ export async function guardarPreciosVariante(_previo: EstadoFormulario, datos: F
   const valores: Record<string, string> = {};
   for (const [clave, valor] of datos.entries()) if (typeof valor === "string") valores[clave] = valor;
 
-  const entrada = esquemaVarianteCatalogo.safeParse({ varianteId: valores.varianteId, duracionDias: valores.duracionDias });
+  const entrada = esquemaVarianteCatalogo.safeParse({ varianteId: valores.varianteId });
   const errores: Record<string, string> = entrada.success ? {} : erroresDe(entrada.error);
   const tamanos = await tamanosActivos();
   const enviados = new Map<number, Monto>();
@@ -199,22 +218,9 @@ export async function guardarPreciosVariante(_previo: EstadoFormulario, datos: F
 
   const vigentes = new Map((await preciosVigentes([varianteId])).map((p) => [p.tamanoId, p.monto]));
   const cambios = preciosCambiados(vigentes, enviados);
-  const [antes] = await db.select({ duracionDias: variante.duracionDias }).from(variante).where(eq(variante.id, varianteId));
-  // Con una sola variante activa no hay duración propia (hallazgo 2): lo decide la base, no el formulario (uno abierto
-  // desde antes de desactivar la otra todavía la mandaría)
-  const [{ activas }] = await db
-    .select({ activas: count() })
-    .from(variante)
-    .where(and(eq(variante.servicioId, elegida.servicioId), eq(variante.activo, true)));
-  const duracionDias = activas > 1 && "duracionDias" in valores ? entrada.data.duracionDias : activas > 1 ? antes.duracionDias : null;
-  if (cambios.length === 0 && antes.duracionDias === duracionDias) return { ok: true, mensaje: "No había cambios." };
+  if (cambios.length === 0) return { ok: true, mensaje: "No había cambios." };
 
-  await db.transaction(async (tx) => {
-    if (antes.duracionDias !== duracionDias) await tx.update(variante).set({ duracionDias }).where(eq(variante.id, varianteId));
-    if (cambios.length > 0) {
-      await tx.insert(precio).values(cambios.map((c) => ({ varianteId, tamanoId: c.tamanoId, monto: c.monto, createdBy: Number(autor.id) })));
-    }
-  });
+  await db.insert(precio).values(cambios.map((c) => ({ varianteId, tamanoId: c.tamanoId, monto: c.monto, createdBy: Number(autor.id) })));
 
   revalidatePath("/panel/catalogo");
   revalidatePath(`/panel/catalogo/${elegida.servicioId}`);

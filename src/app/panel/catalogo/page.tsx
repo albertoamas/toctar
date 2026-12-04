@@ -9,7 +9,7 @@ import { cantidad } from "@/lib/cantidad";
 import { exigirModulo } from "@/lib/sesion";
 import { AgregarServicio } from "@/modulos/catalogo/componentes/agregar-servicio";
 import { listarCatalogo } from "@/modulos/catalogo/consultas";
-import { mostrarMonto, textoDias } from "@/modulos/catalogo/reglas";
+import { mostrarMonto, textoRangoDias } from "@/modulos/catalogo/reglas";
 import { BarraLista } from "@/componentes/panel/barra-lista";
 import { SelectorVer } from "@/componentes/panel/selector-lista";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
@@ -62,7 +62,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/catalogo">, "searc
         { titulo: "Servicio", ancho: "minmax(0,1.6fr)", movil: "titulo" },
         { titulo: "Precio", ancho: "minmax(0,1fr)", alinear: "derecha", movil: "estado" },
         { titulo: "Variantes", ancho: "6.5rem", movil: "par" },
-        { titulo: "Duración", ancho: "5.5rem", movil: "par" },
+        { titulo: "Duración", ancho: "6.5rem", movil: "par" },
         // Solo si a alguno le faltan precios: con todo cargado, era una columna vacía (inventario-pantallas.md, cambio 4d)
         { titulo: "Falta", ancho: "minmax(0,1fr)", movil: "detalle", ocultarSiVacia: true },
       ]}
@@ -82,7 +82,8 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/catalogo">, "searc
             </span>
           ),
           cantidad(s.variantes, "variante", "variantes"),
-          textoDias(s.duracionDias),
+          // Con opciones que tardan distinto, "1 a 2 días" (recorrido visual, 04/12)
+          textoRangoDias(s.duraciones),
           // Solo lo que pide atención: lo que falta cargar; completo, no dice nada (pulido 7.1). Inactivo ya lo dice la píldora
           s.preciosFaltantes > 0 ? (
             <Alerta key="e" tipo="falta">

@@ -11,7 +11,7 @@ const nombre = z.string().trim().min(1, "Escribe el nombre del servicio.").max(6
 
 const DURACION = { minima: 1, maxima: 60 } as const;
 
-const duracionDias = z.coerce
+const esquemaDuracion = z.coerce
   .number({ message: `Escribe los días, de ${DURACION.minima} a ${DURACION.maxima}.` })
   .int(`Escribe los días, de ${DURACION.minima} a ${DURACION.maxima}.`)
   .min(DURACION.minima, `Escribe los días, de ${DURACION.minima} a ${DURACION.maxima}.`)
@@ -21,17 +21,17 @@ const duracionDias = z.coerce
  * Alta de un servicio: el nombre y cuánto tarda (hallazgo 2 de la prueba en celulares: sin la duración, nacía con 1 día
  * que nadie eligió). Nace oculto en el sitio, hasta que se complete su página.
  */
-export const esquemaCrearServicio = z.object({ nombre, duracionDias });
+export const esquemaCrearServicio = z.object({ nombre, duracionDias: esquemaDuracion });
 
 /**
- * Nombre, duración y su mantenimiento (RN-08, pedido 21): con la casilla marcada, el servicio que se agenda (puede ser
- * él mismo) y cada cuántos meses; sin ella, ninguno. Desactivarlo va aparte, en "Más" (hallazgo 1, esquemaIdServicio).
+ * Nombre y su mantenimiento (RN-08, pedido 21): con la casilla marcada, el servicio que se agenda (puede ser él mismo) y
+ * cada cuántos meses; sin ella, ninguno. La duración se lee aparte, con `leerDuraciones`: depende de cuántas opciones
+ * tiene. Desactivarlo va aparte, en "Más" (hallazgo 1, esquemaIdServicio).
  */
 export const esquemaDatosCatalogo = z
   .object({
     id,
     nombre,
-    duracionDias,
     conMantenimiento: z.boolean(),
     mantenimientoServicioId: z.string(),
     mantenimientoMeses: z.string(),
@@ -50,13 +50,36 @@ export const esquemaDatosCatalogo = z
 /** Desactivar o reactivar un servicio, desde "Más" de su ficha (hallazgo 1 de la prueba en celulares). */
 export const esquemaIdServicio = z.object({ id });
 
-/** Duración propia de una variante: vacía usa la del servicio (HU-20). */
-const duracionOpcional = z.preprocess((v) => (v === "" || v === null || v === undefined ? null : v), duracionDias.nullable());
+/**
+ * La duración de un servicio, en sus datos (recorrido visual, 04/12). Con una opción, un campo, "duracionDias". Con
+ * varias, uno por opción, "duracion-<id>": cada una dice sus días (antes, la de cada opción estaba en sus precios,
+ * "Duración propia", y vacía usaba la del servicio: dos duraciones que no se veían juntas). `faltan`: el formulario no
+ * trae alguna opción (se agregó o se reactivó con el modal abierto).
+ */
+export function leerDuraciones(
+  activas: readonly { id: number }[],
+  valores: Readonly<Record<string, string | undefined>>,
+): { servicio: number; porOpcion: Map<number, number> | null } | { errores: Record<string, string> } | { faltan: true } {
+  if (activas.length <= 1) {
+    // Abierto cuando tenía varias: vale la de la que quedó
+    const valor = valores.duracionDias ?? (activas[0] ? valores[`duracion-${activas[0].id}`] : undefined);
+    const dias = esquemaDuracion.safeParse(valor ?? "");
+    return dias.success ? { servicio: dias.data, porOpcion: null } : { errores: { duracionDias: dias.error.issues[0].message } };
+  }
+  if (activas.some((v) => valores[`duracion-${v.id}`] === undefined)) return { faltan: true };
+  const porOpcion = new Map<number, number>();
+  const errores: Record<string, string> = {};
+  for (const v of activas) {
+    const dias = esquemaDuracion.safeParse(valores[`duracion-${v.id}`]);
+    if (dias.success) porOpcion.set(v.id, dias.data);
+    else errores[`duracion-${v.id}`] = dias.error.issues[0].message;
+  }
+  if (Object.keys(errores).length > 0) return { errores };
+  // La del servicio, la de la primera: la que toma una opción nueva hasta que se le cambie
+  return { servicio: porOpcion.get(activas[0].id)!, porOpcion };
+}
 
-export const esquemaVarianteCatalogo = z.object({
-  varianteId: id,
-  duracionDias: duracionOpcional,
-});
+export const esquemaVarianteCatalogo = z.object({ varianteId: id });
 
 /** Agregar (sin id) o renombrar una variante (D-2). La descripción se ve en la página del servicio. */
 export const esquemaVariante = z.object({

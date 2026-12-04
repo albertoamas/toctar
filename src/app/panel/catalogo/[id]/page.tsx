@@ -15,7 +15,7 @@ import { MasServicio } from "@/modulos/catalogo/componentes/mas-servicio";
 import { PreciosServicio } from "@/modulos/catalogo/componentes/precios-servicio";
 import { EditarVariantes } from "@/modulos/catalogo/componentes/variantes-servicio";
 import { obtenerServicioCatalogo } from "@/modulos/catalogo/consultas";
-import { algunaTardaDistinto, textoDias } from "@/modulos/catalogo/reglas";
+import { duracionEfectiva, textoDias } from "@/modulos/catalogo/reglas";
 import { FilaDato } from "@/componentes/panel/datos-en-bloques";
 import { Insignia } from "@/componentes/panel/insignia";
 import { aqui, conDesde, volverDesde } from "@/lib/volver";
@@ -57,6 +57,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/catalogo
   const primera = s.variantes[0];
   const sinPrecios = !!primera && s.tamanos.length > 0 && s.tamanos.every((t) => primera.precios[t.id] === undefined);
   const cargarPrecios = !!creado && sinPrecios;
+  // La duración, aquí y solo aquí (recorrido visual, 04/12): con varias opciones, la de cada una; con una, la del servicio
+  const duraciones = s.variantes.length > 1 ? s.variantes.map((v) => ({ id: v.id, nombre: v.nombre, dias: duracionEfectiva(s, v) })) : null;
 
   return (
     <PaginaPanel tipo="ficha">
@@ -83,10 +85,17 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/catalogo
           <div role="group" aria-label="Datos del servicio" className="flex flex-col divide-y divide-border">
             <dl className="px-4 py-3">
               <FilaDato etiqueta="Duración">
-                <span className="font-semibold">{textoDias(s.duracionDias)}</span>
-                {/* Una variante con su propia duración (hallazgo 2): se dice, así la de arriba no parece la de todas */}
-                {algunaTardaDistinto(s.variantes, s.duracionDias) && (
-                  <span className="text-sm text-tinta-suave">Algunas opciones tardan distinto: ver Precios.</span>
+                {duraciones ? (
+                  <span className="grid grid-cols-[auto_auto] justify-start gap-x-4 gap-y-1">
+                    {duraciones.map((d) => (
+                      <span key={d.id} className="contents">
+                        <span>{d.nombre}</span>
+                        <span className="font-semibold">{textoDias(d.dias)}</span>
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  <span className="font-semibold">{textoDias(s.duracionDias)}</span>
                 )}
               </FilaDato>
             </dl>
@@ -118,7 +127,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/catalogo
         }
       >
         <FormularioDatosCatalogo
-          servicio={{ id: s.id, nombre: s.nombre, duracionDias: s.duracionDias, mantenimiento: s.mantenimiento }}
+          servicio={{ id: s.id, nombre: s.nombre, duracionDias: s.duracionDias, duraciones, mantenimiento: s.mantenimiento }}
           servicios={s.serviciosParaMantenimiento}
         />
       </SeccionConEditar>
@@ -129,7 +138,6 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/catalogo
           servicio={s.nombre}
           variantes={s.variantes}
           tamanos={s.tamanos}
-          duracionServicio={s.duracionDias}
           abrirPrimera={cargarPrecios}
           acciones={<EditarVariantes servicioId={s.id} variantes={s.listaVariantes} />}
           nota={desactivadas > 0 && <VariantesDesactivadas cuantas={desactivadas} />}

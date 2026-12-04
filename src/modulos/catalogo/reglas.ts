@@ -67,7 +67,9 @@ export function duracionEfectiva(servicio: { duracionDias: number }, variante: {
   return variante.duracionDias ?? servicio.duracionDias;
 }
 
-/** Si alguna variante tarda distinto que el servicio: la ficha lo avisa y los precios dicen cuánto ocupa cada una. */
-export function algunaTardaDistinto(variantes: { duracionDias: number | null }[], duracionServicio: number): boolean {
-  return variantes.some((v) => v.duracionDias !== null && v.duracionDias !== duracionServicio);
+/** La duración de un servicio en la lista del catálogo: "2 días", o con opciones que tardan distinto, "1 a 2 días". */
+export function textoRangoDias(dias: readonly number[]): string {
+  const menor = Math.min(...dias);
+  const mayor = Math.max(...dias);
+  return menor === mayor ? textoDias(menor) : `${menor} a ${mayor} días`;
 }

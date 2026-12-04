@@ -4,37 +4,32 @@ import { useActionState, useRef, useState, useTransition } from "react";
 import { HistoryIcon } from "lucide-react";
 import { useFocoEnError } from "@/componentes/foco-en-error";
 import { conAviso } from "@/componentes/panel/avisos";
-import { Campo, MensajeError } from "@/componentes/panel/campo";
+import { MensajeError } from "@/componentes/panel/campo";
 import { useCerrarModal } from "@/componentes/panel/modal-contexto";
 import { ModalFormulario } from "@/componentes/panel/modal-formulario";
 import { CancelarModal, PieModal } from "@/componentes/panel/modal-pie";
 import { CampoMonto } from "@/componentes/panel/campo-monto";
 import { Button } from "@/componentes/ui/button";
-import { Input } from "@/componentes/ui/input";
 import { Label } from "@/componentes/ui/label";
 import { formatearFechaHora } from "@/lib/fechas";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { guardarPreciosVariante, verHistorialPrecios } from "../acciones";
 import type { Tamano } from "@/modulos/configuracion/consultas";
 import type { CambioPrecio, VarianteCatalogo } from "../consultas";
-import { mostrarMonto, textoDias, type Monto } from "../reglas";
+import { mostrarMonto, type Monto } from "../reglas";
 
-// HU-20: precios de una variante por tamaño de vehículo y, si el servicio tiene varias, su duración propia. Va en el
-// modal de "Editar" de la ficha del servicio (PreciosVariante, en lectura) y lo cierra al guardar.
-// Hallazgo 2 de la prueba en celulares (15/11): con una sola variante (la "Única" de un servicio nuevo) no hay
-// "Duración propia": se escribía aquí creyendo que era la del servicio, y la ficha seguía mostrando la del servicio.
+// HU-20: precios de una variante por tamaño de vehículo. Va en el modal de "Editar" de la ficha del servicio
+// (PreciosVariante, en lectura) y lo cierra al guardar. Solo precios: la duración de cada opción va en los datos del
+// servicio (recorrido visual, 04/12; antes, aquí, "Duración propia").
 
 type Props = {
   variante: VarianteCatalogo;
   tamanos: Tamano[];
-  duracionServicio: number;
   /** Lo que dice el formulario: el nombre del servicio si tiene una sola variante, el de la variante si tiene varias. */
   titulo: string;
-  /** Con varias variantes: cada una puede tardar distinto. Con una, la duración es solo la del servicio. */
-  conDuracion: boolean;
 };
 
-export function FormularioPrecios({ variante: v, tamanos, duracionServicio, titulo, conDuracion }: Props) {
+export function FormularioPrecios({ variante: v, tamanos, titulo }: Props) {
   const cerrar = useCerrarModal();
   const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(
     conAviso(guardarPreciosVariante, (r) => r.ok && cerrar()),
@@ -87,29 +82,6 @@ export function FormularioPrecios({ variante: v, tamanos, duracionServicio, titu
         })}
       </div>
 
-      {conDuracion && (
-        <Campo
-          id={`${prefijo}-duracion`}
-          etiqueta="Duración propia"
-          opcional
-          error={e.duracionDias}
-          ayuda={`Solo si esta opción tarda distinto. Vacío: ${textoDias(duracionServicio)}, la del servicio.`}
-        >
-          <div className="flex items-center gap-2">
-            <Input
-              id={`${prefijo}-duracion`}
-              name="duracionDias"
-              inputMode="numeric"
-              autoComplete="off"
-              defaultValue={valores ? valores.duracionDias : (v.duracionDias ?? "")}
-              aria-invalid={!!e.duracionDias}
-              aria-describedby={e.duracionDias ? `${prefijo}-duracion-error` : `${prefijo}-duracion-ayuda`}
-              className="max-w-24"
-            />
-            <span className="text-tinta-suave">días</span>
-          </div>
-        </Campo>
-      )}
 
       <PieModal>
         <Button type="submit" disabled={enviando}>

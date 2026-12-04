@@ -14,7 +14,7 @@ import { ESTILO_ENCABEZADO_TABLA } from "@/componentes/panel/tabla-lista";
 import { Button } from "@/componentes/ui/button";
 import type { Tamano } from "@/modulos/configuracion/consultas";
 import type { VarianteCatalogo } from "../consultas";
-import { algunaTardaDistinto, mostrarMonto, textoDias } from "../reglas";
+import { mostrarMonto } from "../reglas";
 import { FormularioPrecios } from "./formulario-precios";
 import { PreciosVariante, SegunEvaluacion } from "./precios-variante";
 
@@ -35,7 +35,6 @@ type Props = {
   servicio: string;
   variantes: VarianteCatalogo[];
   tamanos: Tamano[];
-  duracionServicio: number;
   /** Recién creado y sin precios: el modal de la primera variante se abre al cargar. */
   abrirPrimera: boolean;
   /** Lo demás del título de Precios ("Editar variantes"). */
@@ -44,7 +43,7 @@ type Props = {
   nota?: React.ReactNode;
 };
 
-export function PreciosServicio({ servicio, variantes, tamanos, duracionServicio, abrirPrimera, acciones, nota }: Props) {
+export function PreciosServicio({ servicio, variantes, tamanos, abrirPrimera, acciones, nota }: Props) {
   const hidratado = useHidratado();
   const [elegida, setElegida] = useState(variantes[0].id);
   // La variante del modal, si está abierto. Hasta que la persona toque algo, la primera si empieza abierta (al cargar: el
@@ -56,8 +55,6 @@ export function PreciosServicio({ servicio, variantes, tamanos, duracionServicio
   const varias = variantes.length > 1;
   // Con una sola variante (la "Única" de un servicio nuevo), el dueño no ve variantes: los precios son del servicio
   const nombreDe = (v: VarianteCatalogo) => (varias ? v.nombre : servicio);
-  // La duración propia solo se dice si alguna variante ocupa distinto que el servicio
-  const conDuracionPropia = algunaTardaDistinto(variantes, duracionServicio);
 
   // Las variantes sin ningún precio: lo dicen una vez
   const vacias = new Set(variantes.filter((v) => tamanos.every((t) => v.precios[t.id] === undefined)).map((v) => v.id));
@@ -136,20 +133,6 @@ export function PreciosServicio({ servicio, variantes, tamanos, duracionServicio
                   </tr>
                 ))}
               </tbody>
-              {conDuracionPropia && (
-                <tfoot className="border-t border-border">
-                  <tr>
-                    <th scope="row" className="px-4 py-3 font-normal text-tinta-suave">
-                      Ocupa
-                    </th>
-                    {variantes.map((v) => (
-                      <td key={v.id} className="px-4 py-3 text-right whitespace-nowrap">
-                        {textoDias(v.duracionDias ?? duracionServicio)}
-                      </td>
-                    ))}
-                  </tr>
-                </tfoot>
-              )}
             </table>
           </div>
         </>
@@ -163,7 +146,7 @@ export function PreciosServicio({ servicio, variantes, tamanos, duracionServicio
             {cargar ? "Cargar precios" : "Editar"}
           </Button>
         </CabeceraSeccion>
-        {cargar ? <p className="text-tinta-suave">Sin precios cargados.</p> : <PreciosVariante variante={variante} tamanos={tamanos} duracionServicio={duracionServicio} />}
+        {cargar ? <p className="text-tinta-suave">Sin precios cargados.</p> : <PreciosVariante variante={variante} tamanos={tamanos} />}
       </section>
 
       <ModalFormulario tamano="mediano" titulo={varianteEnModal ? `Precios de ${nombreDe(varianteEnModal)}` : "Precios"} abierto={!!varianteEnModal} alCambiar={(a) => !a && setAbierta(null)}>
@@ -174,9 +157,7 @@ export function PreciosServicio({ servicio, variantes, tamanos, duracionServicio
               key={varianteEnModal.id}
               variante={varianteEnModal}
               tamanos={tamanos}
-              duracionServicio={duracionServicio}
               titulo={nombreDe(varianteEnModal)}
-              conDuracion={varias}
             />
           </div>
         )}

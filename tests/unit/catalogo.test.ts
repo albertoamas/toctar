@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { erroresDe } from "@/lib/formularios";
 import { nombreRepetido, puedeDesactivar } from "@/lib/orden";
-import { esquemaCrearServicio, esquemaDatosCatalogo, esquemaEstadoVariante, esquemaMoverVariante, esquemaVariante } from "@/modulos/catalogo/esquemas";
-import { algunaTardaDistinto, clavePrecio, duracionEfectiva, leerMonto, mostrarMonto, precioDesde, preciosCambiados, preciosFaltantes, textoDias, type Monto } from "@/modulos/catalogo/reglas";
+import { esquemaCrearServicio, esquemaDatosCatalogo, esquemaEstadoVariante, esquemaMoverVariante, esquemaVariante, leerDuraciones } from "@/modulos/catalogo/esquemas";
+import { clavePrecio, duracionEfectiva, leerMonto, mostrarMonto, precioDesde, preciosCambiados, preciosFaltantes, textoDias, textoRangoDias, type Monto } from "@/modulos/catalogo/reglas";
 
 // C1 Catálogo: reglas de precios (RF-26, RF-28, D-3) y duración (RF-27).
 
@@ -55,10 +55,35 @@ test("preciosFaltantes cuenta los pares sin ninguna fila", () => {
   expect(preciosFaltantes([], [10, 11], cargados)).toBe(0);
 });
 
-test("algunaTardaDistinto: solo una variante con su propia duración, distinta de la del servicio (hallazgo 2)", () => {
-  expect(algunaTardaDistinto([{ duracionDias: null }, { duracionDias: null }], 2)).toBe(false);
-  expect(algunaTardaDistinto([{ duracionDias: 2 }, { duracionDias: null }], 2)).toBe(false);
-  expect(algunaTardaDistinto([{ duracionDias: 3 }, { duracionDias: null }], 2)).toBe(true);
+describe("la duración de un servicio, en sus datos (recorrido visual, 04/12)", () => {
+  test("con una opción, un solo campo: la del servicio", () => {
+    expect(leerDuraciones([{ id: 7 }], { duracionDias: "3" })).toEqual({ servicio: 3, porOpcion: null });
+    expect(leerDuraciones([{ id: 7 }], { duracionDias: "" })).toEqual({ errores: { duracionDias: "Escribe los días, de 1 a 60." } });
+    // Abierto cuando tenía varias y quedó una: vale la de esa
+    expect(leerDuraciones([{ id: 7 }], { "duracion-7": "2", "duracion-8": "5" })).toEqual({ servicio: 2, porOpcion: null });
+  });
+  test("con varias, cada opción con sus días; la del servicio es la de la primera", () => {
+    expect(leerDuraciones([{ id: 7 }, { id: 8 }], { "duracion-7": "1", "duracion-8": "2" })).toEqual({
+      servicio: 1,
+      porOpcion: new Map([
+        [7, 1],
+        [8, 2],
+      ]),
+    });
+  });
+  test("el error, en el campo de la opción", () => {
+    expect(leerDuraciones([{ id: 7 }, { id: 8 }], { "duracion-7": "1", "duracion-8": "0" })).toEqual({ errores: { "duracion-8": "Escribe los días, de 1 a 60." } });
+    expect(leerDuraciones([{ id: 7 }, { id: 8 }], { "duracion-7": "1", "duracion-8": "61" })).toEqual({ errores: { "duracion-8": "Escribe los días, de 1 a 60." } });
+  });
+  test("una opción que el formulario no trae (se agregó con el modal abierto) no se adivina", () => {
+    expect(leerDuraciones([{ id: 7 }, { id: 8 }], { "duracion-7": "1" })).toEqual({ faltan: true });
+  });
+});
+
+test("textoRangoDias: un número si todas tardan igual, el rango si no", () => {
+  expect(textoRangoDias([1])).toBe("1 día");
+  expect(textoRangoDias([2, 2])).toBe("2 días");
+  expect(textoRangoDias([2, 1, 3])).toBe("1 a 3 días");
 });
 
 test("duracionEfectiva: la de la variante pisa la del servicio", () => {
@@ -80,7 +105,8 @@ describe("el servicio en el catálogo (alta y nombre)", () => {
   test("los datos del catálogo llevan el nombre", () => {
     // Sin "activo": desactivar va aparte, en "Más" (hallazgo 1)
     const datos = { id: "4", nombre: "Pulido", duracionDias: "2", conMantenimiento: false, mantenimientoServicioId: "", mantenimientoMeses: "" };
-    expect(esquemaDatosCatalogo.parse(datos)).toEqual({ id: 4, nombre: "Pulido", duracionDias: 2, mantenimiento: null });
+    // La duración se lee aparte (leerDuraciones): depende de cuántas opciones tiene
+    expect(esquemaDatosCatalogo.parse(datos)).toEqual({ id: 4, nombre: "Pulido", mantenimiento: null });
     expect(erroresDe(esquemaDatosCatalogo.safeParse({ ...datos, nombre: "" }).error!)).toEqual({ nombre: "Escribe el nombre del servicio." });
   });
 
