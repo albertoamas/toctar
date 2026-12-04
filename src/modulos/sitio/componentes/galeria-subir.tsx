@@ -82,7 +82,10 @@ export function SubirFotos({ servicios }: { servicios: Servicio[] }) {
 
   return (
     <form ref={formulario} onSubmit={enviar} className="flex flex-col gap-5" noValidate>
-      <GuiaFoto>Con el celular acostado, el auto al centro. El antes y el después, desde el mismo lugar.</GuiaFoto>
+      {/* Recorrido visual (04/12): sin "Cámara normal, sin retrato ni panorámico" */}
+      <GuiaFoto titulo="Cómo sacar estas fotos">
+        Formato 4:3, con el celular acostado. El auto, al centro. Antes y después, desde el mismo lugar y la misma distancia.
+      </GuiaFoto>
 
       {/* Lado a lado desde la tableta; en el celular, una debajo de la otra (dos botones cada una no entran de a dos) */}
       <div className="grid gap-4 sm:grid-cols-2">

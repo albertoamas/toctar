@@ -32,8 +32,7 @@ test("la guía dice cómo sacar las fotos, y elegir una vertical o dos de distin
   await page.goto("/panel/sitio/galeria");
   await page.getByRole("button", { name: "Subir fotos" }).click();
   await expect(page.getByRole("button", { name: "Guardar en la galería" })).toBeEnabled();
-  // Cómo sacarlas, en una línea (recorrido visual, 04/12)
-  await expect(page.getByText("Con el celular acostado, el auto al centro. El antes y el después, desde el mismo lugar.")).toBeVisible();
+  await expect(page.getByText(/^Formato 4:3, con el celular acostado\./)).toBeVisible();
 
   await page.getByLabel("Galería para la foto del después").setInputFiles(await imagen("vertical.png", 30, 40));
   await expect(page.getByText(vertical)).toBeVisible();
