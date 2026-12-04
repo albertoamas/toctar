@@ -5,7 +5,7 @@ import type { ElementoLista } from "@/componentes/panel/lista-editable";
 import { db } from "@/db";
 import { precio, servicio, tamanoVehiculo, usuario, variante } from "@/db/esquema";
 import { tamanosActivos, type Tamano } from "@/modulos/configuracion/consultas";
-import { clavePrecio, precioDesde, preciosFaltantes, type Monto } from "./reglas";
+import { clavePrecio, duracionEfectiva, precioDesde, preciosFaltantes, type Monto } from "./reglas";
 
 // Lecturas del catálogo (C1). Quien las llama ya pasó por exigirModulo("catalogo"): solo el dueño (RN-01).
 
@@ -13,7 +13,8 @@ export type FilaCatalogo = {
   id: number;
   nombre: string;
   activo: boolean;
-  duracionDias: number;
+  /** Los días de cada opción activa ("1 a 2 días" si tardan distinto); sin opciones, los del servicio. */
+  duraciones: number[];
   /** Al entregarlo, programa su mantenimiento (pedido 21). */
   conMantenimiento: boolean;
   variantes: number;
@@ -36,7 +37,7 @@ export async function listarCatalogo(): Promise<FilaCatalogo[]> {
       })
       .from(servicio)
       .orderBy(desc(servicio.activo), asc(servicio.orden), asc(servicio.id)),
-    db.select({ id: variante.id, servicioId: variante.servicioId }).from(variante).where(eq(variante.activo, true)),
+    db.select({ id: variante.id, servicioId: variante.servicioId, duracionDias: variante.duracionDias }).from(variante).where(eq(variante.activo, true)),
     tamanosActivos(),
     preciosVigentes("activas"),
   ]);
@@ -47,10 +48,12 @@ export async function listarCatalogo(): Promise<FilaCatalogo[]> {
   // Agrupadas, para no recorrer las listas enteras por cada servicio
   const variantesDe = Map.groupBy(variantes, (v) => v.servicioId);
   const montosDe = Map.groupBy(vigentes, (p) => p.varianteId);
-  return servicios.map((s) => {
-    const suyas = (variantesDe.get(s.id) ?? []).map((v) => v.id);
+  return servicios.map(({ duracionDias, ...s }) => {
+    const opciones = variantesDe.get(s.id) ?? [];
+    const suyas = opciones.map((v) => v.id);
     const montos = suyas.flatMap((v) => (montosDe.get(v) ?? []).map((p) => p.monto));
-    return { ...s, variantes: suyas.length, preciosFaltantes: preciosFaltantes(suyas, [...tamanoIds], conPrecio), desde: precioDesde(montos) };
+    const duraciones = opciones.length > 0 ? opciones.map((v) => duracionEfectiva({ duracionDias }, v)) : [duracionDias];
+    return { ...s, duraciones, variantes: suyas.length, preciosFaltantes: preciosFaltantes(suyas, [...tamanoIds], conPrecio), desde: precioDesde(montos) };
   });
 }
 

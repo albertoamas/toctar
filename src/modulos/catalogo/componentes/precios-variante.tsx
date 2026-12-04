@@ -1,7 +1,7 @@
 import type { Tamano } from "@/modulos/configuracion/consultas";
 import { Alerta } from "@/componentes/panel/alerta";
 import type { VarianteCatalogo } from "../consultas";
-import { mostrarMonto, textoDias } from "../reglas";
+import { mostrarMonto } from "../reglas";
 
 // HU-20: los precios de una variante en lectura, como se consultan casi siempre: una lista de precios en todos los
 // tamaños de pantalla (el tamaño a la izquierda y el monto alineado a la derecha, un renglón cada uno), así los montos
@@ -10,7 +10,7 @@ import { mostrarMonto, textoDias } from "../reglas";
 // y "Según evaluación", normales y en gris.
 // Se editan con "Editar" (FormularioPrecios).
 
-export function PreciosVariante({ variante: v, tamanos, duracionServicio }: { variante: VarianteCatalogo; tamanos: Tamano[]; duracionServicio: number }) {
+export function PreciosVariante({ variante: v, tamanos }: { variante: VarianteCatalogo; tamanos: Tamano[] }) {
   return (
     <div className="flex flex-col gap-3">
       <dl className="flex flex-col divide-y divide-border">
@@ -26,10 +26,6 @@ export function PreciosVariante({ variante: v, tamanos, duracionServicio }: { va
           );
         })}
       </dl>
-      {/* Solo si es distinta: la del servicio ya está en sus datos */}
-      {v.duracionDias !== null && v.duracionDias !== duracionServicio && (
-        <p className="text-sm text-tinta-suave">Ocupa {textoDias(v.duracionDias)}.</p>
-      )}
     </div>
   );
 }
