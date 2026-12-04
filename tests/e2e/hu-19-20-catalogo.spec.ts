@@ -41,6 +41,8 @@ test("el dueño marca el mantenimiento, cambia la duración y desactiva un servi
   await expect(ceramico).toContainText("Con mantenimiento");
   // Sin precios en la base de pruebas: lo que falta, en el aviso (cuántos depende de los tamaños activos, que hu-05 cambia)
   await expect(ceramico).toContainText(/Faltan \d+ precios/);
+  // Sin ningún precio, lo dice en el lugar del precio (recorrido visual, 04/12)
+  await expect(ceramico).toContainText("Sin precio");
   await lista.getByRole("link", { name: new RegExp(nombre) }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/catalogo/${id}(?:[?&]volver=[^&#]*)?$`));
   await abrirFicha(page, id);

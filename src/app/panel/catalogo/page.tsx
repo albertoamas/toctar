@@ -70,8 +70,13 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/catalogo">, "searc
         href: `/panel/catalogo/${s.id}`,
         celdas: [
           <CeldaDoble key="s" principal={s.nombre} secundario={s.conMantenimiento ? "Con mantenimiento" : undefined} peso="fuerte" />,
-          // Sin precios cargados, nada: lo dice "Faltan precios"
-          s.desde === undefined ? null : (
+          // Sin ningún precio, "Sin precio" en gris (recorrido visual, 04/12): vacía, la fila del celular se reacomodaba
+          // (las variantes subían al lugar del precio). Cuántos faltan, en "Falta"
+          s.desde === undefined ? (
+            <span key="p" className="text-tinta-suave">
+              Sin precio
+            </span>
+          ) : (
             <span key="p" className="font-semibold tabular-nums">
               {s.desde === null ? "Según evaluación" : `Desde ${mostrarMonto(s.desde)} Bs`}
             </span>
