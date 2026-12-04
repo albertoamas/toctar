@@ -25,7 +25,7 @@ export type FilaCotizacion = {
   placa: string | null;
   /** El vehículo registrado (null en la de un interesado): para su foto en la lista (30/11). */
   vehiculoId: number | null;
-  /** La miniatura de su foto, solo en la lista de Cotizaciones (las otras lecturas no la piden). */
+  /** La miniatura de su foto, solo en las listas que la muestran: Cotizaciones y "Por reservar" de Reservas (`conFotos`). */
   miniatura?: string | null;
   /** Marca y modelo ("Toyota Hilux"); vacío si no se cargaron (del interesado, siempre). */
   vehiculo: string;
@@ -179,7 +179,7 @@ export async function listarCotizaciones(datos: {
     .orderBy(...ordenDe(datos.antiguas))
     .limit(POR_PAGINA)
     .offset((pagina - 1) * POR_PAGINA);
-  return { cotizaciones: await conFotoDeLaConsulta(await conMiniaturas(encontradas.map(aFila))), total, pagina, paginas };
+  return { cotizaciones: await conFotos(encontradas.map(aFila)), total, pagina, paginas };
 }
 
 /**
@@ -211,8 +211,13 @@ export async function cotizacionesDelVehiculo(vehiculoId: number): Promise<FilaC
   return (await filas(eq(consulta.vehiculoId, vehiculoId)).orderBy(desc(consulta.createdAt), desc(consulta.id))).map(aFila);
 }
 
-/** Sin foto del vehículo (el de un interesado no está registrado, 03/12), la primera foto de la cotización. */
-async function conFotoDeLaConsulta(filas: (FilaCotizacion & { miniatura: string | null })[]): Promise<FilaCotizacion[]> {
-  const deConsultas = await miniaturasDeConsultas(filas.filter((f) => f.miniatura === null).map((f) => f.id));
-  return filas.map((f) => (f.miniatura === null ? { ...f, miniatura: deConsultas.get(f.id) ?? null } : f));
+/**
+ * La miniatura de cada cotización de una lista, de una vez: la del vehículo registrado o, sin ella (el de un interesado
+ * no está registrado, 03/12), la primera foto de la cotización. La usan Cotizaciones y "Por reservar" de Reservas (04/12:
+ * esa lista no buscaba ninguna foto, y aparecía recién con la reserva).
+ */
+export async function conFotos(filas: FilaCotizacion[]): Promise<FilaCotizacion[]> {
+  const conVehiculo = await conMiniaturas(filas);
+  const deConsultas = await miniaturasDeConsultas(conVehiculo.filter((f) => f.miniatura === null).map((f) => f.id));
+  return conVehiculo.map((f) => (f.miniatura === null ? { ...f, miniatura: deConsultas.get(f.id) ?? null } : f));
 }
