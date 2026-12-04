@@ -11,15 +11,14 @@ import { BarraLista } from "@/componentes/panel/barra-lista";
 import { CLASE_PILDORA, CLASE_PILDORA_ACTIVA } from "@/componentes/panel/pildora";
 import { cn } from "cn";
 import type { Foto, ItemGaleria, Servicio } from "./galeria-comun";
-import { PortadaElegida } from "./galeria-portada";
 import { SubirFotos } from "./galeria-subir";
 import { Tarjeta } from "./galeria-tarjeta";
 
 // HU-09: galería de antes y después (RF-12). Se sube un par o una foto sola, asociada a un servicio,
 // y se ordena, oculta, edita o elimina. Las fotos se achican en el celular antes de subir.
-// Un trabajo con antes se elige para el comparador de la portada (pedido de la demo del 24/10).
-// La pantalla, partida en archivos (17/11): la portada elegida en galeria-portada, cada trabajo en
-// galeria-tarjeta, subir en galeria-subir y lo que comparten en galeria-comun.
+// El trabajo de la portada se elige en Portada (pedido 64, galeria-portada); aquí, su insignia en la tarjeta.
+// La pantalla, partida en archivos (17/11): cada trabajo en galeria-tarjeta, subir en galeria-subir y lo que comparten
+// en galeria-comun.
 
 export function GaleriaPanel({ items, servicios, portadaId }: { items: ItemGaleria[]; servicios: Servicio[]; portadaId: number | null }) {
   const [filtro, setFiltro] = useState("");
@@ -42,8 +41,6 @@ export function GaleriaPanel({ items, servicios, portadaId }: { items: ItemGaler
       <ModalFormulario tamano="mediano" titulo="Subir fotos" abierto={subiendo} alCambiar={setSubiendo}>
         <SubirFotos servicios={servicios} />
       </ModalFormulario>
-
-      {items.length > 0 && <PortadaElegida items={items} portadaId={portadaId} nombreDe={nombreDe} />}
 
       {/* Barra de las listas (10/11): qué fotos se ven, en píldoras con su cuenta como los filtros de Órdenes (antes, un
           menú del sistema "Ver fotos de" a la derecha) */}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nombrePropio } from "@/lib/mayusculas";
 import { fechaEnBolivia, fechaExiste } from "@/lib/fechas";
 import { normalizarWhatsApp } from "@/lib/whatsapp";
 
@@ -12,7 +13,7 @@ export function normalizarPlaca(texto: string): string {
 }
 
 export const esquemaReclamo = z.object({
-  nombre: z.string().trim().min(2, "Escribe tu nombre.").max(80, "Hasta 80 caracteres."),
+  nombre: z.string().trim().min(2, "Escribe tu nombre.").max(80, "Hasta 80 caracteres.").transform(nombrePropio),
   telefono: z
     .string()
     .trim()

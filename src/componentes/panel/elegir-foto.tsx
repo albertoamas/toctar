@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { CameraIcon, ImageIcon, XIcon } from "lucide-react";
+import { CameraIcon, ImageIcon } from "lucide-react";
+import { BotonQuitarFoto } from "@/componentes/boton-quitar-foto";
 import { MensajeError } from "@/componentes/panel/campo";
 import { useSoltarArchivos } from "@/componentes/panel/zona-foto";
 import { Button } from "@/componentes/ui/button";
@@ -29,7 +30,7 @@ export function ElegirFoto({
   vista: string | null;
   /** Con un archivo al elegir; con null al quitarla. Cancelar la cámara o la galería no cambia nada. */
   alElegir: (archivo: File | null) => void;
-  /** Ofrecer "Quitar foto" (la recién elegida; una ya guardada se reemplaza con otra). */
+  /** Ofrecer la X para quitarla (la recién elegida; una ya guardada se reemplaza con otra). */
   quitable: boolean;
   /** Entera, sin recortar: un comprobante suele ser una captura vertical y tiene que leerse. */
   entera?: boolean;
@@ -70,18 +71,29 @@ export function ElegirFoto({
       <input ref={galeria} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-label={`Galería para la foto ${de}`} onChange={elegir} />
       <div className={chica && vista ? "flex flex-wrap items-center gap-3" : "contents"}>
       {vista && (
-        // eslint-disable-next-line @next/next/no-img-element -- una vista previa local (blob:) o la miniatura ya guardada
-        <img
-          src={vista}
-          alt={`Foto ${de}`}
-          className={
-            entera
-              ? "max-h-72 w-auto max-w-full self-start rounded-lg border border-border object-contain"
-              : chica
-                ? "aspect-[4/3] w-40 shrink-0 rounded-lg border border-border object-cover"
-                : "aspect-[4/3] w-full max-w-xs rounded-lg border border-border object-cover"
-          }
-        />
+        // La X arriba a la derecha, sobre la foto (03/12): en lugar de un tercer botón debajo
+        <div className={entera ? "relative self-start" : chica ? "relative w-40 shrink-0" : "relative w-full max-w-xs"}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- una vista previa local (blob:) o la miniatura ya guardada */}
+          <img
+            src={vista}
+            alt={`Foto ${de}`}
+            className={
+              entera
+                ? "block max-h-72 min-h-24 w-auto min-w-24 max-w-full rounded-lg border border-border bg-fondo object-contain"
+                : "block aspect-[4/3] w-full rounded-lg border border-border object-cover"
+            }
+          />
+          {quitable && (
+            <BotonQuitarFoto
+              etiqueta={`Quitar foto ${de}`}
+              alQuitar={() => {
+                setNoEsFoto(false);
+                setAviso(null);
+                alElegir(null);
+              }}
+            />
+          )}
+        </div>
       )}
       <div className={chica && vista ? "flex flex-col items-start gap-2" : "flex flex-wrap gap-2"}>
         <Button type="button" variant="outline" onClick={() => camara.current?.click()} data-invalido={error ? true : undefined} aria-describedby={describe}>
@@ -95,21 +107,6 @@ export function ElegirFoto({
           {vista ? "Elegir otra" : "Elegir de la galería"}
           <span className="sr-only"> {de}</span>
         </Button>
-        {quitable && vista && (
-          <Button
-            type="button"
-            variant="accion"
-            onClick={() => {
-              setNoEsFoto(false);
-              setAviso(null);
-              alElegir(null);
-            }}
-          >
-            <XIcon />
-            Quitar foto
-            <span className="sr-only"> {de}</span>
-          </Button>
-        )}
       </div>
       </div>
       {mensaje && <MensajeError id={`${id}-error`}>{mensaje}</MensajeError>}

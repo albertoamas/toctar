@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { ImageUpIcon, LoaderCircleIcon } from "lucide-react";
 import { MensajeError } from "@/componentes/panel/campo";
 import { AvisoFoto } from "@/componentes/panel/guia-foto";
+import { BotonQuitarFoto } from "@/componentes/boton-quitar-foto";
 import { MENSAJE_NO_ES_FOTO, soloFotos } from "@/lib/formato-fotos";
 
 // Componente de cliente: se usa dentro de otros componentes de cliente (recibe funciones como props).
@@ -92,6 +93,8 @@ type Props = {
   claseZona?: string;
   /** Con foto, tocarla hace esto (verla en grande) en lugar de abrir el selector para cambiarla. */
   alTocarFoto?: () => void;
+  /** Con foto: la X arriba a la derecha (03/12), con lo que dice al lector ("Quitar foto: Opciones"). */
+  quitar?: { etiqueta: string; alQuitar: () => void };
 };
 
 export function ZonaFoto(props: Props) {
@@ -154,8 +157,9 @@ export function ZonaFoto(props: Props) {
               // Un clic en la foto también la cambia. Con teclado y lector de pantalla está "Cambiar foto", debajo
               <button type="button" aria-hidden tabIndex={-1} disabled={bloqueada} onClick={abrir} className="absolute inset-0 cursor-pointer disabled:cursor-default" />
             )}
+            {props.quitar && !ocupada && <BotonQuitarFoto etiqueta={props.quitar.etiqueta} alQuitar={props.quitar.alQuitar} deshabilitado={!!deshabilitada} enSitio={enSitio} />}
             {arrastrando && (
-              <span className="absolute inset-0 grid place-items-center bg-info-fondo/90 p-4 text-center text-sm font-semibold">Suelta la foto para reemplazarla</span>
+              <span className="absolute inset-0 z-20 grid place-items-center bg-info-fondo/90 p-4 text-center text-sm font-semibold">Suelta la foto para reemplazarla</span>
             )}
           </>
         ) : (

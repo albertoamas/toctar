@@ -11,7 +11,9 @@ import { VideoDePortada } from "@/modulos/sitio/componentes/video-portada";
 import { obtenerDatosPublicos } from "@/modulos/configuracion/consultas";
 import { CLAVES_PAGINA, editaPorSeccion, llevaFoto, PAGINAS, PORTADA, type CampoContenido, type ContenidoPagina, type Pagina } from "@/modulos/sitio/contenido";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
-import { obtenerContenidos, obtenerFotosDePaginas, obtenerVideoDePortada } from "@/modulos/sitio/consultas";
+import { listarGaleria, obtenerContenidos, obtenerFotosDePaginas, obtenerVideoDePortada, portadaSinTrabajo } from "@/modulos/sitio/consultas";
+import { PortadaElegida } from "@/modulos/sitio/componentes/galeria-portada";
+import { trabajoDePortada } from "@/modulos/sitio/galeria";
 
 /** El título de la pestaña del navegador, el mismo que el de la pantalla: "Portada", o "Textos del sitio" si se ven todas. */
 export async function generateMetadata({ searchParams }: PageProps<"/panel/sitio/textos">): Promise<Metadata> {
@@ -68,10 +70,19 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/sitio/textos">
           >
             <FormularioContenido pagina={p} contenido={contenidos[p]} />
           </SeccionConEditar>
-        ))}
+        )).flatMap((seccion, i) =>
+          // Pedido 64: debajo de los textos de la portada, el antes y después que va al lado del título (antes, en la Galería)
+          paginas[i] === PORTADA ? [seccion, <AntesYDespues key="antes-y-despues" />] : [seccion],
+        )}
       </div>
     </>
   );
+}
+
+/** El trabajo de la galería que va al lado del título de la portada, o ninguno (pedido 64). */
+async function AntesYDespues() {
+  const [items, sinTrabajo] = await Promise.all([listarGaleria(), portadaSinTrabajo()]);
+  return <PortadaElegida items={items} portadaId={trabajoDePortada(items.filter((i) => i.enSitio), sinTrabajo)?.id ?? null} sinTrabajo={sinTrabajo} />;
 }
 
 /**

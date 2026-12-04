@@ -145,7 +145,13 @@ test("la foto principal se sube y se ve; un archivo que no es imagen se rechaza"
   const respuesta = await page.request.get((await foto.getAttribute("src"))!);
   expect(respuesta.headers()["content-type"]).toBe("image/webp");
 
+  // La X sobre la foto pregunta antes (03/12): con "Cancelar" la foto queda
   await page.getByRole("button", { name: "Quitar foto", exact: true }).click();
+  await page.getByRole("dialog", { name: "¿Quitar esta foto?" }).getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(foto).toBeVisible();
+  await page.getByRole("button", { name: "Quitar foto", exact: true }).click();
+  await page.getByRole("dialog", { name: "¿Quitar esta foto?" }).getByRole("button", { name: "Sí, quitar" }).click();
   await expect(page.getByText("Sin foto: el sitio muestra la imagen de reemplazo de TocTar.")).toBeVisible();
 });
 

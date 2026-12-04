@@ -2,12 +2,13 @@
 
 import { and, eq, inArray, isNotNull, TransactionRollbackError } from "drizzle-orm";
 import { db } from "@/db";
-import { galeriaItem, servicio } from "@/db/esquema";
+import { contenidoPagina, galeriaItem, servicio } from "@/db/esquema";
 import { erroresDe, indiceUnicoViolado, type EstadoFormulario } from "@/lib/formularios";
 import { eliminarFotosSinFallar, guardarFoto } from "@/lib/fotos";
 import { reordenar, type Direccion } from "@/lib/orden";
 import { exigirModulo } from "@/lib/sesion";
 import { agregarAGaleria } from "../agregar-a-galeria";
+import { PORTADA } from "../contenido";
 import { listarGaleria, servicioEnSitio } from "../consultas";
 import { galeriaCambiada } from "../galeria-cambiada";
 import { esquemaEditarGaleria, esquemaGaleria, esquemaId, esquemaMover, esquemaVisibilidad } from "../esquemas";
@@ -64,20 +65,65 @@ export async function subirGaleria(_previo: EstadoFormulario, datos: FormData): 
   return { ok: true, mensaje: antes ? "Fotos guardadas." : "Foto guardada." };
 }
 
+/**
+ * Edita un trabajo (pedido 64: también sus fotos). Una foto nueva reemplaza a la de antes, que se borra del
+ * almacenamiento; `quitarAntes` lo deja con la foto del resultado sola. El trabajo conserva su lugar. Sin antes, deja de
+ * ser el elegido de la portada (el comparador necesita las dos).
+ */
 export async function guardarGaleriaItem(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
-  await exigirModulo("sitio");
+  const autor = await exigirModulo("sitio");
   const valores = { servicioId: String(datos.get("servicioId") ?? ""), descripcion: String(datos.get("descripcion") ?? "") };
-  const entrada = esquemaEditarGaleria.safeParse({ ...valores, id: datos.get("id") });
+  const entrada = esquemaEditarGaleria.safeParse({ ...valores, id: datos.get("id"), quitarAntes: datos.get("quitarAntes") === "1" });
   if (!entrada.success) return { errores: erroresDe(entrada.error), valores };
   if (!(await servicioExiste(entrada.data.servicioId))) return { errores: { servicioId: "Elige el servicio." }, valores };
+  const [actual] = await db
+    .select({ antes: galeriaItem.fotoAntesId, despues: galeriaItem.fotoDespuesId })
+    .from(galeriaItem)
+    .where(eq(galeriaItem.id, entrada.data.id));
+  if (!actual) return { mensaje: "Esa foto ya no existe. Recarga la página." };
 
-  const [fila] = await db
-    .update(galeriaItem)
-    .set({ servicioId: entrada.data.servicioId, descripcion: entrada.data.descripcion })
-    .where(eq(galeriaItem.id, entrada.data.id))
-    .returning({ id: galeriaItem.id });
-  if (!fila) return { mensaje: "Esa foto ya no existe. Recarga la página." };
+  // Las fotos nuevas se suben primero; si algo falla, no queda ninguna suelta (como al subir)
+  const opciones = { carpeta: "galeria", miniatura: true, autorId: Number(autor.id) };
+  const subidas: number[] = [];
+  const deshacer = () => eliminarFotosSinFallar(subidas, "No se pudo borrar una foto de la galería que no se guardó");
+  const nueva = async (lado: "antes" | "despues"): Promise<number | null | "error"> => {
+    const archivo = datos.get(lado);
+    if (!(archivo instanceof File && archivo.size > 0)) return null;
+    const r = await guardarFoto(archivo, opciones);
+    if (!r.ok) return "error";
+    subidas.push(r.archivoId);
+    return r.archivoId;
+  };
+  let fila: { id: number } | undefined;
+  let cambios: { fotoAntesId?: number | null; fotoDespuesId?: number; enPortada?: false } = {};
+  try {
+    const despues = await nueva("despues");
+    if (despues === "error") return { errores: { despues: ERROR_FOTO }, valores };
+    const antes = entrada.data.quitarAntes ? null : await nueva("antes");
+    if (antes === "error") {
+      await deshacer();
+      return { errores: { antes: ERROR_FOTO }, valores };
+    }
+    if (despues) cambios.fotoDespuesId = despues;
+    if (antes) cambios.fotoAntesId = antes;
+    else if (entrada.data.quitarAntes) cambios = { ...cambios, fotoAntesId: null, enPortada: false };
+    [fila] = await db
+      .update(galeriaItem)
+      .set({ servicioId: entrada.data.servicioId, descripcion: entrada.data.descripcion, ...cambios })
+      .where(eq(galeriaItem.id, entrada.data.id))
+      .returning({ id: galeriaItem.id });
+  } catch (error) {
+    await deshacer();
+    throw error;
+  }
+  if (!fila) {
+    await deshacer();
+    return { mensaje: "Esa foto ya no existe. Recarga la página." };
+  }
   galeriaCambiada();
+  // Las reemplazadas, después: si el almacenamiento falla, el sitio ya muestra las nuevas
+  const viejas = [cambios.fotoDespuesId ? actual.despues : null, "fotoAntesId" in cambios ? actual.antes : null];
+  await eliminarFotosSinFallar(viejas, "No se pudo borrar del almacenamiento una foto reemplazada de la galería");
   return { ok: true, mensaje: "Cambios guardados." };
 }
 
@@ -123,6 +169,7 @@ export async function elegirParaPortada(datoId: number): Promise<EstadoFormulari
   const marcada = await db
     .transaction(async (tx) => {
       await tx.update(galeriaItem).set({ enPortada: false }).where(eq(galeriaItem.enPortada, true));
+      await tx.update(contenidoPagina).set({ sinTrabajoEnPortada: false }).where(eq(contenidoPagina.clave, PORTADA));
       const [fila] = await tx
         .update(galeriaItem)
         .set({ enPortada: true })
@@ -147,6 +194,20 @@ export async function elegirParaPortada(datoId: number): Promise<EstadoFormulari
   if (!marcada) return { mensaje: NO_VA_EN_PORTADA };
   galeriaCambiada();
   return { ok: true, mensaje: "Listo: este trabajo se ve en la portada." };
+}
+
+/**
+ * Pedido 64: "Ninguna foto": la portada va sin trabajo de la galería, con el lema solo sobre la foto del taller. Se
+ * deshace eligiendo un trabajo.
+ */
+export async function quitarTrabajoDePortada(): Promise<EstadoFormulario> {
+  await exigirModulo("sitio");
+  await db.transaction(async (tx) => {
+    await tx.update(galeriaItem).set({ enPortada: false }).where(eq(galeriaItem.enPortada, true));
+    await tx.update(contenidoPagina).set({ sinTrabajoEnPortada: true }).where(eq(contenidoPagina.clave, PORTADA));
+  });
+  galeriaCambiada();
+  return { ok: true, mensaje: "Listo: la portada va sin foto de la galería." };
 }
 
 /** Las fotos de la galería no tienen historial: se borran, también del almacenamiento. */

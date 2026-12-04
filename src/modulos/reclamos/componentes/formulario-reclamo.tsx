@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
-import { CheckCircle2Icon, XIcon } from "lucide-react";
+import { CheckCircle2Icon } from "lucide-react";
 import { useFocoEnError } from "@/componentes/foco-en-error";
 import { Campo, MensajeError } from "@/componentes/panel/campo";
 import { AvisoFoto } from "@/componentes/panel/guia-foto";
@@ -14,6 +14,7 @@ import { Textarea } from "@/componentes/ui/textarea";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { enviarReclamo } from "../acciones";
 import { MAXIMO_FOTOS } from "../esquemas";
+import { BotonQuitarFoto } from "@/componentes/boton-quitar-foto";
 
 // HU-16: formulario público de garantía y reclamos. Las fotos se achican antes de subir (RNF-07).
 // Anti-spam: campo trampa invisible ("sitio_web") y la hora en que se abrió el formulario.
@@ -135,21 +136,15 @@ export function FormularioReclamo({ servicios }: { servicios: { id: number; nomb
               <li key={f.vista} className="relative size-24 overflow-hidden bg-superficie">
                 {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local (blob:) */}
                 <img src={f.vista} alt={`Foto ${i + 1}`} className="size-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => {
+                <BotonQuitarFoto
+                  enSitio
+                  etiqueta={`Quitar la foto ${i + 1}`}
+                  alQuitar={() => {
                     URL.revokeObjectURL(f.vista);
                     setFotos((todas) => todas.filter((x) => x !== f));
                     setFotosDeMas(0);
                   }}
-                  className="absolute top-0 right-0 flex size-11 items-start justify-end p-1"
-                  aria-label={`Quitar la foto ${i + 1}`}
-                >
-                  {/* Se ve de 28 px y se toca en 44 × 44 (pulido 2.8) */}
-                  <span className="grid size-7 place-items-center bg-negro/80 text-blanco">
-                    <XIcon className="size-4" aria-hidden />
-                  </span>
-                </button>
+                />
               </li>
             ))}
           </ul>
