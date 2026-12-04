@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { ImageOffIcon } from "lucide-react";
 import { avisarResultado } from "@/componentes/panel/avisos";
+import { CabeceraTarjeta } from "@/componentes/panel/cabecera-seccion";
 import { ENLACE_TEXTO } from "@/componentes/panel/enlace-texto";
 import { Button } from "@/componentes/ui/button";
 import type { EstadoFormulario } from "@/lib/formularios";
@@ -29,36 +30,40 @@ export function PortadaElegida({ items, portadaId, sinTrabajo }: { items: ItemGa
   // Lo que se ve hoy en el sitio (lo calcula la página con la misma regla que el sitio)
   const enSitio = sinTrabajo ? null : (items.find((i) => i.id === portadaId) ?? null);
   return (
-    // En una fila también en el celular: la foto chica al lado del texto
-    <section aria-labelledby="portada-titulo" className="tt-tarjeta-panel flex flex-wrap items-center gap-3 p-4">
-      {enSitio?.antes && (
-        <span className="grid aspect-[2/1] w-28 shrink-0 grid-cols-2 gap-px overflow-hidden rounded-sm sm:w-48">
-          {/* Sin etiquetas: en una miniatura tan chica no entran, y el par se entiende solo */}
-          <Miniatura foto={enSitio.antes} alt="" />
-          <Miniatura foto={enSitio.despues} alt="" />
-        </span>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h2 id="portada-titulo" className="tt-titulo-sub">Antes y después</h2>
-        {sinTrabajo ? (
-          <p className="text-sm text-tinta-suave">Ninguna foto: la portada va con el título y la frase solos.</p>
-        ) : enSitio ? (
-          <p className="text-sm">{nombreDe(enSitio)}</p>
-        ) : (
-          <p className="text-sm text-tinta-suave">
-            Hace falta un trabajo con foto de antes en la{" "}
-            <Link href="/panel/sitio/galeria" className={ENLACE_TEXTO}>
-              Galería
-            </Link>
-            .
-          </p>
+    // Recorrido visual (04/12): con la misma cabecera que "Textos, foto y video" (el título y "Cambiar" arriba); debajo,
+    // en una fila también en el celular, la foto chica al lado de su nombre
+    <section aria-labelledby="portada-titulo" className="tt-tarjeta-panel flex flex-col overflow-hidden">
+      <CabeceraTarjeta id="portada" titulo="Antes y después">
+        {posibles.length > 0 && (
+          <Button type="button" variant="accion" onClick={() => setAbierto(true)} aria-label="Cambiar el antes y después de la portada">
+            Cambiar
+          </Button>
         )}
+      </CabeceraTarjeta>
+      <div className="flex items-center gap-3 p-4 sm:p-5">
+        {enSitio?.antes && (
+          <span className="grid aspect-[2/1] w-28 shrink-0 grid-cols-2 gap-px overflow-hidden rounded-sm sm:w-48">
+            {/* Sin etiquetas: en una miniatura tan chica no entran, y el par se entiende solo */}
+            <Miniatura foto={enSitio.antes} alt="" />
+            <Miniatura foto={enSitio.despues} alt="" />
+          </span>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {sinTrabajo ? (
+            <p className="text-sm text-tinta-suave">Ninguna foto: la portada va con el título y la frase solos.</p>
+          ) : enSitio ? (
+            <p className="text-sm">{nombreDe(enSitio)}</p>
+          ) : (
+            <p className="text-sm text-tinta-suave">
+              Hace falta un trabajo con foto de antes en la{" "}
+              <Link href="/panel/sitio/galeria" className={ENLACE_TEXTO}>
+                Galería
+              </Link>
+              .
+            </p>
+          )}
+        </div>
       </div>
-      {posibles.length > 0 && (
-        <Button type="button" variant="outline" onClick={() => setAbierto(true)} aria-label="Cambiar el antes y después de la portada">
-          Cambiar
-        </Button>
-      )}
       <ModalFormulario tamano="mediano" titulo="Antes y después en la portada" abierto={abierto} alCambiar={setAbierto}>
         <ElegirPortada posibles={posibles} elegidaId={sinTrabajo ? null : (enSitio?.id ?? null)} nombreDe={nombreDe} />
       </ModalFormulario>
