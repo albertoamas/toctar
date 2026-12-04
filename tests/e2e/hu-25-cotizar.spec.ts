@@ -75,13 +75,13 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   await expect(pasoActual(page)).toContainText("Cliente");
   // Solo nombre y WhatsApp: sin correo, NIT ni notas (no se registra)
   await expect(page.getByText("Agregar correo, NIT y notas")).toHaveCount(0);
-  await page.getByLabel("Nombre", { exact: true }).fill(`Nuevo cotizado ${s}`);
+  await page.getByLabel("Nombre", { exact: true }).fill(`Nuevo Cotizado ${s}`);
   await page.getByRole("textbox", { name: "WhatsApp" }).fill(local(info, 1));
   await aVehiculo(page);
 
   // Paso 2: el vehículo, solo la placa y el tamaño, y si se quiere una foto (22/11); arriba, el cliente
   await expect(pasoActual(page)).toContainText("Vehículo");
-  await expect(page.getByRole("region", { name: "Cotización para" })).toContainText(`Nuevo cotizado ${s}`);
+  await expect(page.getByRole("region", { name: "Cotización para" })).toContainText(`Nuevo Cotizado ${s}`);
   await expect(page.getByLabel("Marca")).toHaveCount(0);
   await aServicios(page);
   await expect(page.getByText("Escribe la placa.")).toBeVisible();
@@ -154,7 +154,7 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
     estado: "cotizado",
     cliente_id: null,
     vehiculo_id: null,
-    nombre: `Nuevo cotizado ${s}`,
+    nombre: `Nuevo Cotizado ${s}`,
     telefono: telefono(info, 1),
     placa: `CN25${s}1`,
     fotos: 1,
@@ -185,7 +185,7 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   expect(registro.accion).toBe("crear");
 
   // No está en Clientes; en la ficha, su placa y su foto, sin enlace a una ficha de cliente
-  expect(await consultar("select 1 from cliente where nombre = $1", [`Nuevo cotizado ${s}`])).toEqual([]);
+  expect(await consultar("select 1 from cliente where nombre = $1", [`Nuevo Cotizado ${s}`])).toEqual([]);
   expect(await consultar("select 1 from vehiculo where placa = $1", [`CN25${s}1`])).toEqual([]);
   await expect(page.getByRole("link", { name: /^Ver ficha del cliente: / })).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText(`CN25${s}1`);

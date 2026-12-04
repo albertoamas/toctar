@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { nombrePropio } from "@/lib/mayusculas";
 import { PERMISOS } from "@/lib/permisos";
 import { esquemaContrasena, esquemaNombreUsuario } from "@/lib/usuarios";
 
 // Validación de los formularios de usuarios: el mismo esquema en el formulario y en el servidor.
 
-const esquemaNombre = z.string().trim().min(2, "Escribe el nombre completo.").max(60, "Hasta 60 caracteres.");
+const esquemaNombre = z.string().trim().min(2, "Escribe el nombre completo.").max(60, "Hasta 60 caracteres.").transform(nombrePropio);
 const esquemaPermisos = z.array(z.enum(PERMISOS)).default([]);
 const esquemaId = z.coerce.number().int().positive();
 

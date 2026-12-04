@@ -50,7 +50,7 @@ test("pagada: el dueño suma un adicional, se cobra y se entrega; queda programa
   // El cliente firma (pedido 13); el nombre llega el del cliente y se cambia si retira otra persona
   await expect(entrega.getByLabel("Nombre de quien recibe")).toHaveValue(`Entrega ${s}`);
   await firmarEnRecuadro(page);
-  await entrega.getByLabel("Nombre de quien recibe").fill(`Hermana de Entrega ${s}`);
+  await entrega.getByLabel("Nombre de quien recibe").fill(`Hermana de Entrega ${s.toUpperCase()}`);
   await entrega.getByRole("button", { name: "Entregar vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?entregado=1(?:[?&]volver=[^&#]*)?$`));
   // Entregada, el encabezado dice cuándo: la entrega "aproximada" ya no se muestra (recorrido de la Entrega 2)
@@ -65,13 +65,13 @@ test("pagada: el dueño suma un adicional, se cobra y se entrega; queda programa
   await expect(page.getByText(/^Entregado el /)).toHaveCount(0);
   // Una fila chica en "Firmas del cliente" (30/11), con quién firmó
   const firma = page.getByRole("list", { name: "Firmas del cliente" }).getByRole("listitem").filter({ hasText: "Al llevárselo" });
-  await expect(firma).toContainText(`Hermana de Entrega ${s}`);
-  await expect(firma.getByRole("img", { name: `Firma de Hermana de Entrega ${s}` })).toBeVisible();
+  await expect(firma).toContainText(`Hermana de Entrega ${s.toUpperCase()}`);
+  await expect(firma.getByRole("img", { name: `Firma de Hermana de Entrega ${s.toUpperCase()}` })).toBeVisible();
   const [f] = await consultar<{ nombre: string; privado: boolean; motivo: string | null }>(
     "select t.firma_nombre as nombre, a.privado, t.sin_firma_motivo as motivo from trabajo t join archivo a on a.id = t.firma_archivo_id where t.id = $1",
     [id],
   );
-  expect(f).toEqual({ nombre: `Hermana de Entrega ${s}`, privado: true, motivo: null });
+  expect(f).toEqual({ nombre: `Hermana de Entrega ${s.toUpperCase()}`, privado: true, motivo: null });
 
   // El plan (pedido 21): el mantenimiento y la frecuencia que dice el catálogo del pulido
   const [{ meses, mantenimiento }] = await consultar<{ meses: number; mantenimiento: number }>(
@@ -97,8 +97,8 @@ test("pagada: el dueño suma un adicional, se cobra y se entrega; queda programa
   await expect(page).toHaveURL(/\/panel$/);
   await page.goto(`/panel/ordenes/${id}`);
   const vista = page.getByRole("list", { name: "Firmas del cliente" }).getByRole("listitem").filter({ hasText: "Al llevárselo" });
-  await expect(vista).toContainText(`Hermana de Entrega ${s}`);
-  await expect(vista.getByRole("img", { name: `Firma de Hermana de Entrega ${s}` })).toHaveJSProperty("complete", true);
+  await expect(vista).toContainText(`Hermana de Entrega ${s.toUpperCase()}`);
+  await expect(vista.getByRole("img", { name: `Firma de Hermana de Entrega ${s.toUpperCase()}` })).toHaveJSProperty("complete", true);
   expect(await vista.getByRole("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 });
 

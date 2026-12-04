@@ -26,7 +26,7 @@ const enLaLista = (page: Page, nombre: string) => page.getByRole("link", { name:
 
 test("el dueño ve el reclamo pendiente, le escribe por WhatsApp y lo marca atendido", async ({ page }, info) => {
   test.setTimeout(60_000);
-  const nombre = `Cliente reclamo ${sufijo(info)}`;
+  const nombre = `Cliente Reclamo ${sufijo(info)}`;
   await dejarReclamo(page, nombre, `10.17.0.${sufijo(info) === "C" ? 1 : 2}`);
 
   await ingresarComoDueno(page);

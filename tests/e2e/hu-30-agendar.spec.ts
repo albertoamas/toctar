@@ -339,11 +339,11 @@ test("«Cliente nuevo» se escribe en los pasos de la reserva y se registra con 
   await page.getByRole("button", { name: "Siguiente: vehículo" }).click();
   await expect(page.getByText("Escribe el nombre.")).toBeVisible();
   await expect(page.getByLabel("Nombre", { exact: true })).toBeFocused();
-  await page.getByLabel("Nombre", { exact: true }).fill(`Llamó y reservó ${s}`);
+  await page.getByLabel("Nombre", { exact: true }).fill(`Llamó y Reservó ${s}`);
   await page.getByRole("textbox", { name: "WhatsApp" }).fill(`5917${info.project.name === "celular" ? 1 : 2}31${info.retry}070`);
   await page.getByRole("button", { name: "Siguiente: vehículo" }).click();
   await expect(pasoActual(page)).toHaveText("Vehículo");
-  await expect(page.getByRole("region", { name: "Reserva para" })).toContainText(`Llamó y reservó ${s}`);
+  await expect(page.getByRole("region", { name: "Reserva para" })).toContainText(`Llamó y Reservó ${s}`);
   await page.getByLabel("Placa", { exact: true }).fill(`CN30${s}7`);
   await page.getByLabel("Tamaño", { exact: true }).selectOption({ index: 1 });
   await page.getByRole("button", { name: "Siguiente: servicios" }).click();
@@ -355,16 +355,16 @@ test("«Cliente nuevo» se escribe en los pasos de la reserva y se registra con 
   // El indicador vuelve al cliente sin perder lo escrito
   await page.getByRole("navigation", { name: "Pasos de la reserva" }).getByRole("button", { name: "Ir al paso Cliente" }).click();
   await expect(pasoActual(page)).toHaveText("Cliente");
-  await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue(`Llamó y reservó ${s}`);
+  await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue(`Llamó y Reservó ${s}`);
   await page.goForward();
   await page.goForward();
   await page.goForward();
   await expect(pasoActual(page)).toHaveText("Fecha");
-  const [{ antes }] = await consultar<{ antes: number }>("select count(*)::int as antes from cliente where nombre = $1", [`Llamó y reservó ${s}`]);
+  const [{ antes }] = await consultar<{ antes: number }>("select count(*)::int as antes from cliente where nombre = $1", [`Llamó y Reservó ${s}`]);
   expect(antes).toBe(0);
   await sinAdelantoEnReserva(page);
   await page.getByRole("button", { name: "Reservar" }).click();
   await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1/);
   await expect(page.getByRole("heading", { level: 1, name: `CN30${s}7` })).toBeVisible();
-  await expect(page.getByRole("main")).toContainText(`Llamó y reservó ${s}`);
+  await expect(page.getByRole("main")).toContainText(`Llamó y Reservó ${s}`);
 });
