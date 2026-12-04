@@ -44,6 +44,12 @@ export type DatosFila = {
    * ancha; debajo del texto si es angosta. Toda la fila sigue siendo el enlace.
    */
   accion?: string;
+  /**
+   * El estado y el aviso siempre debajo del título en una lista angosta (el celular), y al costado en una ancha. Sin esto,
+   * van al costado y bajan solo si no caben: con nombres de largo distinto, unas quedaban al lado y otras debajo
+   * (servicios del sitio, 04/12).
+   */
+  insigniasDebajo?: boolean;
 };
 
 export function ListaFilas({ etiqueta, filas }: { etiqueta: string; filas: DatosFila[] }) {
@@ -75,18 +81,35 @@ export function FilaConAcciones({ children }: { children: React.ReactNode }) {
   return <li className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:gap-6">{children}</li>;
 }
 
-function FilaLista({ href, titulo, tituloGrande, dato, detalles = [], lineas = [], aviso, tipoAviso, avisoGrave, estado, tonoEstado, atenuada, miniatura, accion }: DatosFila) {
+function FilaLista(props: DatosFila) {
+  const { href, titulo, tituloGrande, dato, detalles = [], lineas = [], aviso, tipoAviso, avisoGrave, estado, tonoEstado, atenuada, miniatura, accion, insigniasDebajo } = props;
   return (
     <Link href={href} className={cn("flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-superficie/60 focus-visible:-outline-offset-2", atenuada && "text-tinta-suave")}>
       {miniatura !== undefined && <Miniatura url={miniatura} />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1", insigniasDebajo && "flex-col items-start @xl:flex-row @xl:items-baseline")}>
           <span className={tituloGrande ? "tt-placa text-base" : "font-semibold"}>{titulo}</span>
-          {estado && <Insignia tono={tonoEstado}>{estado}</Insignia>}
-          {aviso && (
-            <Alerta tipo={tipoAviso ?? "falta"} grave={avisoGrave}>
-              {aviso}
-            </Alerta>
+          {insigniasDebajo ? (
+            // Juntas, para que en el celular vayan en un mismo renglón debajo del título
+            (estado || aviso) && (
+              <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                {estado && <Insignia tono={tonoEstado}>{estado}</Insignia>}
+                {aviso && (
+                  <Alerta tipo={tipoAviso ?? "falta"} grave={avisoGrave}>
+                    {aviso}
+                  </Alerta>
+                )}
+              </span>
+            )
+          ) : (
+            <>
+              {estado && <Insignia tono={tonoEstado}>{estado}</Insignia>}
+              {aviso && (
+                <Alerta tipo={tipoAviso ?? "falta"} grave={avisoGrave}>
+                  {aviso}
+                </Alerta>
+              )}
+            </>
           )}
         </span>
         {dato && <span className="text-sm font-semibold tabular-nums">{dato}</span>}

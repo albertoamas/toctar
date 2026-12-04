@@ -79,8 +79,10 @@ async function Lista() {
         filas={lista.map((s) => ({
           href: `/panel/sitio/servicios/${s.id}`,
           titulo: s.nombre,
-          estado: s.visible ? "En el sitio" : "Oculto",
-          tonoEstado: s.visible ? "exito" : undefined,
+          // Solo lo que pide atención (recorrido visual, 04/12): con "En el sitio" en todas, no decía nada. Sin insignia, el
+          // servicio está en el sitio y completo; su ficha lo dice arriba
+          estado: s.visible ? undefined : "Oculto",
+          insigniasDebajo: true,
           aviso: loQueFaltaEnPagina({ resumen: s.resumen, cantidadPasos: s.cantidadPasos, conFoto: !!s.foto }),
           miniatura: s.foto?.miniatura ?? null,
         }))}

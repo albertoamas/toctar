@@ -58,7 +58,7 @@ Migración `0046_video_de_portada`:
 Debajo de "Foto del taller", una fila compacta igual a la de la foto: "Video de TikTok".
 
 - **Sin video:**
-  - la guía en una línea: "Opcional. Se ve en "Mira cómo trabajamos", en la portada; sin video, ahí va solo el texto. MP4 de hasta 30 segundos y 20 MB.";
+  - la guía en una línea: "Opcional. Se ve en «Mira cómo trabajamos». MP4 de hasta 30 segundos y 20 MB." (recorrido visual del 04/12; antes, más larga);
   - el botón "Subir video".
 - **Con video:**
   - el video chico, sin sonido, con controles;
@@ -109,7 +109,7 @@ Responde JSON: `{ ok: true, mensaje }` o `{ ok: false, mensaje }` con 400, 403 o
 ## 8. Textos de la interfaz
 
 - Título de la fila: "Video de TikTok".
-- Guía: "Opcional. Se ve en "Mira cómo trabajamos", en la portada; sin video, ahí va solo el texto. MP4 de hasta 30 segundos y 20 MB."
+- Guía: "Opcional. Se ve en «Mira cómo trabajamos». MP4 de hasta 30 segundos y 20 MB." (recorrido visual del 04/12; antes, más larga)
 - Botones: "Subir video", "Cambiar video", "Quitar video".
 - Avance: "Subiendo el video: 45 %".
 - Éxito: "Video guardado." y "Video quitado.".
