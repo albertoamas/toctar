@@ -3,8 +3,8 @@ import { XIcon } from "lucide-react";
 
 // La X para quitar una foto, arriba a la derecha sobre la foto (03/12, como en WhatsApp): la usan las fotos de los
 // formularios del panel (ElegirFoto), las que ya están en el sitio (SubidaFoto, que pregunta antes) y las del formulario
-// de reclamos del sitio público. Se ve de 28 px y se toca en 44 × 44 (pulido 2.8). Un círculo oscuro con borde claro:
-// se ve igual sobre una foto clara o una oscura. Quien la usa pone la foto en un contenedor `relative`.
+// de reclamos del sitio público. Se ve de 28 px y se toca en 44 × 44 (pulido 2.8). En el panel, un círculo blanco con sombra;
+// en el sitio, un cuadrado oscuro. Quien la usa pone la foto en un contenedor `relative`.
 
 export function BotonQuitarFoto({
   etiqueta,
@@ -30,8 +30,12 @@ export function BotonQuitarFoto({
     >
       <span
         className={cn(
-          "grid size-7 place-items-center bg-negro/75 text-blanco shadow-sm ring-1 ring-blanco/80 transition-colors group-hover:bg-negro group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[var(--foco)]",
-          enSitio ? "rounded-none" : "rounded-full",
+          "grid size-7 place-items-center transition-colors group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[var(--foco)]",
+          // En el panel, blanca como sus botones de contorno, con sombra: se despega de una foto clara o una oscura. En el
+          // sitio (oscuro), negra y cuadrada, como la marca
+          enSitio
+            ? "rounded-none bg-negro/75 text-blanco ring-1 ring-blanco/80 group-hover:bg-negro"
+            : "rounded-full border border-border bg-blanco text-tinta shadow-md group-hover:bg-fondo-panel",
         )}
       >
         <XIcon className="size-4" aria-hidden />
