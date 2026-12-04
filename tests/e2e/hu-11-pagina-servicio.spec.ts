@@ -176,6 +176,7 @@ test("cada sección de la página lleva su foto al lado, subida en su lugar del 
   // Quitada, la sección queda solo con su texto
   await page.goto(`/panel/sitio/servicios/${id}`);
   await fotos.getByRole("button", { name: "Quitar foto: Cómo lo hacemos" }).click();
+  await page.getByRole("dialog", { name: "¿Quitar esta foto?" }).getByRole("button", { name: "Sí, quitar" }).click();
   await expect(fotos.getByRole("button", { name: "Subir foto: Cómo lo hacemos" })).toBeVisible();
   await page.goto(`/servicios/${slug}`);
   await expect(proceso).toContainText("Lavado técnico");
