@@ -89,9 +89,10 @@ export function EditorLista<T>({ nombre, etiqueta, valor, onChange, nueva, maxim
                   {/* El número, a la altura del primer campo */}
                   <span aria-hidden className="flex h-9 items-center justify-end text-sm text-tinta-suave pointer-coarse:h-11">{i + 1}.</span>
                   <div className="flex flex-col gap-2">{fila(elemento, cambiar, i, marca)}</div>
-                  <div className="flex items-start">
+                  {/* Con aire (recorrido visual, 04/12): subir y bajar separados entre sí, y la X que quita, aparte de los dos */}
+                  <div className="flex items-start gap-3">
                     {valor.length > 1 && (
-                      <div className={cn("flex flex-col text-tinta-suave", flechasEnFila && "sm:flex-row")}>
+                      <div className={cn("flex flex-col gap-2 text-tinta-suave", flechasEnFila && "sm:flex-row")}>
                         <Button type="button" variant="accion" size="icon" disabled={i === 0} onClick={() => mover(i, i - 1)} aria-label={`Subir ${etiqueta.toLowerCase()} ${i + 1}`}>
                           <ChevronUpIcon />
                         </Button>

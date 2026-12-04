@@ -6,7 +6,7 @@ import { aSalvo, avisarResultado } from "@/componentes/panel/avisos";
 import { Campo } from "@/componentes/panel/campo";
 import { ModalFormulario } from "@/componentes/panel/modal-formulario";
 import { CancelarModal, PieModal } from "@/componentes/panel/modal-pie";
-import { Flecha, OrdenarLista } from "@/componentes/panel/ordenar-lista";
+import { FlechasOrden, OrdenarLista } from "@/componentes/panel/ordenar-lista";
 import { Button } from "@/componentes/ui/button";
 import { Input } from "@/componentes/ui/input";
 import type { EstadoFormulario } from "@/lib/formularios";
@@ -137,10 +137,7 @@ export function ListaEditable(props: Props) {
               </button>
               {/* Sin encabezado (dentro de un modal): el orden en la fila, sin abrir otro modal encima */}
               {!conEncabezado && activos.length > 1 && (
-                <span className="flex shrink-0 pr-1 text-tinta-suave">
-                  <Flecha nombre={e.nombre} direccion="subir" tope={i === 0} alTocar={() => moverEnFila(e, "subir")} />
-                  <Flecha nombre={e.nombre} direccion="bajar" tope={i === activos.length - 1} alTocar={() => moverEnFila(e, "bajar")} />
-                </span>
+                <FlechasOrden nombre={e.nombre} primero={i === 0} ultimo={i === activos.length - 1} alMover={(direccion) => moverEnFila(e, direccion)} className="pr-1" />
               )}
             </li>
           ))}

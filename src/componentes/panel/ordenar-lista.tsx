@@ -59,10 +59,7 @@ export function OrdenarLista({ elementos, mover, etiqueta, descripcion = "En est
                 {e.nombre}
                 {e.oculto && <Insignia>Oculta</Insignia>}
               </span>
-              <span className="flex shrink-0 text-tinta-suave">
-                <Flecha nombre={e.nombre} direccion="subir" tope={i === 0} alTocar={() => moverUno(e.id, "subir")} />
-                <Flecha nombre={e.nombre} direccion="bajar" tope={i === elementos.length - 1} alTocar={() => moverUno(e.id, "bajar")} />
-              </span>
+              <FlechasOrden nombre={e.nombre} primero={i === 0} ultimo={i === elementos.length - 1} alMover={(direccion) => moverUno(e.id, direccion)} />
             </li>
           ))}
         </ol>
@@ -75,10 +72,23 @@ export function OrdenarLista({ elementos, mover, etiqueta, descripcion = "En est
 }
 
 /**
+ * Subir y bajar de una fila, lado a lado y con aire entre los dos (recorrido visual, 04/12: pegados parecían un solo
+ * botón partido y con el dedo se tocaba el otro). La usan "Cambiar orden" y las listas de Configuración.
+ */
+export function FlechasOrden({ nombre, primero, ultimo, alMover, className }: { nombre: string; primero: boolean; ultimo: boolean; alMover: (direccion: Direccion) => void; className?: string }) {
+  return (
+    <span className={cn("flex shrink-0 gap-2 text-tinta-suave", className)}>
+      <Flecha nombre={nombre} direccion="subir" tope={primero} alTocar={() => alMover("subir")} />
+      <Flecha nombre={nombre} direccion="bajar" tope={ultimo} alTocar={() => alMover("bajar")} />
+    </span>
+  );
+}
+
+/**
  * aria-disabled y no disabled: un botón deshabilitado pierde el foco, y con el teclado habría que volver a buscar la
  * fila después de cada movimiento (como en el visor de fotos). En el tope, se atenúa y no hace nada.
  */
-export function Flecha({ nombre, direccion, tope, alTocar }: { nombre: string; direccion: Direccion; tope: boolean; alTocar: () => void }) {
+function Flecha({ nombre, direccion, tope, alTocar }: { nombre: string; direccion: Direccion; tope: boolean; alTocar: () => void }) {
   const Icono = direccion === "subir" ? ChevronUpIcon : ChevronDownIcon;
   return (
     <Button
