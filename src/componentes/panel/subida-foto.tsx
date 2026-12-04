@@ -1,8 +1,10 @@
 import { useRef, useState, useTransition } from "react";
 import { useHidratado } from "@/componentes/hidratado";
-import { CameraIcon, TrashIcon } from "lucide-react";
+import { CameraIcon } from "lucide-react";
 import { avisarResultado } from "@/componentes/panel/avisos";
 import { MensajeError } from "@/componentes/panel/campo";
+import { ModalFormulario } from "@/componentes/panel/modal-formulario";
+import { CancelarModal, PieModal } from "@/componentes/panel/modal-pie";
 import { AvisoFoto } from "@/componentes/panel/guia-foto";
 import { VisorFotos } from "@/componentes/panel/visor-fotos";
 import { ZonaFoto } from "@/componentes/panel/zona-foto";
@@ -70,6 +72,8 @@ export async function achicarFoto(archivo: File): Promise<File> {
 
 export function SubidaFoto({ id, accion, camposOcultos, actual, textoVacio, quitar, entera, nombre, compacta }: Props) {
   const [enGrande, setEnGrande] = useState<number | null>(null);
+  // La X pregunta antes (03/12): la foto ya está en el sitio y quitarla no se deshace
+  const [preguntando, setPreguntando] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
   const [etapa, setEtapa] = useState<"preparando" | "subiendo" | null>(null);
   const [error, setError] = useState<string>();
@@ -115,7 +119,32 @@ export function SubidaFoto({ id, accion, camposOcultos, actual, textoVacio, quit
       alElegir={(archivo) => void subir(archivo)}
       compacta={!!compacta}
       alTocarFoto={compacta && actual ? () => setEnGrande(0) : undefined}
+      quitar={quitar && actual ? { etiqueta: nombre ? `Quitar foto: ${nombre}` : "Quitar foto", alQuitar: () => setPreguntando(true) } : undefined}
     />
+  );
+  const confirmar = quitar && (
+    <ModalFormulario titulo="¿Quitar esta foto?" abierto={preguntando} alCambiar={setPreguntando}>
+      <div className="flex flex-col gap-5">
+        {/* Sin repetir el texto de "sin foto", que la pantalla muestra al quitarla */}
+        <p>Se quita del sitio web al momento. Para volver a ponerla, hay que subirla otra vez.</p>
+        <PieModal>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={ocupado}
+            onClick={() => {
+              setPreguntando(false);
+              iniciar(async () => {
+                avisarResultado(await quitar());
+              });
+            }}
+          >
+            Sí, quitar
+          </Button>
+          <CancelarModal focoInicial />
+        </PieModal>
+      </div>
+    </ModalFormulario>
   );
   // Una vertical se recorta; un afiche (`entera`) se ve entero y no avisa
   const vertical = actual && !entera && esVertical(actual) && <AvisoFoto>{AVISO_FOTO_VERTICAL}</AvisoFoto>;
@@ -125,22 +154,6 @@ export function SubidaFoto({ id, accion, camposOcultos, actual, textoVacio, quit
         <CameraIcon />
         Cambiar foto
       </Button>
-      {quitar && (
-        <Button
-          type="button"
-          variant="accion"
-          disabled={ocupado}
-          aria-label={nombre ? `Quitar foto: ${nombre}` : undefined}
-          onClick={() =>
-            iniciar(async () => {
-              avisarResultado(await quitar());
-            })
-          }
-        >
-          <TrashIcon />
-          Quitar foto
-        </Button>
-      )}
     </div>
   );
   const mensaje = error && <MensajeError id={`${id}-error`}>{error}</MensajeError>;
@@ -164,6 +177,7 @@ export function SubidaFoto({ id, accion, camposOcultos, actual, textoVacio, quit
           {vertical}
           {mensaje}
         </div>
+        {confirmar}
         {actual && (
           <VisorFotos
             fotos={[{ url: actual.url ?? actual.miniatura, ancho: actual.ancho, alto: actual.alto, alt: actual.alt }]}
@@ -182,6 +196,7 @@ export function SubidaFoto({ id, accion, camposOcultos, actual, textoVacio, quit
       {vertical}
       {botones}
       {mensaje}
+      {confirmar}
     </div>
   );
 }

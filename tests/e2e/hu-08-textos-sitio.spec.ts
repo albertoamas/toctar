@@ -130,6 +130,7 @@ test("la foto del taller va detrás del lema de la portada; sin foto, al lado va
 
   await page.goto("/panel/sitio/textos");
   await bloque.getByRole("button", { name: "Quitar foto" }).click();
+  await page.getByRole("dialog", { name: "¿Quitar esta foto?" }).getByRole("button", { name: "Sí, quitar" }).click();
   await expect(bloque.getByText("Sin foto: detrás del lema queda el fondo negro.")).toBeVisible();
   await page.goto("/");
   await expect(page.locator(".tt-portada-foto")).toHaveCount(0);
@@ -169,6 +170,7 @@ test("la foto del equipo se sube en Textos y va al lado de la historia de Nosotr
   });
   await expect(bloque.getByText(vertical)).toBeVisible();
   await bloque.getByRole("button", { name: "Quitar foto" }).click();
+  await page.getByRole("dialog", { name: "¿Quitar esta foto?" }).getByRole("button", { name: "Sí, quitar" }).click();
   await expect(bloque.getByText("Sin foto: la historia va sola.")).toBeVisible();
   await page.goto("/nosotros");
   await expect(page.getByRole("main").getByRole("img", { name: "El equipo de TocTar" })).toHaveCount(0);
