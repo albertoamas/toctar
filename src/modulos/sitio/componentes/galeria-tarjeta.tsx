@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { EyeOffIcon, PencilIcon } from "lucide-react";
 import { useFocoEnError } from "@/componentes/foco-en-error";
 import { avisarResultado } from "@/componentes/panel/avisos";
+import { useCelular } from "@/componentes/panel/celular";
 import { Campo, MensajeError } from "@/componentes/panel/campo";
 import { ElegirFoto } from "@/componentes/panel/elegir-foto";
 import { AvisoFoto } from "@/componentes/panel/guia-foto";
@@ -45,6 +46,9 @@ export function Tarjeta({
   alAbrir: () => void;
 }) {
   const nombre = nombreDelTrabajo(item.descripcion, item.servicio, numero);
+  // En el celular, dos por renglón (recorrido visual, 04/12): tocar la foto abre "Editar", que es lo que se hace, y "Más"
+  // es un ícono. En la computadora, la foto se ve en grande y los botones están a la vista
+  const celular = useCelular();
   const [editando, setEditando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [pendiente, iniciar] = useTransition();
@@ -67,9 +71,9 @@ export function Tarjeta({
       <span className="relative">
         <button
           type="button"
-          onClick={alAbrir}
-          aria-label={`Ver en grande: ${nombre}`}
-          className={`grid aspect-[2/1] w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--foco)] ${item.antes ? "grid-cols-2 gap-px" : ""}`}
+          onClick={celular ? () => setEditando(true) : alAbrir}
+          aria-label={celular ? `Editar: ${nombre}` : `Ver en grande: ${nombre}`}
+          className={`grid aspect-[2/1] w-full sm:cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--foco)] ${item.antes ? "grid-cols-2 gap-px" : ""}`}
         >
           {item.antes && <Miniatura foto={item.antes} alt={`Antes: ${nombre}`} etiqueta="Antes" />}
           <Miniatura foto={item.despues} alt={item.antes ? `Después: ${nombre}` : nombre} etiqueta={item.antes ? "Después" : undefined} />
@@ -82,18 +86,21 @@ export function Tarjeta({
           </span>
         )}
       </span>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <span className="flex flex-wrap items-center gap-1 text-xs font-semibold text-tinta-suave">
-          {item.servicio}
-          {enPortada && <Insignia tono="exito">En la portada</Insignia>}
+      <div className="flex flex-1 flex-col gap-2 p-3 max-sm:gap-1 max-sm:p-2">
+        <span className="flex items-start gap-1">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-xs font-semibold text-tinta-suave max-sm:pt-1">
+            {item.servicio}
+            {enPortada && <Insignia tono="exito">En la portada</Insignia>}
+          </span>
+          {celular && <MenuMas acciones={acciones} deshabilitado={pendiente} etiqueta={`Más: ${nombre}`} icono />}
         </span>
         <span className="line-clamp-2 text-sm">{item.descripcion || <span className="text-tinta-suave">Sin descripción (n.º {numero})</span>}</span>
-        <span className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+        <span className="mt-auto flex flex-wrap items-center gap-2 pt-1 max-sm:hidden">
           <Button type="button" variant="outline" aria-label={`Editar: ${nombre}`} onClick={() => setEditando(true)}>
             <PencilIcon />
             Editar
           </Button>
-          <MenuMas acciones={acciones} deshabilitado={pendiente} etiqueta={`Más: ${nombre}`} />
+          {!celular && <MenuMas acciones={acciones} deshabilitado={pendiente} etiqueta={`Más: ${nombre}`} />}
         </span>
       </div>
       <ModalFormulario tamano="mediano" titulo="Editar trabajo" abierto={editando} alCambiar={setEditando}>

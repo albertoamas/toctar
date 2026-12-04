@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import type { Route } from "next";
+import { usePathname, useSearchParams } from "next/navigation";
 import { UploadIcon } from "lucide-react";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
 import { VisorFotos } from "@/componentes/panel/visor-fotos";
@@ -8,8 +10,7 @@ import { Button } from "@/componentes/ui/button";
 import { nombreDelTrabajo } from "../galeria";
 import { ModalFormulario } from "@/componentes/panel/modal-formulario";
 import { BarraLista } from "@/componentes/panel/barra-lista";
-import { CLASE_PILDORA, CLASE_PILDORA_ACTIVA } from "@/componentes/panel/pildora";
-import { cn } from "cn";
+import { Filtros } from "@/componentes/panel/filtros";
 import type { Foto, ItemGaleria, Servicio } from "./galeria-comun";
 import { SubirFotos } from "./galeria-subir";
 import { Tarjeta } from "./galeria-tarjeta";
@@ -20,9 +21,31 @@ import { Tarjeta } from "./galeria-tarjeta";
 // La pantalla, partida en archivos (17/11): cada trabajo en galeria-tarjeta, subir en galeria-subir y lo que comparten
 // en galeria-comun.
 
-export function GaleriaPanel({ items, servicios, portadaId }: { items: ItemGaleria[]; servicios: Servicio[]; portadaId: number | null }) {
-  const [filtro, setFiltro] = useState("");
+/**
+ * "Subir fotos", en el encabezado de la página como la acción principal de las demás pantallas (recorrido visual, 04/12:
+ * iba en una fila propia debajo del título). Pulido 13.61: el formulario, en un modal que en el celular sube desde abajo.
+ */
+export function BotonSubirFotos({ servicios }: { servicios: Servicio[] }) {
   const [subiendo, setSubiendo] = useState(false);
+  return (
+    <>
+      <Button type="button" onClick={() => setSubiendo(true)}>
+        <UploadIcon />
+        Subir fotos
+      </Button>
+      <ModalFormulario tamano="mediano" titulo="Subir fotos" abierto={subiendo} alCambiar={setSubiendo}>
+        <SubirFotos servicios={servicios} />
+      </ModalFormulario>
+    </>
+  );
+}
+
+export function GaleriaPanel({ items, servicios, portadaId }: { items: ItemGaleria[]; servicios: Servicio[]; portadaId: number | null }) {
+  // El servicio que se ve, en la dirección (?servicio=), como los filtros de las demás listas
+  const ruta = usePathname();
+  const pedido = useSearchParams().get("servicio") ?? "";
+  const conFotos = servicios.filter((s) => items.some((i) => i.servicioId === s.id));
+  const filtro = conFotos.some((s) => String(s.id) === pedido) ? pedido : "";
   const visibles = filtro ? items.filter((i) => String(i.servicioId) === filtro) : items;
   // El trabajo que se ve en grande: con las flechas se pasa a los demás de la lista a la vista (pulido 13.16)
   const [abierto, setAbierto] = useState<number | null>(null);
@@ -30,44 +53,35 @@ export function GaleriaPanel({ items, servicios, portadaId }: { items: ItemGaler
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <Button type="button" onClick={() => setSubiendo(true)}>
-          <UploadIcon />
-          Subir fotos
-        </Button>
-      </div>
-      {/* Pulido 13.61 (14/11): en un modal, que en el celular sube desde abajo. Antes, el formulario reemplazaba el botón
-          en medio de la página y empujaba la portada elegida y la lista */}
-      <ModalFormulario tamano="mediano" titulo="Subir fotos" abierto={subiendo} alCambiar={setSubiendo}>
-        <SubirFotos servicios={servicios} />
-      </ModalFormulario>
-
-      {/* Barra de las listas (10/11): qué fotos se ven, en píldoras con su cuenta como los filtros de Órdenes (antes, un
-          menú del sistema "Ver fotos de" a la derecha) */}
-      {items.length > 0 && (
+      {/* El filtro de las listas del panel (sistema de listas, 01/12: "Servicio: Todos ▾", y no píldoras), solo con dos
+          servicios o más con fotos: con uno, "Todos" y ese servicio mostraban lo mismo (recorrido visual, 04/12) */}
+      {conFotos.length > 1 && (
         <BarraLista
           filtros={
-            <div role="group" aria-label="Ver fotos de" className="flex flex-wrap gap-2">
-              {[{ id: "", nombre: "Todas", cuenta: items.length }, ...servicios.map((s) => ({ id: String(s.id), nombre: s.nombre, cuenta: items.filter((i) => String(i.servicioId) === String(s.id)).length }))]
-                .filter((o) => o.id === "" || o.cuenta > 0 || o.id === filtro)
-                .map((o) => (
-                  <button key={o.id} type="button" aria-pressed={filtro === o.id} onClick={() => setFiltro(o.id)} className={cn(CLASE_PILDORA, filtro === o.id && CLASE_PILDORA_ACTIVA)}>
-                    {o.nombre}
-                    <span className={cn("font-medium tabular-nums", filtro === o.id ? "text-fondo/75" : "text-tinta-suave")}> {o.cuenta}</span>
-                  </button>
-                ))}
-            </div>
+            <Filtros
+              titulo="Servicio"
+              etiqueta="Ver fotos de"
+              filtros={[
+                { href: ruta as Route, texto: "Todos", cuenta: items.length, activo: filtro === "" },
+                ...conFotos.map((s) => ({
+                  href: `${ruta}?servicio=${s.id}` as Route,
+                  texto: s.nombre,
+                  cuenta: items.filter((i) => i.servicioId === s.id).length,
+                  activo: filtro === String(s.id),
+                })),
+              ]}
+            />
           }
         />
       )}
 
-      {items.length === 0 && !subiendo && <EstadoVacio>Todavía no hay fotos. Sube la primera de un trabajo terminado.</EstadoVacio>}
+      {items.length === 0 && <EstadoVacio>Todavía no hay fotos. Sube la primera de un trabajo terminado.</EstadoVacio>}
       {items.length > 0 && visibles.length === 0 && <EstadoVacio>No hay fotos de ese servicio todavía.</EstadoVacio>}
       {filtro && visibles.length > 1 && <p className="text-sm text-tinta-suave">Para cambiar el orden, mira todos los servicios.</p>}
 
-      {/* En el celular, una por renglón: así entran los 5 íconos y editar tiene lugar (pulido 4.7) */}
+      {/* En el celular, dos por renglón (recorrido visual, 04/12: una por renglón, cada trabajo ocupaba casi una pantalla) */}
       {visibles.length > 0 && (
-        <ol aria-label="Fotos de la galería" className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        <ol aria-label="Fotos de la galería" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {visibles.map((item, i) => (
             <Tarjeta
               key={item.id}
