@@ -31,7 +31,7 @@ const fila = (page: Page, parte: string) => page.getByRole("list", { name: "Part
 test("se revisa parte por parte: bien o con un detalle y su foto; sin revisar todo no se recibe; la orden y el taller lo ven", async ({ page }, info) => {
   const s = sufijo(info);
   const placa = `CK33${s.toUpperCase()}1`;
-  await crearClienteEnBase({ nombre: `Checklist ${s}`, telefono: telefono(info, 1), placa });
+  await crearClienteEnBase({ nombre: `Checklist ${s.toUpperCase()}`, telefono: telefono(info, 1), placa });
   const id = await reservaDeHoy(placa);
   await crearUsuario({ usuario: `taller-ck33-${s}`, nombre: `Chico del taller ${s}`, contrasena: "taller-123", rol: "encargado", permisos: PERFIL_TALLER });
   const [{ total }] = await consultar<{ total: number }>("select count(*)::int as total from parte_revision where activo");
@@ -120,7 +120,7 @@ test("se revisa parte por parte: bien o con un detalle y su foto; sin revisar to
   // Pedido 60: el cliente firma lo anotado (el detalle del capó, con lo que se escribió) con su nombre ya puesto
   const firma = form.getByRole("region", { name: "Firma del cliente" });
   await expect(firma.getByRole("list", { name: "Detalles que firma el cliente" })).toHaveText("Capó: Rayón largo al centro");
-  await expect(firma.getByLabel("Nombre de quien deja el vehículo")).toHaveValue(`Checklist ${s}`);
+  await expect(firma.getByLabel("Nombre de quien deja el vehículo")).toHaveValue(`Checklist ${s.toUpperCase()}`);
   await firmarEnRecuadro(page);
 
   // Revisado todo y firmado, se recibe
@@ -128,7 +128,7 @@ test("se revisa parte por parte: bien o con un detalle y su foto; sin revisar to
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?recibido=1(?:[?&]volver=[^&#]*)?$`));
   // Pedido 60, en la tarjeta chica "Firmas del cliente" (30/11): la fila de cuando lo dejó, con quién firmó
   const llegada = page.getByRole("list", { name: "Firmas del cliente" }).getByRole("listitem").filter({ hasText: "Al dejarlo" });
-  await expect(llegada).toContainText(`Checklist ${s}`);
+  await expect(llegada).toContainText(`Checklist ${s.toUpperCase()}`);
   await expect(llegada.getByRole("img", { name: `Firma de Checklist ${s}` })).toBeVisible();
   // La firma es un dato del cliente: va al bucket privado
   const [{ privado }] = await consultar<{ privado: boolean }>("select a.privado from trabajo t join archivo a on a.id = t.recepcion_firma_archivo_id where t.id = $1", [id]);

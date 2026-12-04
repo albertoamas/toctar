@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nombrePropio } from "@/lib/mayusculas";
 import { fechaExiste } from "@/lib/fechas";
 import { leerMonto } from "@/modulos/catalogo/reglas";
 import { esquemaGaleria } from "@/modulos/sitio/esquemas";
@@ -18,7 +19,8 @@ const camposFirma = {
     .string()
     .trim()
     .max(100, "Hasta 100 caracteres.")
-    .transform((v) => v || null),
+    // Pedido 65: como los demás nombres. Solo al firmar: las firmas ya hechas quedan como se escribieron
+    .transform((v) => (v ? nombrePropio(v) : null)),
   sinFirma: z.literal("on").optional(),
   sinFirmaMotivo: z
     .string()

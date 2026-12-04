@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { colorVehiculo, correoEnMinusculas, modeloVehiculo, nombrePropio } from "@/lib/mayusculas";
 import { normalizarWhatsApp } from "@/lib/whatsapp";
 import { ANIO_MINIMO, anioMaximo, normalizarPlaca } from "./reglas";
 
@@ -14,7 +15,8 @@ const opcional = (maximo: number) =>
     .transform((v) => v || null);
 
 const camposCliente = {
-  nombre: z.string().trim().min(1, "Escribe el nombre.").max(120, "Hasta 120 caracteres."),
+  // Pedido 65: con mayúsculas parejas al guardar ("ROBERTO DE LA FUENTE" → "Roberto de la Fuente")
+  nombre: z.string().trim().min(1, "Escribe el nombre.").max(120, "Hasta 120 caracteres.").transform(nombrePropio),
   telefono: z.string().transform((v, ctx) => {
     const numero = normalizarWhatsApp(v);
     if (!numero) {
@@ -26,7 +28,7 @@ const camposCliente = {
   correo: z
     .string()
     .trim()
-    .transform((v) => v || null)
+    .transform((v) => (v ? correoEnMinusculas(v) : null))
     .pipe(z.email("Escribe un correo válido.").max(120, "Hasta 120 caracteres.").nullable()),
   nit: z
     .string()
@@ -54,8 +56,9 @@ const camposVehiculo = {
   }),
   tamanoId: z.coerce.number({ message: "Elige el tamaño." }).int().positive("Elige el tamaño."),
   marca: opcional(40),
-  modelo: opcional(40),
-  color: opcional(40),
+  // Pedido 65: "hilux" → "Hilux" (con alguna mayúscula se respeta: "CR-V"); "BLANCO" → "Blanco"
+  modelo: opcional(40).transform((v) => v && modeloVehiculo(v)),
+  color: opcional(40).transform((v) => v && colorVehiculo(v)),
   anio: z
     .string()
     .trim()

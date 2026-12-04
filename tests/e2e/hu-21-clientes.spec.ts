@@ -8,7 +8,7 @@ const sufijo = (info: TestInfo) => (info.project.name === "celular" ? "C" : "E")
 const telefono = (info: TestInfo, n: number) => `7${info.project.name === "celular" ? 1 : 2}00000${n}`;
 
 test("el personal registra un cliente con su primer vehículo; los obligatorios vacíos muestran su error", async ({ page }, info) => {
-  const nombre = `Cliente HU21 ${sufijo(info)}`;
+  const nombre = `Cliente Registrado ${sufijo(info)}`;
   await ingresarComoDueno(page);
   if (info.project.name === "celular") await page.getByRole("button", { name: "Abrir menú" }).click();
   await page.getByRole("navigation", { name: "Panel" }).getByRole("link", { name: "Clientes" }).click();
