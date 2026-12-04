@@ -38,6 +38,10 @@ describe("trabajo del comparador de la portada", () => {
     expect(trabajoDePortada([trabajo(1, false), trabajo(2, true), trabajo(3, true)])?.id).toBe(2);
   });
 
+  test("con Ninguna foto (pedido 64), no hay comparador aunque haya uno elegido", () => {
+    expect(trabajoDePortada([trabajo(1, true), trabajo(2, true, true)], true)).toBeNull();
+  });
+
   test("sin ninguno con antes, no hay comparador", () => {
     expect(trabajoDePortada([trabajo(1, false), trabajo(2, false)])).toBeNull();
     expect(trabajoDePortada([])).toBeNull();

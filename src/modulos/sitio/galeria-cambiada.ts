@@ -9,4 +9,6 @@ import { ETIQUETA_GALERIA } from "./consultas";
 export function galeriaCambiada() {
   updateTag(ETIQUETA_GALERIA);
   revalidatePath("/panel/sitio/galeria");
+  // Lo que va en la portada se elige en Portada (pedido 64)
+  revalidatePath("/panel/sitio/textos");
 }

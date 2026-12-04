@@ -109,8 +109,9 @@ test("al recargar, los títulos de la portada no aparecen antes que su contenido
 });
 
 // Pedido de la demo del 24/10: el comparador de antes y después, arriba en la portada. El trabajo se elige en la
-// Galería del panel; si el elegido se oculta, va otro con antes.
-test("el trabajo elegido en la galería del panel se compara arriba en la portada", async ({ page }, info) => {
+// pantalla Portada del panel (pedido 64; antes, en la Galería); si el elegido se oculta, va otro con antes. Y con
+// "Ninguna foto", ninguno.
+test("el trabajo elegido en Portada se compara arriba en la portada, y con Ninguna foto no va ninguno", async ({ page }, info) => {
   soloEscritorio(info);
   test.setTimeout(60_000);
   const [primero, elegido] = ["Portada: pulido de prueba", "Portada: faroles de prueba"];
@@ -129,15 +130,24 @@ test("el trabajo elegido en la galería del panel se compara arriba en la portad
     await expect(lista.getByRole("listitem").filter({ hasText: descripcion })).toHaveCount(1);
   }
 
-  // La portada se elige en su propia sección, arriba (pulido 13.17)
-  await page.getByRole("button", { name: "Cambiar el trabajo de la portada" }).click();
-  await page.getByRole("dialog", { name: "El trabajo de la portada" }).getByRole("button", { name: `Mostrar en la portada: ${elegido}` }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "En la portada" })).toContainText(elegido);
+  // Se elige en Portada, debajo de sus textos (pedido 64); la Galería ya no tiene esa sección
+  await expect(page.getByRole("region", { name: "Antes y después" })).toHaveCount(0);
+  const elegirEnPortada = async (opcion: string) => {
+    await page.goto("/panel/sitio/textos?pagina=inicio");
+    await page.getByRole("button", { name: "Cambiar el antes y después de la portada" }).click();
+    await page.getByRole("dialog", { name: "Antes y después en la portada" }).getByRole("button", { name: opcion }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+  await elegirEnPortada(`Mostrar en la portada: ${elegido}`);
+  await expect(page.getByRole("region", { name: "Antes y después" })).toContainText(elegido);
+  // El que está en la portada no ofrece elegirlo otra vez
+  await page.getByRole("button", { name: "Cambiar el antes y después de la portada" }).click();
+  await expect(page.getByRole("button", { name: `Mostrar en la portada: ${elegido}` })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  // En la Galería, su tarjeta lo dice
+  await page.goto("/panel/sitio/galeria");
   const tarjeta = lista.getByRole("listitem").filter({ hasText: elegido });
   await expect(tarjeta.getByText("En la portada")).toBeVisible();
-  // El que está en la portada no ofrece elegirlo otra vez
-  await expect(page.getByRole("button", { name: `Mostrar en la portada: ${elegido}` })).toHaveCount(0);
 
   await page.goto("/");
   await expect(page.getByRole("img", { name: `Después: ${elegido}` })).toBeVisible();
@@ -211,9 +221,22 @@ test("el trabajo elegido en la galería del panel se compara arriba en la portad
   await page.getByRole("menuitem", { name: "Mostrar en el sitio" }).click();
   await expect(tarjeta.getByText("Oculta")).toHaveCount(0);
   await expect(tarjeta.getByText("En la portada")).toHaveCount(0);
-  await page.getByRole("button", { name: "Cambiar el trabajo de la portada" }).click();
-  await expect(page.getByRole("dialog", { name: "El trabajo de la portada" }).getByRole("button", { name: `Mostrar en la portada: ${elegido}` })).toBeVisible();
+  await page.goto("/panel/sitio/textos?pagina=inicio");
+  await page.getByRole("button", { name: "Cambiar el antes y después de la portada" }).click();
+  await expect(page.getByRole("dialog", { name: "Antes y después en la portada" }).getByRole("button", { name: `Mostrar en la portada: ${elegido}` })).toBeVisible();
   await page.keyboard.press("Escape");
+
+  // "Ninguna foto" (pedido 64): la portada va sin antes y después, y lo dice la sección; elegir uno lo vuelve a poner
+  await elegirEnPortada("Ninguna foto en la portada");
+  await expect(page.getByRole("region", { name: "Antes y después" })).toContainText("Ninguna foto");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Comparar antes y después" })).toHaveCount(0);
+  await page.goto("/panel/sitio/galeria");
+  await expect(page.getByText("En la portada")).toHaveCount(0);
+  await elegirEnPortada(`Mostrar en la portada: ${elegido}`);
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: `Después: ${elegido}` })).toBeVisible();
 });
 
 // La cabecera de la portada no hace correr lo que se ve al llegar los datos (2B.10: la reserva de alto queda solo

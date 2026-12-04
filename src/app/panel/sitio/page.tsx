@@ -30,12 +30,12 @@ async function Contenido() {
       <TarjetasSeccion
         etiqueta="Partes del sitio web"
         tarjetas={[
-          { href: "/panel/sitio/textos?pagina=inicio", icono: HouseIcon, titulo: "Portada", descripcion: "El título, la frase y la foto del taller." },
+          { href: "/panel/sitio/textos?pagina=inicio", icono: HouseIcon, titulo: "Portada", descripcion: "El título, la frase, la foto del taller y el antes y después." },
           { href: "/panel/sitio/servicios", icono: TagIcon, titulo: "Servicios", descripcion: "La página de cada servicio: textos, fotos y su orden." },
           { href: "/panel/sitio/textos?pagina=nosotros", icono: UsersIcon, titulo: "Nosotros", descripcion: "La historia del taller y la foto del equipo." },
           { href: "/panel/sitio/textos?pagina=contacto", icono: MapPinIcon, titulo: "Contacto", descripcion: "El texto de la página de contacto." },
           { href: "/panel/sitio/preguntas", icono: CircleHelpIcon, titulo: "Preguntas frecuentes", descripcion: "Las preguntas y respuestas que se ven en el sitio." },
-          { href: "/panel/sitio/galeria", icono: ImagesIcon, titulo: "Galería", descripcion: "Las fotos de los trabajos y cuáles van en la portada." },
+          { href: "/panel/sitio/galeria", icono: ImagesIcon, titulo: "Galería", descripcion: "Las fotos de antes y después de los trabajos." },
           // Pedido 49: al final, como en el pie del sitio
           { href: "/panel/sitio/textos?pagina=privacidad", icono: ShieldCheckIcon, titulo: "Privacidad", descripcion: "Qué datos guarda el taller y para qué." },
         ]}
