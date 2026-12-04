@@ -24,7 +24,7 @@ import { Miniatura } from "@/componentes/panel/miniatura";
 import { textoIngresoAtrasado } from "@/modulos/inicio/reglas";
 import { buscarReservas, datosAgenda, type ReservaTablero } from "@/modulos/agenda/consultas/tablero";
 import { diaDeLaSemana, fechaCorta, NOMBRE_ESTADO_TRABAJO, textoServicio, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
-import { cotizacionesPorReservar, type FilaCotizacion } from "@/modulos/cotizaciones/consultas/lista";
+import { conFotos, cotizacionesPorReservar, type FilaCotizacion } from "@/modulos/cotizaciones/consultas/lista";
 import { bs, diasDesde, textoDias } from "@/modulos/cotizaciones/reglas";
 import { puedeRecibirse, rutaTrabajo } from "@/modulos/ordenes/reglas";
 import { aqui, conDesde } from "@/lib/volver";
@@ -112,7 +112,8 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
   const primero = `${mes}-01`;
   const [a, m] = mes.split("-").map(Number);
   const ultimo = `${mes}-${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, "0")}`;
-  const [datos, porReservar] = await Promise.all([datosAgenda(primero, ultimo), cotizacionesPorReservar()]);
+  // Con la foto de cada una (04/12): la del vehículo o, de alguien sin registrar, la de la cotización
+  const [datos, porReservar] = await Promise.all([datosAgenda(primero, ultimo), cotizacionesPorReservar().then(conFotos)]);
   const noLlegaron = datos.reservas.filter((r) => r.inicio < hoy);
   const llegan = (d: string) => datos.reservas.filter((r) => r.inicio === d);
   const siguen = (d: string) => datos.reservas.filter((r) => r.inicio < d && d <= r.fin && r.inicio >= hoy);
