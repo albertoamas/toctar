@@ -10,6 +10,11 @@ const soloEscritorio = (info: TestInfo) => test.skip(info.project.name !== "escr
 test("un texto vacío da error junto al campo y no se guarda", async ({ page }) => {
   await ingresarComoDueno(page);
   await page.goto("/panel/sitio");
+  // Recorrido visual (04/12): la galería primero, por lo seguido que se usa, y "Ver el sitio" abre el sitio público aparte
+  const partes = page.getByRole("navigation", { name: "Partes del sitio web" }).getByRole("link");
+  await expect(partes.first()).toHaveAccessibleName(/^Galería/);
+  await expect(page.getByRole("link", { name: "Ver el sitio" })).toHaveAttribute("href", "/");
+  await expect(page.getByRole("link", { name: "Ver el sitio" })).toHaveAttribute("target", "_blank");
   // Desde la portada de Sitio web (pedido 26): cada página del sitio es una tarjeta
   await page.getByRole("navigation", { name: "Partes del sitio web" }).getByRole("link", { name: /^Portada/ }).click();
   await expect(page).toHaveURL(/\/panel\/sitio\/textos\?pagina=inicio$/);
