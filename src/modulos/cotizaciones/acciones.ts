@@ -19,7 +19,7 @@ import { tamanoDeLaConsulta, tieneVersiones } from "./consultas/comun";
 import { tieneReservaActiva } from "./consultas/lista";
 import { generarPdf } from "./pdf/generar";
 import { CLIENTE_NUEVO, NOMBRE_ESTADO, transicionPermitida, VEHICULO_OTRO } from "./reglas";
-import { escribirVersion, numeroNuevo, prepararLineas } from "./servidor";
+import { aceptarConOpcion, deshacerOpcion, escribirVersion, numeroNuevo, prepararLineas } from "./servidor";
 import { conDesde, leerDesde, sinLaCotizacion } from "@/lib/volver";
 
 // Cotizaciones (pedido 23, P23-cotizacion-directa.md §6). Cotiza el dueño o el encargado con "Cotizaciones" (pedido 24,
@@ -124,7 +124,7 @@ export async function crearCotizacion(_previo: EstadoCliente, datos: FormData): 
   if (nuevoVehiculo) await revisarVehiculo(nuevoVehiculo, PREFIJO_VEHICULO, errores, existentes);
   if (Object.keys(errores).length > 0) return { errores, valores, existentes };
 
-  const [preparadas, parametros] = await Promise.all([prepararLineas(precios.lineas, tamanoId), obtenerParametros()]);
+  const [preparadas, parametros] = await Promise.all([prepararLineas(precios.lineas, tamanoId, precios), obtenerParametros()]);
   if ("errores" in preparadas) return { errores: preparadas.errores, valores };
 
   const autorId = Number(autor.id);
@@ -254,7 +254,7 @@ export async function guardarVersion(_previo: EstadoFormulario, datos: FormData)
   if (c.estado !== "cotizado") {
     return { mensaje: `La cotización está ${NOMBRE_ESTADO[c.estado].toLowerCase()}: ${c.estado === "perdido" ? "vuelve a ponerla pendiente para cambiarla" : "ya no se cambia"}.` };
   }
-  const [preparadas, parametros] = await Promise.all([prepararLineas(d.lineas, c.tamanoId), obtenerParametros()]);
+  const [preparadas, parametros] = await Promise.all([prepararLineas(d.lineas, c.tamanoId, d), obtenerParametros()]);
   if ("errores" in preparadas) return { errores: preparadas.errores };
   const autorId = Number(autor.id);
 
@@ -308,9 +308,9 @@ const HECHO = {
  * si una aceptada sin fecha se rechaza o vuelve a pendiente (como al cancelar su reserva).
  */
 export async function cambiarEstadoCotizacion(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
-  await exigirModulo("cotizaciones");
+  const autor = await exigirModulo("cotizaciones");
   const valores = { motivo: String(datos.get("motivo") ?? ""), detalle: String(datos.get("detalle") ?? "") };
-  const entrada = esquemaCambioEstado.safeParse({ id: datos.get("id"), accion: datos.get("accion"), ...valores });
+  const entrada = esquemaCambioEstado.safeParse({ id: datos.get("id"), accion: datos.get("accion"), opciones: datos.getAll("opcion").map(String), ...valores });
   if (!entrada.success) return { errores: erroresDe(entrada.error), valores };
   const d = entrada.data;
   const destino = DESTINO[d.accion];
@@ -350,6 +350,15 @@ export async function cambiarEstadoCotizacion(_previo: EstadoFormulario, datos: 
       };
     }
 
+    // P63: con opciones, "Aceptó" crea la versión aceptada con la elegida; y una aceptada así vuelve a la de las opciones
+    let conOpcion: { versionId: number; opciones: string[] } | null = null;
+    if (d.accion === "aceptar") {
+      const r = await aceptarConOpcion(tx, d.id, d.opciones, Number(autor.id));
+      if ("mensaje" in r) return { errores: { opciones: r.mensaje } };
+      if ("versionId" in r) conOpcion = r;
+    }
+    const opcionDeshecha = actual.estado === "confirmado" && (await deshacerOpcion(tx, d.id));
+
     await tx
       .update(consulta)
       .set({
@@ -361,7 +370,7 @@ export async function cambiarEstadoCotizacion(_previo: EstadoFormulario, datos: 
       .where(eq(consulta.id, d.id));
     // La versión que vale: la vigente pasa a aceptada; o la aceptada (sin reserva) vuelve a vigente
     const [desde, hacia] = destino === "confirmado" ? (["enviada", "aceptada"] as const) : actual.estado === "confirmado" ? (["aceptada", "enviada"] as const) : [null, null];
-    if (desde && hacia) {
+    if (desde && hacia && !conOpcion && !opcionDeshecha) {
       const [version] = await tx
         .update(cotizacion)
         .set({ estado: hacia })
@@ -370,15 +379,16 @@ export async function cambiarEstadoCotizacion(_previo: EstadoFormulario, datos: 
       // Sin la versión que acompaña, el encabezado quedaría en otro estado que su versión: se deshace
       if (!version) throw new CambioCruzado();
     }
-    return { ok: true as const, clienteId: actual.clienteId };
+    return { ok: true as const, clienteId: actual.clienteId, conOpcion };
   }).catch((error: unknown) => {
     if (error instanceof CambioCruzado) return { mensaje: "Alguien cambió esta cotización recién. Recarga la página." };
     throw error;
   });
   if (!("ok" in resultado)) return resultado;
 
+  if (resultado.conOpcion) await conPdf(resultado.conOpcion.versionId, Number(autor.id));
   despuesDeCambiar(d.id, resultado.clienteId);
-  return { ok: true, mensaje: HECHO[d.accion] };
+  return { ok: true, mensaje: resultado.conOpcion ? `Cotización aceptada con ${resultado.conOpcion.opciones.join(" y ")}. Queda en Por reservar hasta que tenga fecha.` : HECHO[d.accion] };
 }
 
 /** La versión de una cotización cambió mientras se cambiaba su estado: se deshace la transacción. */

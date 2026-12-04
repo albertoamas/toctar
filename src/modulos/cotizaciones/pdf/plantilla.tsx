@@ -1,5 +1,6 @@
 import path from "node:path";
 import { Document, Font, Image, Page, Polygon, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import { totalesConOpciones } from "../reglas";
 
 // Plantilla del PDF de la cotización (HU-26, RF-32). A4, márgenes de 15 mm. Lo recibe el cliente por WhatsApp y a
 // veces se imprime en blanco y negro: negro sobre blanco, el rojo de marca solo en piezas grandes (la barra a 60° del
@@ -43,7 +44,8 @@ export type DatosPdf = {
   validaHasta: string;
   cliente: { nombre: string; whatsapp: string };
   vehiculo: { placa: string; descripcion: string | null; tamano: string };
-  lineas: { descripcion: string; precio: string }[];
+  /** P63: `grupo`, las opciones de un mismo servicio (el cliente elige una); null, fija. */
+  lineas: { descripcion: string; precio: string; grupo: number | null }[];
   subtotal: string;
   descuento: string;
   total: string;
@@ -99,6 +101,9 @@ const e = StyleSheet.create({
   pie: { position: "absolute", top: ALTO_A4 - 14 * MM, left: 15 * MM, right: 15 * MM, fontSize: 8.5, color: SUAVE },
 });
 
+/** "Pulido y nano cerámico (2 años)" → "2 años": la opción, para "Con 2 años"; sin paréntesis, el texto entero. */
+const nombreOpcion = (descripcion: string) => /\(([^()]+)\)$/.exec(descripcion)?.[1] ?? descripcion;
+
 /** Barra roja a 60° junto al título: la pieza de marca del documento. */
 function Barra({ alto }: { alto: number }) {
   const corrida = alto * INCLINACION;
@@ -111,7 +116,7 @@ function Barra({ alto }: { alto: number }) {
 }
 
 /** Total en una banda negra con el borde izquierdo cortado a 60° y una línea roja paralela al corte. */
-function BandaTotal({ total }: { total: string }) {
+function BandaTotal({ total, etiqueta = "Total" }: { total: string; etiqueta?: string }) {
   const alto = 34;
   const ancho = 270;
   const corrida = alto * INCLINACION;
@@ -122,7 +127,7 @@ function BandaTotal({ total }: { total: string }) {
         <Polygon points={`${corrida + 9},0 ${ancho},0 ${ancho},${alto} 9,${alto}`} fill={NEGRO} />
       </Svg>
       <View style={e.bandaTexto}>
-        <Text style={e.bandaEtiqueta}>Total</Text>
+        <Text style={e.bandaEtiqueta}>{etiqueta}</Text>
         <Text style={e.bandaMonto}>{bs(total)}</Text>
       </View>
     </View>
@@ -144,6 +149,17 @@ function Logo({ negocio }: { negocio: DatosPdf["negocio"] }) {
 
 export function PdfCotizacion({ d }: { d: DatosPdf }) {
   const titulo = `Cotización ${d.numero}`;
+  // P63: un servicio repetido son opciones: las fijas primero, después cada grupo bajo "Elige una opción"; el total es
+  // "Desde" (la más barata) y, con un solo grupo, el total con cada opción
+  const opciones = totalesConOpciones(d.lineas, d.descuento);
+  const fijas = d.lineas.filter((l) => l.grupo === null);
+  const grupos = [...new Set(d.lineas.flatMap((l) => (l.grupo === null ? [] : [l.grupo])))].map((g) => d.lineas.filter((l) => l.grupo === g));
+  const fila = (l: DatosPdf["lineas"][number], i: number) => (
+    <View key={i} style={e.filaTabla} wrap={false}>
+      <Text style={e.colDescripcion}>{l.descripcion}</Text>
+      <Text style={[e.colPrecio, e.fuerte]}>{bs(l.precio)}</Text>
+    </View>
+  );
   return (
     <Document title={d.version > 1 ? `${titulo} (versión ${d.version})` : titulo} author={d.negocio.nombre} creator={d.negocio.nombre} producer={d.negocio.nombre} language="es-BO">
       <Page size="A4" style={e.pagina}>
@@ -205,25 +221,41 @@ export function PdfCotizacion({ d }: { d: DatosPdf }) {
           <Text style={[e.colDescripcion, e.etiqueta]}>Descripción</Text>
           <Text style={[e.colPrecio, e.etiqueta]}>Precio</Text>
         </View>
-        {d.lineas.map((l, i) => (
-          <View key={i} style={e.filaTabla} wrap={false}>
-            <Text style={e.colDescripcion}>{l.descripcion}</Text>
-            <Text style={[e.colPrecio, e.fuerte]}>{bs(l.precio)}</Text>
+        {fijas.map(fila)}
+        {grupos.map((g, i) => (
+          <View key={`g${i}`}>
+            <Text style={[e.etiqueta, { marginTop: 8 }]}>Elige una opción</Text>
+            {g.map(fila)}
           </View>
         ))}
 
         <View style={e.totales} wrap={false}>
-          <View style={e.filaTotal}>
-            <Text style={e.suave}>Subtotal</Text>
-            <Text>{bs(d.subtotal)}</Text>
-          </View>
+          {/* Con opciones y sin descuento, el subtotal repetía el "Desde" */}
+          {!(opciones.conOpciones && d.descuento === "0.00") && (
+            <View style={e.filaTotal}>
+              <Text style={e.suave}>{opciones.conOpciones ? "Subtotal desde" : "Subtotal"}</Text>
+              <Text>{bs(d.subtotal)}</Text>
+            </View>
+          )}
           {d.descuento !== "0.00" && (
             <View style={e.filaTotal}>
               <Text style={e.suave}>Descuento</Text>
               <Text>− {bs(d.descuento)}</Text>
             </View>
           )}
-          <BandaTotal total={d.total} />
+          <BandaTotal total={d.total} etiqueta={opciones.conOpciones ? "Desde" : "Total"} />
+          {opciones.porOpcion.map((o) => (
+            <View key={o.indice} style={[e.filaTotal, { marginTop: 2 }]}>
+              <Text style={e.suave}>Con {nombreOpcion(d.lineas[o.indice].descripcion)}</Text>
+              <Text>{bs(o.total)}</Text>
+            </View>
+          ))}
+          {opciones.conOpciones && opciones.porOpcion.length === 0 && (
+            <View style={[e.filaTotal, { marginTop: 2 }]}>
+              <Text style={e.suave}>Hasta, según las opciones que elija</Text>
+              <Text>{bs(opciones.maximo)}</Text>
+            </View>
+          )}
           {d.adelanto !== "0.00" && (
             <View style={[e.filaTotal, { marginTop: 4 }]}>
               <Text style={e.suave}>Adelanto para reservar</Text>

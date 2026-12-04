@@ -34,7 +34,7 @@ export async function ReservaDesdeCotizacion({ ctx, cotizacionId }: { ctx: Conte
       return (
         <>
           <Encabezado volver={volver} />
-          <EstadoVacio>Esa cotización ya tiene una reserva o una versión nueva.</EstadoVacio>
+          <EstadoVacio>{c.conOpciones ? "Esa cotización tiene opciones: primero marca en ella qué opción eligió el cliente (Aceptó)." : "Esa cotización ya tiene una reserva o una versión nueva."}</EstadoVacio>
         </>
       );
     }

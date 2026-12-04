@@ -65,14 +65,15 @@ export function CotizacionesDelCliente({ cotizaciones, conMontos, enlace }: { co
       <ListaFilas
         etiqueta="Sus cotizaciones"
         filas={cotizaciones.map((c) => ({
-          href: enlace(c.cotizacionId),
+          // P63: con opciones sin elegir, a su ficha a marcar cuál eligió (la reserva no sabría cuál llevar)
+          href: c.conOpciones ? (`/panel/cotizaciones/${c.consultaId}` as Route) : enlace(c.cotizacionId),
           titulo: `Cotización ${c.numero}${c.version > 1 ? `, versión ${c.version}` : ""}`,
-          detalles: [c.servicios, ...(conMontos ? [bs(c.total)] : [])].filter(Boolean),
+          detalles: [c.servicios, ...(conMontos ? [`${c.conOpciones ? "desde " : ""}${bs(c.total)}`] : [])].filter(Boolean),
           // Paleta del 23/11: pendiente en gris (espera al cliente), aceptada en verde; la alerta, con su ícono: sin fecha o,
           // pendiente y vencida, en rojo (su precio ya no vale: se reserva igual, pero se ve antes)
           estado: c.aceptada ? "Aceptada" : "Pendiente",
           tonoEstado: c.aceptada ? "exito" : undefined,
-          aviso: c.aceptada ? "Sin fecha" : c.validaHasta < hoy ? `Venció el ${fechaConMes(c.validaHasta, hoy)}` : null,
+          aviso: c.conOpciones ? "Primero marca qué opción eligió" : c.aceptada ? "Sin fecha" : c.validaHasta < hoy ? `Venció el ${fechaConMes(c.validaHasta, hoy)}` : null,
           tipoAviso: c.aceptada ? "fecha" : "atraso",
           avisoGrave: !c.aceptada,
         }))}

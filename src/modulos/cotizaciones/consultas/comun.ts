@@ -1,8 +1,8 @@
 import "server-only";
 
-import { and, eq, exists, ne, sql } from "drizzle-orm";
+import { and, eq, exists, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { cliente, consulta, cotizacion, trabajo, vehiculo } from "@/db/esquema";
+import { cliente, consulta, cotizacion, cotizacionLinea, trabajo, vehiculo } from "@/db/esquema";
 
 // Lecturas de las cotizaciones (C2, P23, P39, P40, P47). Quien las llama ya pasó por su permiso (Cotizaciones;
 // los precios, solo con él). Especificación: docs/08-desarrollo/etapas/C2-consultas-cotizaciones.md.
@@ -10,6 +10,14 @@ import { cliente, consulta, cotizacion, trabajo, vehiculo } from "@/db/esquema";
 
 /** Es una cotización (D-12): un encabezado con alguna versión. Las consultas de antes sin cotizar no lo son. */
 export const tieneVersiones = exists(db.select({ id: cotizacion.id }).from(cotizacion).where(eq(cotizacion.consultaId, consulta.id)));
+
+/** P63: la versión (`cotizacion` en la consulta) tiene opciones sin elegir: no se reserva hasta marcar cuál eligió. */
+export const conOpciones = sql<boolean>`${exists(
+  db
+    .select({ id: cotizacionLinea.id })
+    .from(cotizacionLinea)
+    .where(and(eq(cotizacionLinea.cotizacionId, cotizacion.id), isNotNull(cotizacionLinea.grupoOpcion))),
+)}`;
 
 /** Tiene una reserva que no se canceló (agendada, en el taller o entregada). */
 export const conReservaActiva = sql<boolean>`${exists(

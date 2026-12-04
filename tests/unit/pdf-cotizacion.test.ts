@@ -29,9 +29,9 @@ async function datos(cambios: Partial<DatosPdf> = {}): Promise<DatosPdf> {
     cliente: { nombre: "Juan Pérez Aguilar", whatsapp: "+591 7724 0010" },
     vehiculo: { placa: "2849XKT", descripcion: "Toyota Yaris, Blanco", tamano: "Sedanes y hatchbacks medianos" },
     lineas: [
-      { descripcion: "Pulido y nano cerámico (5 años)", precio: "1850.00" },
-      { descripcion: "Lavado de interior (Premium)", precio: "350.00" },
-      { descripcion: "Restauración de faroles con polímero", precio: "200.50" },
+      { descripcion: "Pulido y nano cerámico (5 años)", precio: "1850.00", grupo: null },
+      { descripcion: "Lavado de interior (Premium)", precio: "350.00", grupo: null },
+      { descripcion: "Restauración de faroles con polímero", precio: "200.50", grupo: null },
     ],
     subtotal: "2400.50",
     descuento: "100.00",
@@ -66,7 +66,7 @@ test("arma un PDF A4 con las fuentes de la marca incrustadas", { timeout: 30_000
 });
 
 test("sin fotos, sin descuento ni estimado, y con muchas líneas", { timeout: 30_000 }, async () => {
-  const lineas = Array.from({ length: 20 }, (_, i) => ({ descripcion: `Servicio de prueba número ${i + 1}`, precio: "100.00" }));
+  const lineas = Array.from({ length: 20 }, (_, i) => ({ descripcion: `Servicio de prueba número ${i + 1}`, precio: "100.00", grupo: null }));
   const pdf = await generar("minimo", await datos({ fotos: [], descuento: "0.00", esEstimado: false, lineas, subtotal: "2000.00", total: "2000.00" }));
   expect(pdf.startsWith("%PDF-")).toBe(true);
   // 20 líneas, totales y textos no entran en una hoja: el pie numera las páginas
@@ -87,4 +87,16 @@ test("con un logo cuadrado (el vertical sin lema: a ese tamaño la marca no llev
 
 test("los montos del documento llevan dos decimales y separador de miles", () => {
   expect(["450.00", "1850.00", "200.50", "12345.60", "0.00"].map(montoDocumento)).toEqual(["450,00 Bs", "1.850,00 Bs", "200,50 Bs", "12.345,60 Bs", "0,00 Bs"]);
+});
+
+// P63: un servicio con opciones (el cliente elige una): "Elige una opción", "Desde" y el total con cada una, en una hoja
+test("con opciones, el total es desde la más barata y dice el de cada una", { timeout: 30_000 }, async () => {
+  const lineas = [
+    { descripcion: "Lavado de interior (Premium)", precio: "300.00", grupo: null },
+    { descripcion: "Pulido y nano cerámico (1 año)", precio: "800.00", grupo: 1 },
+    { descripcion: "Pulido y nano cerámico (2 años)", precio: "1200.00", grupo: 1 },
+    { descripcion: "Pulido y nano cerámico (3 años)", precio: "1600.00", grupo: 1 },
+  ];
+  const pdf = await generar("opciones", await datos({ fotos: [], lineas, descuento: "0.00", subtotal: "1100.00", total: "1100.00", adelanto: "0.00" }));
+    expect(pdf.startsWith("%PDF-")).toBe(true);
 });

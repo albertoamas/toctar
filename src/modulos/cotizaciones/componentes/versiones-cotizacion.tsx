@@ -3,7 +3,7 @@ import { ChevronDownIcon, FileTextIcon } from "lucide-react";
 import { buttonVariants } from "@/componentes/ui/button";
 import { fechaConMes, fechaEnBolivia } from "@/lib/fechas";
 import type { FilaVersion } from "../consultas/ficha";
-import { bs, nombreArchivoPdf, rutaPdf } from "../reglas";
+import { bs, nombreArchivoPdf, rutaPdf, totalesConOpciones } from "../reglas";
 import { MasPdf } from "./compartir-pdf";
 import { GenerarPdf } from "./generar-pdf";
 
@@ -60,8 +60,13 @@ export function VersionesCotizacion({ consultaId, versiones, conGenerar }: Pick<
   const actual = versionActual(versiones);
   const anteriores = versiones.filter((v) => v !== actual);
   const vencida = actual.estado === "enviada" && actual.validaHasta < hoy;
+  // P63: un servicio repetido son opciones (el cliente elige una): van juntas, y el total es "Desde" y por opción
+  const totales = totalesConOpciones(actual.lineas, actual.descuento);
+  const fijas = actual.lineas.filter((l) => l.grupo === null);
+  const grupos = [...new Set(actual.lineas.flatMap((l) => (l.grupo === null ? [] : [l.grupo])))].map((g) => actual.lineas.filter((l) => l.grupo === g));
   const datos = [
     versiones.length > 1 && `Versión ${actual.version}`,
+    actual.desdeVersion !== null && `Opción elegida de la versión ${actual.desdeVersion}`,
     `${vencida ? "Venció" : "Vale hasta"} el ${fechaConMes(actual.validaHasta, hoy)}`,
     actual.esEstimado ? "Por fotos (estimado)" : "En persona",
     `Hecha el ${fechaConMes(fechaEnBolivia(actual.createdAt), hoy)} por ${actual.autor}`,
@@ -74,13 +79,31 @@ export function VersionesCotizacion({ consultaId, versiones, conGenerar }: Pick<
         <>
           <h3 className="sr-only">Servicios</h3>
           <dl className="flex flex-col divide-y divide-border">
-            {actual.lineas.map((l, i) => (
-              <div key={i} className="flex justify-between gap-4 px-4 py-3">
+            {fijas.map((l) => (
+              <div key={l.id} className="flex justify-between gap-4 px-4 py-3">
                 <dt className="flex min-w-0 flex-col">
                   {l.servicio}
                   {l.opcion && <span className="text-sm text-tinta-suave">{l.opcion}</span>}
                 </dt>
                 <dd className="shrink-0 tabular-nums">{bs(l.precio)}</dd>
+              </div>
+            ))}
+            {grupos.map((g) => (
+              <div key={g[0].id} className="flex flex-col gap-2 px-4 py-3">
+                <dt className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span>{g[0].servicio}</span>
+                  <span className="text-sm text-tinta-suave">El cliente elige una opción</span>
+                </dt>
+                <dd>
+                  <ul aria-label={`Opciones de ${g[0].servicio}`} className="flex flex-col gap-1 border-l-2 border-border pl-3">
+                    {g.map((l) => (
+                      <li key={l.id} className="flex justify-between gap-4 text-sm">
+                        <span>{l.opcion ?? l.servicio}</span>
+                        <span className="tabular-nums">{bs(l.precio)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
               </div>
             ))}
             {Number(actual.descuento) > 0 && (
@@ -93,9 +116,22 @@ export function VersionesCotizacion({ consultaId, versiones, conGenerar }: Pick<
         </>
       )}
       {/* El total, como en "Pagos" de la orden */}
-      <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-        <span className="font-semibold">Total</span>
-        <span className="text-lg font-bold tabular-nums">{bs(actual.total)}</span>
+      <div className="flex flex-col gap-1 px-4 py-3">
+        <p className="flex items-baseline justify-between gap-4">
+          <span className="font-semibold">Total</span>
+          <span className="text-lg font-bold tabular-nums">
+            {totales.conOpciones && <span className="mr-1 text-sm font-medium text-tinta-suave">desde</span>}
+            {bs(actual.total)}
+          </span>
+        </p>
+        {/* Con un servicio con opciones, el total con cada una; con más, hasta cuánto llega */}
+        {totales.porOpcion.map((o) => (
+          <p key={o.indice} className="flex justify-between gap-4 text-sm text-tinta-suave">
+            <span>Con {actual.lineas[o.indice].opcion ?? actual.lineas[o.indice].servicio}</span>
+            <span className="tabular-nums">{bs(o.total)}</span>
+          </p>
+        ))}
+        {totales.conOpciones && totales.porOpcion.length === 0 && <p className="text-sm text-tinta-suave tabular-nums">Hasta {bs(totales.maximo)}, según las opciones que elija</p>}
       </div>
       <p className="px-4 py-3 text-xs text-tinta-suave">{datos.join(" · ")}</p>
 
