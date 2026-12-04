@@ -118,6 +118,11 @@ export const contenidoPagina = pgTable("contenido_pagina", {
   fotoArchivoId: integer("foto_archivo_id").references(() => archivo.id),
   /** Video corto, opcional. Solo la portada: el de "Mira cómo trabajamos" (pedido 48). */
   videoArchivoId: integer("video_archivo_id").references(() => archivo.id),
+  /**
+   * Solo la portada (pedido 64): el dueño eligió que no vaya ningún trabajo de la galería al lado del lema. Sin esto, va
+   * el elegido o, si no eligió, el primero con antes y después.
+   */
+  sinTrabajoEnPortada: boolean("sin_trabajo_en_portada").default(false).notNull(),
   updatedAt: momento("updated_at").defaultNow().notNull(),
   updatedBy: integer("updated_by").references(() => usuario.id),
 });

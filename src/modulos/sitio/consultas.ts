@@ -133,6 +133,12 @@ export async function obtenerFotoDePagina(pagina: PaginaConFoto): Promise<UrlsFo
 /** El video de la portada (pedido 48): de qué tipo es y su dirección pública, o null. Público, como la foto. */
 export type VideoPortada = { url: string; tipo: string };
 
+/** Pedido 64: si el dueño eligió que no vaya ningún trabajo de la galería en la portada. */
+export async function portadaSinTrabajo(): Promise<boolean> {
+  const [fila] = await db.select({ sin: contenidoPagina.sinTrabajoEnPortada }).from(contenidoPagina).where(eq(contenidoPagina.clave, PORTADA));
+  return fila?.sin ?? false;
+}
+
 export async function obtenerVideoDePortada(): Promise<VideoPortada | null> {
   const [fila] = await db
     .select({ clave: archivo.clave, tipo: archivo.tipoMime })

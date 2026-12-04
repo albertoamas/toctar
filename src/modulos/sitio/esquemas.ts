@@ -131,7 +131,13 @@ const descripcionGaleria = z.string().trim().max(140, "Hasta 140 caracteres.");
 const servicioGaleria = z.coerce.number({ error: "Elige el servicio." }).int().positive("Elige el servicio.");
 
 export const esquemaGaleria = z.object({ servicioId: servicioGaleria, descripcion: descripcionGaleria });
-export const esquemaEditarGaleria = z.object({ id: z.coerce.number().int().positive(), servicioId: servicioGaleria, descripcion: descripcionGaleria });
+// Pedido 64: al editar, también se puede quitar la foto de antes (las fotos nuevas llegan aparte, como archivos)
+export const esquemaEditarGaleria = z.object({
+  id: z.coerce.number().int().positive(),
+  servicioId: servicioGaleria,
+  descripcion: descripcionGaleria,
+  quitarAntes: z.boolean().default(false),
+});
 
 // La foto de una sección de la página de un servicio (pedido de la demo del 24/10). Decorativa: sin descripción
 const seccionFoto = z.enum(CLAVES_SECCION, "Esa sección no lleva foto.");
