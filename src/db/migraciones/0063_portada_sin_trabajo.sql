@@ -1,0 +1,1 @@
+ALTER TABLE "contenido_pagina" ADD COLUMN "sin_trabajo_en_portada" boolean DEFAULT false NOT NULL;

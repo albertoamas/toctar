@@ -22,7 +22,7 @@ import { PORTADA } from "@/modulos/sitio/contenido";
 import { ladoDelLema, nombreDelTrabajo, trabajoDePortada } from "@/modulos/sitio/galeria";
 import { obtenerDatosPublicos } from "@/modulos/configuracion/consultas";
 import type { VideoPortada } from "@/modulos/sitio/consultas";
-import { contenidoPublico, fotoDePaginaPublica, galeriaPublica, serviciosPublicos, videoDePortadaPublico, type FotoGaleria, type ServicioPublico } from "@/modulos/sitio/publico";
+import { contenidoPublico, fotoDePaginaPublica, galeriaPublica, serviciosPublicos, videoDePortadaPublico, portadaSinTrabajoPublica, type FotoGaleria, type ServicioPublico } from "@/modulos/sitio/publico";
 import { metadatosPagina } from "@/lib/sitio";
 
 // Las descripciones para Google van fijas (dentro del <head>, que es donde las lee Google) y sin nombrar
@@ -66,15 +66,16 @@ export default function Portada() {
 
 async function PortadaConDatos() {
   await connection();
-  const [inicio, foto, servicios, fotos, negocio, video] = await Promise.all([
+  const [inicio, foto, servicios, fotos, negocio, video, sinTrabajo] = await Promise.all([
     contenidoPublico("inicio"),
     fotoDePaginaPublica(PORTADA),
     serviciosPublicos(),
     galeriaPublica(),
     obtenerDatosPublicos(),
     videoDePortadaPublico(),
+    portadaSinTrabajoPublica(),
   ]);
-  const trabajo = trabajoDePortada(fotos);
+  const trabajo = trabajoDePortada(fotos, sinTrabajo);
   // Se lee al atender la visita (connection): el estado es el de este momento, en hora de Bolivia
   const estado = estadoDelTaller(negocio.horarios, momentoEnBolivia());
   return (

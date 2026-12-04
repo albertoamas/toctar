@@ -1,10 +1,14 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { EyeOffIcon, PencilIcon } from "lucide-react";
 import { useFocoEnError } from "@/componentes/foco-en-error";
-import { aSalvo, avisarResultado } from "@/componentes/panel/avisos";
-import { Campo } from "@/componentes/panel/campo";
+import { avisarResultado } from "@/componentes/panel/avisos";
+import { Campo, MensajeError } from "@/componentes/panel/campo";
+import { ElegirFoto } from "@/componentes/panel/elegir-foto";
+import { AvisoFoto } from "@/componentes/panel/guia-foto";
+import { achicarFoto, medidasDeFoto } from "@/componentes/panel/subida-foto";
+import { avisosDeGaleria } from "@/lib/formato-fotos";
 import { Selector } from "@/componentes/panel/selector";
 import { Button } from "@/componentes/ui/button";
 import { Input } from "@/componentes/ui/input";
@@ -13,10 +17,11 @@ import { nombreDelTrabajo } from "../galeria";
 import { cambiarVisibilidadGaleria, eliminarGaleriaItem, guardarGaleriaItem, moverGaleriaItem } from "../acciones/galeria";
 import { Insignia } from "@/componentes/panel/insignia";
 import { MenuMas, type AccionMas } from "@/componentes/panel/menu-mas";
-import { useCerrarModal } from "@/componentes/panel/modal-contexto";
+import { useCambioFueraDelFormulario, useCerrarModal } from "@/componentes/panel/modal-contexto";
 import { ModalFormulario } from "@/componentes/panel/modal-formulario";
 import { CancelarModal, PieModal } from "@/componentes/panel/modal-pie";
 import { ItemGaleria, Miniatura, Servicio } from "./galeria-comun";
+import { useVistaDe } from "./galeria-subir";
 
 // Galería (HU-09): la tarjeta de cada trabajo, con editar, ordenar, ocultar y eliminar.
 
@@ -92,7 +97,7 @@ export function Tarjeta({
         </span>
       </div>
       <ModalFormulario tamano="mediano" titulo="Editar trabajo" abierto={editando} alCambiar={setEditando}>
-        <EditarItem item={item} servicios={servicios} />
+        <EditarItem item={item} servicios={servicios} enPortada={enPortada} />
       </ModalFormulario>
       <ModalFormulario titulo="¿Eliminar esta foto?" abierto={eliminando} alCambiar={setEliminando}>
         <EliminarItem itemId={item.id} />
@@ -101,23 +106,99 @@ export function Tarjeta({
   );
 }
 
-function EditarItem({ item, servicios }: { item: ItemGaleria; servicios: Servicio[] }) {
+/**
+ * Editar un trabajo (pedido 64: también sus fotos). Cada foto se ve como está y se cambia con "Tomar otra" o "Elegir otra";
+ * la de antes, además, se quita con la X (queda la del resultado sola). La del resultado no se quita: todo trabajo la
+ * tiene. Las nuevas se achican en el navegador antes de subir, como al subir.
+ */
+function EditarItem({ item, servicios, enPortada }: { item: ItemGaleria; servicios: Servicio[]; enPortada: boolean }) {
   const cerrar = useCerrarModal();
-  const [estado, accion, enviando] = useActionState<EstadoFormulario, FormData>(aSalvo(async (previo, datos) => {
-    const r = await guardarGaleriaItem(previo, datos);
-    avisarResultado(r);
-    if (r.ok) cerrar();
-    return r;
-  }), {});
+  const [antes, setAntes] = useState<File | null>(null);
+  const [despues, setDespues] = useState<File | null>(null);
+  const [sinAntes, setSinAntes] = useState(false);
+  const vistaAntes = useVistaDe(antes);
+  const vistaDespues = useVistaDe(despues);
+  // Las medidas de las fotos nuevas, para los mismos avisos que al subir; las guardadas ya las tienen
+  const [medidas, setMedidas] = useState<Record<"antes" | "despues", { ancho: number; alto: number } | null>>({ antes: null, despues: null });
+  const ultima = useRef<Record<"antes" | "despues", File | null>>({ antes: null, despues: null });
+  const [etapa, setEtapa] = useState<"preparando" | "subiendo" | null>(null);
+  const [estado, setEstado] = useState<EstadoFormulario>({});
+  const [, iniciar] = useTransition();
   const e = estado.errores ?? {};
   const prefijo = `galeria-${item.id}`;
   const formulario = useRef<HTMLFormElement>(null);
   useFocoEnError(formulario, estado);
+  // Las fotos no son campos del formulario: cambiadas, el modal pregunta antes de cerrarse sin querer
+  useCambioFueraDelFormulario(!!antes || !!despues || sinAntes);
+
+  async function elegir(lado: "antes" | "despues", archivo: File | null) {
+    if (lado === "antes") {
+      setAntes(archivo);
+      setSinAntes(!archivo);
+    } else setDespues(archivo);
+    ultima.current[lado] = archivo;
+    setMedidas((m) => ({ ...m, [lado]: null }));
+    const leidas = archivo ? await medidasDeFoto(archivo) : null;
+    if (ultima.current[lado] === archivo) setMedidas((m) => ({ ...m, [lado]: leidas }));
+  }
+
+  const guardada = (foto: ItemGaleria["antes"]) => (foto?.ancho && foto.alto ? { ancho: foto.ancho, alto: foto.alto } : null);
+  const medidasAntes = antes ? medidas.antes : sinAntes ? null : guardada(item.antes);
+  const medidasDespues = despues ? medidas.despues : guardada(item.despues);
+  const conAntes = !!antes || (!sinAntes && !!item.antes);
+
+  async function enviar(evento: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
+    evento.preventDefault();
+    const datos = new FormData(evento.currentTarget);
+    setEtapa("preparando");
+    if (despues) datos.set("despues", await achicarFoto(despues));
+    if (antes) datos.set("antes", await achicarFoto(antes));
+    if (sinAntes && item.antes) datos.set("quitarAntes", "1");
+    setEtapa("subiendo");
+    iniciar(async () => {
+      try {
+        const r = await guardarGaleriaItem({}, datos);
+        setEstado(r);
+        avisarResultado(r);
+        if (r.ok) cerrar();
+      } catch {
+        setEstado({ mensaje: "No se pudieron guardar los cambios. Revisa tu conexión y vuelve a intentar." });
+      } finally {
+        setEtapa(null);
+      }
+    });
+  }
+
   return (
-    <form ref={formulario} action={accion} className="flex flex-col gap-4" noValidate>
+    <form ref={formulario} onSubmit={enviar} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="id" value={item.id} />
+      {/* Lado a lado desde la tableta, como al subir */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">
+            Antes <span className="font-normal text-tinta-suave">(opcional)</span>
+          </span>
+          <ElegirFoto
+            id={`${prefijo}-antes`}
+            de="del antes"
+            vista={vistaAntes ?? (sinAntes ? null : (item.antes?.url ?? null))}
+            alElegir={(f) => void elegir("antes", f)}
+            quitable={conAntes}
+            error={e.antes}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Después</span>
+          <ElegirFoto id={`${prefijo}-despues`} de="del después" vista={vistaDespues ?? item.despues.url} alElegir={(f) => f && void elegir("despues", f)} quitable={false} error={e.despues} />
+        </div>
+      </div>
+      {enPortada && !conAntes && <AvisoFoto>Este trabajo está en la portada: sin la foto de antes, sale de ella.</AvisoFoto>}
+      {avisosDeGaleria(medidasAntes, medidasDespues).map((aviso) => (
+        <AvisoFoto key={aviso}>{aviso}</AvisoFoto>
+      ))}
+
       <Campo id={`${prefijo}-servicio`} etiqueta="Servicio" error={e.servicioId}>
-        {/* La key: React reinicia el formulario tras la acción y un <select> volvería al servicio con el que se montó */}
+        {/* La key: tras un error, el selector vuelve al servicio que se había elegido */}
         <Selector
           key={estado.valores?.servicioId ?? item.servicioId}
           id={`${prefijo}-servicio`}
@@ -133,6 +214,7 @@ function EditarItem({ item, servicios }: { item: ItemGaleria; servicios: Servici
       </Campo>
       <Campo id={`${prefijo}-descripcion`} etiqueta="Descripción" opcional error={e.descripcion} ayuda='La leen Google y los lectores de pantalla, y se ve debajo de la foto si va en la portada.'>
         <Input
+          key={estado.valores?.descripcion ?? item.descripcion}
           id={`${prefijo}-descripcion`}
           name="descripcion"
           autoComplete="off"
@@ -141,9 +223,13 @@ function EditarItem({ item, servicios }: { item: ItemGaleria; servicios: Servici
           aria-describedby={e.descripcion ? `${prefijo}-descripcion-error` : `${prefijo}-descripcion-ayuda`}
         />
       </Campo>
+      {estado.mensaje && !estado.ok && <MensajeError id={`${prefijo}-error`}>{estado.mensaje}</MensajeError>}
       <PieModal>
-        <Button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Guardar trabajo"}</Button>
-        <CancelarModal />
+        <Button type="submit" disabled={etapa !== null}>
+          {etapa === "preparando" ? "Preparando fotos…" : etapa === "subiendo" ? "Guardando…" : "Guardar trabajo"}
+        </Button>
+        {/* Mientras achica y sube, no se cierra: se perdería la subida a medias */}
+        <CancelarModal enviando={etapa !== null} />
       </PieModal>
     </form>
   );

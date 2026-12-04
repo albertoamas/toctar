@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { archivo, contenidoPagina, faq, galeriaItem, servicio, type Beneficio, type Paso } from "@/db/esquema";
 import { urlsFoto, type UrlsFoto } from "@/lib/fotos";
 import { leerContenido, type ContenidoPagina, type Pagina, type PaginaConFoto } from "./contenido";
-import { coloresConFoto, ETIQUETA_CONTENIDO, ETIQUETA_GALERIA, ETIQUETA_SERVICIOS, fotosDeSecciones, obtenerFotoDePagina, obtenerVideoDePortada, opcionesDelSitio, type ColorConFoto, type FotosDeSecciones, type VideoPortada } from "./consultas";
+import { coloresConFoto, ETIQUETA_CONTENIDO, ETIQUETA_GALERIA, ETIQUETA_SERVICIOS, fotosDeSecciones, obtenerFotoDePagina, obtenerVideoDePortada, opcionesDelSitio, portadaSinTrabajo, type ColorConFoto, type FotosDeSecciones, type VideoPortada } from "./consultas";
 
 // Lecturas del sitio público (B4). Van en caché hasta que el panel guarda un cambio: las acciones
 // de B3 invalidan estas etiquetas (updateTag). Solo devuelven lo visible.
@@ -61,6 +61,14 @@ export async function galeriaPublica(): Promise<FotoGaleria[]> {
     despues: urlsFoto(f.despues),
     enPortada: f.item.enPortada,
   }));
+}
+
+/** Pedido 64: "Ninguna foto" en la portada. Cambia con la galería (lo guarda la acción de elegir el trabajo). */
+export async function portadaSinTrabajoPublica(): Promise<boolean> {
+  "use cache";
+  cacheTag(ETIQUETA_GALERIA);
+  cacheLife("max");
+  return portadaSinTrabajo();
 }
 
 export type DetalleServicioPublico = ServicioPublico & {

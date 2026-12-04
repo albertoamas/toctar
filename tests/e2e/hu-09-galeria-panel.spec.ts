@@ -163,6 +163,33 @@ test("sube un par antes y después y una foto sola; los ordena, oculta, edita y 
   await expect(edicion).toHaveCount(0);
   await expect(galeria).toContainText("Parabrisas sin manchas de ácido");
 
+  // Pedido 64: al editar también se cambian las fotos. Se le agrega el antes y se cambia el después: la del después de
+  // antes se borra del almacenamiento y el trabajo conserva su lugar
+  const nombre = "Parabrisas sin manchas de ácido";
+  const despuesViejo = await galeria.getByRole("img", { name: nombre }).getAttribute("src");
+  await page.getByRole("button", { name: `Editar: ${nombre}` }).click();
+  await expect(edicion.getByRole("img", { name: "Foto del después" })).toBeVisible();
+  // El después no se quita (todo trabajo lo tiene): solo se cambia
+  await expect(edicion.getByRole("button", { name: "Quitar foto del después" })).toHaveCount(0);
+  await edicion.getByLabel("Galería para la foto del antes").setInputFiles(foto("antes-vidrio.png"));
+  await edicion.getByLabel("Galería para la foto del después").setInputFiles(foto("despues-vidrio.png"));
+  await edicion.getByRole("button", { name: "Guardar trabajo" }).click();
+  await expect(edicion).toHaveCount(0);
+  await expect(galeria.getByRole("img", { name: `Antes: ${nombre}` })).toBeVisible();
+  await expect(galeria.getByRole("img", { name: `Después: ${nombre}` })).not.toHaveAttribute("src", despuesViejo!);
+  expect((await page.request.get(despuesViejo!)).status()).toBe(404);
+  // Sigue antes que el par, como se ordenó (otras pruebas suben fotos al mismo tiempo: se compara con una de esta)
+  expect(await posicion(nombre)).toBeLessThan(await posicion("Pulido y nano cerámico en una Hilux"));
+
+  // Con la X se le quita el antes: queda la foto del resultado sola
+  await page.getByRole("button", { name: `Editar: ${nombre}` }).click();
+  await edicion.getByRole("button", { name: "Quitar foto del antes" }).click();
+  await expect(edicion.getByRole("img", { name: "Foto del antes" })).toHaveCount(0);
+  await edicion.getByRole("button", { name: "Guardar trabajo" }).click();
+  await expect(edicion).toHaveCount(0);
+  await expect(galeria.getByRole("img", { name: `Antes: ${nombre}` })).toHaveCount(0);
+  await expect(galeria.getByRole("img", { name: nombre })).toBeVisible();
+
   // Eliminar, con confirmación; las fotos se borran del almacenamiento
   const src = await galeria.getByRole("img", { name: "Parabrisas sin manchas de ácido" }).getAttribute("src");
   await page.getByRole("button", { name: "Más: Parabrisas sin manchas de ácido" }).click();

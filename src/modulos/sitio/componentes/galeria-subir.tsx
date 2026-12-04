@@ -23,7 +23,7 @@ import type { Servicio } from "./galeria-comun";
 const sinSuscripcion = () => () => {};
 
 /** La vista previa de una foto elegida: un enlace local, que se libera al cambiar la foto o al desmontarse. */
-function useVistaDe(archivo: File | null): string | null {
+export function useVistaDe(archivo: File | null): string | null {
   const vista = useMemo(() => (archivo ? URL.createObjectURL(archivo) : null), [archivo]);
   useEffect(() => () => {
     if (vista) URL.revokeObjectURL(vista);
