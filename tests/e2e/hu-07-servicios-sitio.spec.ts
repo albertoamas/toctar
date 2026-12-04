@@ -198,7 +198,8 @@ test("la lista avisa lo que le falta a una página, y el orden se cambia en su m
   const fila = lista.getByRole("listitem").filter({ hasText: "Servicio sin completar" });
   await expect(fila).toContainText("Oculto");
   await expect(fila).toContainText("Falta el resumen");
-  await expect(lista.getByRole("listitem").filter({ hasText: "Pulido y nano cerámico" })).toContainText("En el sitio");
+  // Solo lo que pide atención (04/12): uno en el sitio y completo no lleva insignia
+  await expect(lista.getByRole("listitem").filter({ hasText: "Pulido y nano cerámico" })).not.toContainText("En el sitio");
   // Las filas no llevan flechas: se ordena en "Cambiar orden"
   await expect(lista.getByRole("button")).toHaveCount(0);
 
