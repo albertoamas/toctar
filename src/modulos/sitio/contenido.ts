@@ -104,7 +104,7 @@ export const FOTOS_DE_PAGINA = {
   inicio: {
     titulo: "Foto del taller",
     // Es un fondo: se recorta distinto según la pantalla, así que no se le pide 4:3. Se ve también con foto, para cambiarla
-    guia: "Va detrás del lema, oscurecida y recortada según la pantalla: con el celular acostado, en la cámara normal y sin nada importante en los bordes.",
+    guia: "Va detrás del lema, oscurecida. Mejor horizontal y sin nada importante en los bordes.",
     guiaSiempre: true,
     vacia: "Sin foto: detrás del lema queda el fondo negro.",
     quitada: "Foto quitada. Detrás del lema queda el fondo negro.",
