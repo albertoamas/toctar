@@ -212,7 +212,7 @@ function EditarItem({ item, servicios, enPortada }: { item: ItemGaleria; servici
           ))}
         </Selector>
       </Campo>
-      <Campo id={`${prefijo}-descripcion`} etiqueta="Descripción" opcional error={e.descripcion} ayuda='La leen Google y los lectores de pantalla, y se ve debajo de la foto si va en la portada.'>
+      <Campo id={`${prefijo}-descripcion`} etiqueta="Descripción" opcional error={e.descripcion} ayuda="Ej.: Pulido 5 años en una Hilux.">
         <Input
           key={estado.valores?.descripcion ?? item.descripcion}
           id={`${prefijo}-descripcion`}

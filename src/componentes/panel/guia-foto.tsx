@@ -6,19 +6,16 @@ import { CameraIcon, TriangleAlertIcon } from "lucide-react";
 // - `AvisoFoto`: la foto elegida no cumple (ver avisos en lib/formato-fotos.ts). Avisa y no bloquea: a veces solo se tiene
 //   esa foto.
 
-const FORMATO_ESTANDAR = "Formato 4:3, con el celular acostado. Cámara normal, sin retrato ni panorámico.";
-
-export function GuiaFoto({ titulo = "Cómo sacar esta foto", formato = FORMATO_ESTANDAR, consejo }: { titulo?: string; formato?: string; consejo: string }) {
+/**
+ * Cómo sacar la foto, en una línea (recorrido visual, 04/12: eran un título y cuatro renglones con "4:3" y "panorámico",
+ * que se leían cada vez). Si la foto sale parada o chica, lo dice `AvisoFoto` después de elegirla.
+ */
+export function GuiaFoto({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex gap-3 rounded-lg bg-info-fondo p-3 text-sm">
+    <p className="flex gap-3 rounded-lg bg-info-fondo p-3 text-sm">
       <CameraIcon className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
-      <div className="flex flex-col gap-1">
-        <p className="font-semibold">{titulo}</p>
-        <p>
-          {formato} {consejo}
-        </p>
-      </div>
-    </div>
+      <span>{children}</span>
+    </p>
   );
 }
 
