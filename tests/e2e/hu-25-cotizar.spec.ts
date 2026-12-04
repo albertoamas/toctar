@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { consultar, crearClienteEnBase, crearCotizacionEnBase, crearUsuario, ingresar, ingresarComoDueno, PERFIL_TALLER, PNG, sinAdelantoEnReserva, marcarNuevo, rutaDeVehiculo } from "./apoyo";
+import { consultar, crearClienteEnBase, crearCotizacionEnBase, crearUsuario, enPorReservar, ingresar, ingresarComoDueno, PERFIL_TALLER, PNG, sinAdelantoEnReserva, marcarNuevo, rutaDeVehiculo } from "./apoyo";
 
 // Cotización directa (pedido 23, flujo crítico 1; antes HU-24 y HU-25). Especificación:
 // docs/08-desarrollo/etapas/P23-cotizacion-directa.md §9. Cada proyecto (celular o escritorio) crea su propio servicio
@@ -197,6 +197,16 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   await expect(tarjeta).toContainText("Sin registrar");
   // Con la foto que se tomó al cotizar, como en la ficha (03/12: la lista buscaba solo la del vehículo registrado)
   await expect(tarjeta.locator("img")).toHaveCount(1);
+
+  // Aceptada, va a "Por reservar" de Reservas con su foto (04/12: esa lista no buscaba ninguna y la foto aparecía recién
+  // con la reserva)
+  await tarjeta.getByRole("link").first().click();
+  await page.getByRole("button", { name: "Aceptó", exact: true }).click();
+  await expect(page.getByText(/Queda en Por reservar/)).toBeVisible();
+  await page.goto("/panel/agenda");
+  const porReservar = await enPorReservar(page, `Nuevo Cotizado ${s}`);
+  await expect(porReservar).toHaveCount(1);
+  await expect(porReservar.locator("img")).toHaveCount(1);
 });
 
 test("una placa ya registrada avisa y ofrece cotizarle a su dueño", async ({ page }, info) => {
