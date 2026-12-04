@@ -112,34 +112,22 @@ test("sube un par antes y después y una foto sola; los ordena, oculta, edita y 
   const item = (texto: string) => galeria.getByRole("listitem").filter({ hasText: texto });
   await expect(item("Vidrios sin manchas de ácido")).toHaveCount(1);
   await expect(item("Pulido y nano cerámico en una Hilux")).toHaveCount(1);
-  const celular = (page.viewportSize()?.width ?? 1280) < 640;
-  if (celular) {
-    // En el celular, dos por renglón (recorrido visual, 04/12): tocar la foto abre "Editar" y "Más" es un ícono
-    const caja = async (texto: string) => (await item(texto).boundingBox())!;
-    const [a, b] = [await caja("Vidrios sin manchas de ácido"), await caja("Pulido y nano cerámico en una Hilux")];
-    expect(Math.abs(a.width - b.width)).toBeLessThan(2);
-    expect(a.width).toBeLessThan((page.viewportSize()!.width) / 2);
-    await item("Pulido y nano cerámico en una Hilux").getByRole("button", { name: "Editar: Pulido y nano cerámico en una Hilux" }).click();
-    await expect(page.getByRole("dialog", { name: "Editar trabajo" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-  } else {
-    // Editar y Más van en un solo renglón (pulido 4.7), sin la foto, que también es un botón: la abre en grande
-    const renglones = await item("Pulido y nano cerámico en una Hilux").getByRole("button").evaluateAll((botones) => new Set(botones.filter((b) => !b.getAttribute("aria-label")?.startsWith("Ver en grande")).map((b) => Math.round(b.getBoundingClientRect().top))).size);
-    expect(renglones).toBe(1);
+  // Los 5 íconos de la foto van en un solo renglón, también en el celular (pulido 4.7)
+  // (sin la foto, que también es un botón: la abre en grande)
+  const renglones = await item("Pulido y nano cerámico en una Hilux").getByRole("button").evaluateAll((botones) => new Set(botones.filter((b) => !b.getAttribute("aria-label")?.startsWith("Ver en grande")).map((b) => Math.round(b.getBoundingClientRect().top))).size);
+  expect(renglones).toBe(1);
 
-    // Al tocar la foto se ve en grande, con el antes y el después, y se pasa al trabajo de al lado (pulido 13.16)
-    await item("Pulido y nano cerámico en una Hilux").getByRole("button", { name: "Ver en grande: Pulido y nano cerámico en una Hilux" }).click();
-    const visor = page.getByRole("dialog", { name: /^Galería: trabajo \d+ de \d+$/ });
-    await expect(visor.getByRole("img", { name: "Antes: Pulido y nano cerámico en una Hilux" })).toBeVisible();
-    await expect(visor.getByRole("img", { name: "Después: Pulido y nano cerámico en una Hilux" })).toBeVisible();
-    const titulo = (await visor.getByRole("heading").innerText()).trim();
-    const [, n, total] = titulo.match(/trabajo (\d+) de (\d+)/)!.map(Number);
-    await page.keyboard.press(n < total ? "ArrowRight" : "ArrowLeft");
-    await expect(page.getByRole("dialog", { name: `Galería: trabajo ${n < total ? n + 1 : n - 1} de ${total}` })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-  }
+  // Al tocar la foto se ve en grande, con el antes y el después, y se pasa al trabajo de al lado (pulido 13.16)
+  await item("Pulido y nano cerámico en una Hilux").getByRole("button", { name: "Ver en grande: Pulido y nano cerámico en una Hilux" }).click();
+  const visor = page.getByRole("dialog", { name: /^Galería: trabajo \d+ de \d+$/ });
+  await expect(visor.getByRole("img", { name: "Antes: Pulido y nano cerámico en una Hilux" })).toBeVisible();
+  await expect(visor.getByRole("img", { name: "Después: Pulido y nano cerámico en una Hilux" })).toBeVisible();
+  const titulo = (await visor.getByRole("heading").innerText()).trim();
+  const [, n, total] = titulo.match(/trabajo (\d+) de (\d+)/)!.map(Number);
+  await page.keyboard.press(n < total ? "ArrowRight" : "ArrowLeft");
+  await expect(page.getByRole("dialog", { name: `Galería: trabajo ${n < total ? n + 1 : n - 1} de ${total}` })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Ordenar: la foto sola pasa antes que el par
   const posicion = async (texto: string) => (await galeria.getByRole("listitem").allTextContents()).findIndex((t) => t.includes(texto));
@@ -147,8 +135,7 @@ test("sube un par antes y después y una foto sola; los ordena, oculta, edita y 
   await page.getByRole("menuitem", { name: "Mover antes" }).click();
   await expect.poll(async () => (await posicion("Vidrios sin manchas de ácido")) < (await posicion("Pulido y nano cerámico en una Hilux"))).toBe(true);
 
-  // Filtrar por servicio, con el selector de las listas del panel ("Servicio: Todos ▾", 04/12; antes, píldoras). Hay
-  // dos servicios con fotos: se ve
+  // Filtrar por servicio, con el selector de las listas del panel ("Servicio: Todos ▾", 04/12; antes, píldoras)
   await page.getByRole("button", { name: "Ver fotos de: Todos" }).click();
   await page.getByRole("menuitem", { name: /^Pulido de vidrios \d+$/ }).click();
   await expect(page).toHaveURL(/servicio=\d+/);

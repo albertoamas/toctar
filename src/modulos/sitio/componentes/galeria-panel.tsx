@@ -53,9 +53,9 @@ export function GaleriaPanel({ items, servicios, portadaId }: { items: ItemGaler
 
   return (
     <div className="flex flex-col gap-6">
-      {/* El filtro de las listas del panel (sistema de listas, 01/12: "Servicio: Todos ▾", y no píldoras), solo con dos
-          servicios o más con fotos: con uno, "Todos" y ese servicio mostraban lo mismo (recorrido visual, 04/12) */}
-      {conFotos.length > 1 && (
+      {/* El filtro de las listas del panel (sistema de listas, 01/12: "Servicio: Todos ▾", y no píldoras; recorrido visual,
+          04/12) */}
+      {items.length > 0 && (
         <BarraLista
           filtros={
             <Filtros
@@ -79,9 +79,9 @@ export function GaleriaPanel({ items, servicios, portadaId }: { items: ItemGaler
       {items.length > 0 && visibles.length === 0 && <EstadoVacio>No hay fotos de ese servicio todavía.</EstadoVacio>}
       {filtro && visibles.length > 1 && <p className="text-sm text-tinta-suave">Para cambiar el orden, mira todos los servicios.</p>}
 
-      {/* En el celular, dos por renglón (recorrido visual, 04/12: una por renglón, cada trabajo ocupaba casi una pantalla) */}
+      {/* En el celular, una por renglón: así entran los 5 íconos y editar tiene lugar (pulido 4.7) */}
       {visibles.length > 0 && (
-        <ol aria-label="Fotos de la galería" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+        <ol aria-label="Fotos de la galería" className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
           {visibles.map((item, i) => (
             <Tarjeta
               key={item.id}

@@ -12,8 +12,9 @@ export const metadata: Metadata = { title: "Galería" };
 
 // HU-09: galería de antes y después. Dueño o encargado con el permiso "sitio".
 export default function PaginaGaleria() {
+  // Una lista (recorrido visual, 04/12): el filtro, a la misma distancia del título que en las demás listas
   return (
-    <PaginaPanel tipo="ficha">
+    <PaginaPanel tipo="lista">
       {/* "Subir fotos" junto al título, como la acción principal de las demás pantallas (recorrido visual, 04/12) */}
       <EncabezadoPagina
         titulo="Galería"
