@@ -449,6 +449,13 @@
       "when": 1796349520562,
       "tag": "0063_portada_sin_trabajo",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796352146190,
+      "tag": "0064_mayusculas_en_nombres",
+      "breakpoints": true
     }
   ]
 }

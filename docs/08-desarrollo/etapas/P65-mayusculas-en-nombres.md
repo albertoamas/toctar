@@ -94,7 +94,7 @@ Sin cambios.
 Una rama, `p65-mayusculas-nombres`, y un PR a `develop`. Se ve en `pruebas` antes de pasar a producción.
 
 ## 11. Criterio de salida
-Antes de pasar a producción, el desarrollador saca una copia de la base desde el servidor (respaldo de Coolify o
+Antes de pasar a producción, el desarrollador corre `scripts/vista-previa-mayusculas.sql` (solo cuenta, termina en ROLLBACK) y saca una copia de la base desde el servidor (respaldo de Coolify o
 `pg_dump`). Puede ver de antemano cuántas filas cambiarían con una consulta que solo lee: crea las mismas funciones en
 `pg_temp`, que desaparecen al cerrar la sesión, y cuenta las filas con `IS DISTINCT FROM`. Los nombres no se copian a
 ningún lado.
