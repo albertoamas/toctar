@@ -3,7 +3,7 @@ import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { ElementoLista } from "@/componentes/panel/lista-editable";
 import { db } from "@/db";
-import { precio, servicio, tamanoVehiculo, usuario, variante } from "@/db/esquema";
+import { precio, servicio, variante } from "@/db/esquema";
 import { tamanosActivos, type Tamano } from "@/modulos/configuracion/consultas";
 import { clavePrecio, duracionEfectiva, precioDesde, preciosFaltantes, type Monto } from "./reglas";
 
@@ -60,6 +60,8 @@ export async function listarCatalogo(): Promise<FilaCatalogo[]> {
 export type VarianteCatalogo = {
   id: number;
   nombre: string;
+  /** Se ve en la página del servicio y en su fila de la ficha. */
+  descripcion: string | null;
   duracionDias: number | null;
   /** Precio vigente por tamaño (id del tamaño → monto). Sin la clave: sin cargar; con null: según evaluación. */
   precios: Record<number, Monto>;
@@ -153,34 +155,9 @@ export async function obtenerServicioCatalogo(id: number): Promise<ServicioCatal
     variantes: activas.map((v) => ({
       id: v.id,
       nombre: v.nombre,
+      descripcion: v.descripcion,
       duracionDias: v.duracionDias,
       precios: Object.fromEntries(vigentes.filter((p) => p.varianteId === v.id).map((p) => [p.tamanoId, p.monto])),
     })),
   };
-}
-
-export type CambioPrecio = { id: number; tamano: string; anterior: Monto | undefined; monto: Monto; fecha: Date; autor: string };
-
-/**
- * Cambios de precio de una variante, del más reciente al más viejo, con el monto anterior de su tamaño
- * (`anterior` undefined: era el primero; antes estaba sin cargar).
- */
-export async function historialPrecios(varianteId: number): Promise<CambioPrecio[]> {
-  const filas = await db
-    .select({
-      id: precio.id,
-      tamano: tamanoVehiculo.nombre,
-      monto: precio.monto,
-      fecha: precio.vigenteDesde,
-      autor: usuario.name,
-      // Con las uniones, Drizzle escribe cada columna con su tabla: la ventana no se confunde de tabla.
-      posicion: sql<number>`row_number() over (partition by ${precio.tamanoId} order by ${precio.vigenteDesde}, ${precio.id})`.mapWith(Number),
-      anterior: sql<Monto>`lag(${precio.monto}) over (partition by ${precio.tamanoId} order by ${precio.vigenteDesde}, ${precio.id})`,
-    })
-    .from(precio)
-    .innerJoin(tamanoVehiculo, eq(precio.tamanoId, tamanoVehiculo.id))
-    .innerJoin(usuario, eq(precio.createdBy, usuario.id))
-    .where(eq(precio.varianteId, varianteId))
-    .orderBy(desc(precio.vigenteDesde), desc(precio.id));
-  return filas.map(({ posicion, anterior, ...f }) => ({ ...f, anterior: posicion === 1 ? undefined : anterior }));
 }

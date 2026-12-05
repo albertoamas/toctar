@@ -1,8 +1,9 @@
 import { expect, test, type TestInfo } from "@playwright/test";
 import { abrirNuevoServicio, consultar, ingresarComoDueno } from "./apoyo";
 
-// Pulido 13.57: los precios de un servicio del catálogo. En la computadora, una tabla (tamaños por variante); en el
-// celular, píldoras para elegir la variante y sus precios debajo. Antes, una tarjeta por variante, una debajo de la otra.
+// Los precios de un servicio del catálogo, en "Opciones y precios" (recorrido visual, 04/12): una fila por opción. En
+// la computadora, una tabla (las opciones en filas, los tamaños en columnas); en el celular, una fila corta por opción con
+// su rango de precios. Al tocar una, una sola ventana con todo lo suyo.
 
 const sufijo = (info: TestInfo) => (info.project.name === "celular" ? "c" : "e");
 
@@ -24,7 +25,7 @@ async function servicioConVariantes(page: import("@playwright/test").Page, info:
   return id;
 }
 
-test("los precios se comparan en una tabla en la computadora y por variante en el celular", async ({ page, isMobile }, info) => {
+test("las opciones se ven todas, en una tabla en la computadora y en filas en el celular; cada una abre su ventana", async ({ page, isMobile }, info) => {
   test.setTimeout(60_000);
   await ingresarComoDueno(page);
   const id = await servicioConVariantes(page, info);
@@ -37,52 +38,35 @@ test("los precios se comparan en una tabla en la computadora y por variante en e
   await expect(page.getByRole("menuitem", { name: "Su página en el sitio" })).toHaveAttribute("href", new RegExp(`/panel/sitio/servicios/${id}`));
   await page.keyboard.press("Escape");
 
+  const opciones = page.getByRole("region", { name: "Opciones y precios" });
   if (isMobile) {
-    // Una variante a la vez: la primera, y las píldoras para cambiar
-    const variantes = page.getByRole("group", { name: "Variante" });
-    await expect(variantes.getByRole("button", { name: "1 año" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("region", { name: "1 año" })).toContainText("110 Bs");
-    await expect(page.getByRole("region", { name: "3 años" })).toHaveCount(0);
-    await variantes.getByRole("button", { name: "3 años" }).click();
-    await expect(page.getByRole("region", { name: "3 años" })).toContainText("310 Bs");
-    await variantes.getByRole("button", { name: "5 años" }).click();
-    await expect(page.getByRole("region", { name: "5 años" })).toContainText("Sin precios cargados.");
-    // Su "Editar" abre el modal de esa variante
-    await page.getByRole("region", { name: "5 años" }).getByRole("button", { name: "Cargar precios de 5 años" }).click();
-    await expect(page.getByRole("dialog", { name: "Precios de 5 años" })).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
-    // Mucho más corta: antes, una tarjeta por variante (con 3, unas 1,5 pantallas)
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(page.viewportSize()!.height * 1.3);
+    // Todas a la vista, solo con su nombre; la que no tiene precios lo dice
+    const filas = opciones.getByRole("list", { name: "Opciones" }).getByRole("listitem");
+    await expect(filas).toHaveCount(3);
+    await expect(filas.nth(0)).not.toContainText("Bs");
+    await expect(filas.nth(2)).toContainText("Faltan precios");
+    // "Cambiar orden" y "Agregar opción", al pie y no junto al título
+    await expect(opciones.getByRole("button", { name: "Agregar opción" }).locator("visible=true")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(page.viewportSize()!.height * 1.5);
   } else {
-    // Todas juntas, como las tablas del panel: los tamaños en filas, las variantes en columnas, sin botones adentro
-    const tabla = page.getByRole("table");
-    await expect(tabla.getByRole("columnheader")).toHaveText(["Tamaño", "1 año", "3 años", "5 años"]);
-    await expect(tabla.getByRole("button")).toHaveCount(0);
+    const tabla = opciones.getByRole("table");
+    await expect(tabla.getByRole("columnheader").first()).toHaveText("Opción");
     await expect(tabla.getByRole("row").nth(1)).toContainText("110 Bs");
-    await expect(tabla.getByRole("row").nth(1)).toContainText("310 Bs");
-    // La variante sin ningún precio lo dice una vez, no en cada tamaño
+    await expect(tabla.getByRole("row").nth(2)).toContainText("310 Bs");
+    // La opción sin ningún precio lo dice una vez, no en cada tamaño
     await expect(tabla.getByText("Sin precios cargados")).toHaveCount(1);
-    await expect(tabla.getByText("Sin cargar")).toHaveCount(0);
-    // Un solo "Editar precios", en el título; en el modal, las píldoras pasan de una variante a otra
-    await page.getByRole("region", { name: "Precios" }).getByRole("button", { name: "Editar precios", exact: true }).click();
-    const modal = page.getByRole("dialog", { name: "Precios de 1 año" });
-    await expect(modal).toBeVisible();
-    await modal.getByRole("group", { name: "Variante" }).getByRole("button", { name: "3 años" }).click();
-    const tres = page.getByRole("dialog", { name: "Precios de 3 años" });
-    await expect(tres.getByLabel("Compactos")).toHaveValue("310");
-    // Con algo escrito, no cambia de variante: lo dice, y no se pierde lo escrito
-    await tres.getByLabel("Compactos").fill("315");
-    await tres.getByRole("group", { name: "Variante" }).getByRole("button", { name: "1 año" }).click();
-    await expect(tres.getByText("Guarda o cancela los cambios de 3 años para pasar a otra variante.")).toBeVisible();
-    await expect(tres.getByLabel("Compactos")).toHaveValue("315");
-    // Deshecho lo escrito, vuelve a pasar; y pasar de una a otra sin tocar nada no es un cambio al cerrar
-    await tres.getByLabel("Compactos").fill("310");
-    await tres.getByRole("group", { name: "Variante" }).getByRole("button", { name: "1 año" }).click();
-    const uno = page.getByRole("dialog", { name: "Precios de 1 año" });
-    await expect(uno.getByLabel("Compactos")).toHaveValue("110");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
   }
+  // Tocar una abre su ventana con todo lo suyo: nombre, precios y días
+  await page.getByRole("button", { name: "Editar 3 años" }).locator("visible=true").click();
+  const tres = page.getByRole("dialog", { name: "3 años" });
+  await expect(tres.getByLabel("Nombre")).toHaveValue("3 años");
+  await expect(tres.getByLabel("Compactos")).toHaveValue("310");
+  await expect(tres.getByLabel("Días en el taller")).toHaveValue("2");
+  await tres.getByLabel("Compactos").fill("315");
+  await tres.getByRole("button", { name: "Guardar opción" }).click();
+  await expect(page.getByText("Opción guardada.")).toBeVisible();
+  await expect(tres).toHaveCount(0);
+  if (!isMobile) await expect(opciones).toContainText("315");
   // Nada se sale de la pantalla
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
