@@ -50,7 +50,7 @@ export function CamposPermisos({ asignables, permisosIniciales, leyendaOculta }:
           ))}
         </div>
         <span id="perfiles-ayuda" className="text-sm text-tinta-suave">
-          Marca sus casillas de un toque; después puedes ajustarlas.
+          Marca sus casillas de un toque.
         </span>
       </div>
       {asignables.map(({ permiso, nombre }) => (
