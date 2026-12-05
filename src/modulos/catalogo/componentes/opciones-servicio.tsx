@@ -154,8 +154,8 @@ export function OpcionesServicio({ servicio, opciones, desactivadas, tamanos, ab
               </li>
             ))}
           </ul>
-          {/* Al pie, en el celular: cada botón con su espacio */}
-          <div className="grid grid-cols-2 gap-2 border-t border-border p-4 @4xl:hidden [&>*]:w-full">{acciones}</div>
+          {/* Al pie, en el celular: cada botón con su espacio; si no entran lado a lado (iPhone, letra grande), uno debajo del otro */}
+          <div className="flex flex-wrap gap-2 border-t border-border p-4 @4xl:hidden [&>*]:min-w-fit [&>*]:flex-1">{acciones}</div>
         </>
       ) : (
         // Una sola opción: sus precios por tamaño y sus días, como los del servicio
