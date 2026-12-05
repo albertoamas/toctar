@@ -78,5 +78,5 @@ test("con varias opciones, cada una tiene sus días en su ventana; al quedar una
     .poll(() => consultar<{ s: number; v: number | null }>("select s.duracion_dias as s, v.duracion_dias as v from servicio s join variante v on v.servicio_id = s.id and v.activo where s.nombre = $1", [nombre]))
     .toEqual([{ s: 5, v: null }]);
   // Con una sola, sus días son los del servicio, sin el nombre de la opción
-  await expect(page.getByRole("region", { name: "Precios" })).toContainText(/Días en el taller\s*5 días/);
+  await expect(page.getByRole("region", { name: "Precios" })).toContainText("Tarda 5 días en el taller.");
 });

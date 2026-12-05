@@ -50,7 +50,7 @@ test("el dueño marca el mantenimiento, cambia la duración y desactiva un servi
   // Con una sola opción, sus precios y sus días son los del servicio: la duración que se eligió al crearlo
   // (abrirNuevoServicio: 2 días, hallazgo 2). Se cambian en su ventana, con "Editar"
   const precios = page.getByRole("region", { name: "Precios" });
-  await expect(precios).toContainText(/Días en el taller\s*2 días/);
+  await expect(precios).toContainText("Tarda 2 días en el taller.");
   await precios.getByRole("button", { name: "Editar", exact: true }).click();
   const ventana = page.getByRole("dialog", { name: `Precios de ${nombre}` });
   // Una duración fuera de rango se rechaza y el foco va al campo
@@ -61,7 +61,7 @@ test("el dueño marca el mantenimiento, cambia la duración y desactiva un servi
   await ventana.getByLabel("Días en el taller").fill("3");
   await ventana.getByRole("button", { name: "Guardar precios" }).click();
   await expect(ventana).toHaveCount(0);
-  await expect(precios).toContainText(/Días en el taller\s*3 días/);
+  await expect(precios).toContainText("Tarda 3 días en el taller.");
 
   // Su mantenimiento (pedido 21), en su tarjeta: con la casilla, el servicio y cada cuántos meses
   const mantenimiento = page.getByRole("region", { name: "Mantenimiento" });

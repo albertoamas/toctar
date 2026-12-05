@@ -168,11 +168,13 @@ export function OpcionesServicio({ servicio, opciones, desactivadas, tamanos, ab
               </dd>
             </div>
           ))}
-          <div className="flex items-baseline justify-between gap-4 py-2.5">
-            <dt className="text-tinta-suave">Días en el taller</dt>
-            <dd className="font-semibold">{textoDias(dias(opciones[0]))}</dd>
-          </div>
         </dl>
+      )}
+      {/* Los días, en una frase aparte: como una fila más de la lista se confundían con otro precio (recorrido visual, 04/12) */}
+      {!varias && opciones[0] && (
+        <p className="border-t border-border px-4 py-3 text-tinta-suave">
+          Tarda <span className="font-semibold text-tinta">{textoDias(dias(opciones[0]))}</span> en el taller.
+        </p>
       )}
 
       {desactivadas.length > 0 && <Desactivadas servicioId={servicio.id} desactivadas={desactivadas} />}

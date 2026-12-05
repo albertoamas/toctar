@@ -100,19 +100,13 @@ export function FormularioOpcion({ servicioId, opcion, sola, puedeDesactivar, di
         </div>
       </fieldset>
 
-      {/* Los días, una fila como las de los precios */}
-      <div className="-mt-4 flex flex-col gap-1 border-t border-border py-2">
-        <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="opcion-dias" className="min-w-0 font-normal">
-            Días en el taller
-          </Label>
-          <div className="flex w-40 shrink-0 items-center gap-2">
-            <Input id="opcion-dias" name="dias" inputMode="numeric" autoComplete="off" defaultValue={v?.dias ?? diasIniciales} aria-invalid={!!e.dias} aria-describedby={e.dias ? "opcion-dias-error" : undefined} />
-            <span className="text-tinta-suave">días</span>
-          </div>
+      {/* Los días, un campo como el nombre y no una fila más: entre los precios se confundía con otro (recorrido visual, 04/12) */}
+      <Campo id="opcion-dias" etiqueta="Días en el taller" error={e.dias}>
+        <div className="flex items-center gap-2">
+          <Input id="opcion-dias" name="dias" inputMode="numeric" autoComplete="off" defaultValue={v?.dias ?? diasIniciales} aria-invalid={!!e.dias} className="max-w-20" />
+          <span className="text-tinta-suave">días</span>
         </div>
-        {e.dias && <MensajeError id="opcion-dias-error">{e.dias}</MensajeError>}
-      </div>
+      </Campo>
 
       {opcion && puedeDesactivar && <Desactivar servicioId={servicioId} opcion={opcion} alTerminar={cerrar} />}
 
