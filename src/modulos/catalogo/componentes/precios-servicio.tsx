@@ -7,9 +7,9 @@ import { PencilIcon, PlusIcon } from "lucide-react";
 import { useHidratado } from "@/componentes/hidratado";
 import { MensajeError } from "@/componentes/panel/campo";
 import { CabeceraSeccion, Seccion } from "@/componentes/panel/cabecera-seccion";
-import { CLASE_PILDORA, CLASE_PILDORA_ACTIVA } from "@/componentes/panel/pildora";
 import { useHayCambiosModal, useRenovarBaseModal } from "@/componentes/panel/modal-contexto";
 import { ModalFormulario } from "@/componentes/panel/modal-formulario";
+import { SelectorEleccion } from "@/componentes/panel/selector-lista";
 import { ESTILO_ENCABEZADO_TABLA } from "@/componentes/panel/tabla-lista";
 import { Button } from "@/componentes/ui/button";
 import type { Tamano } from "@/modulos/configuracion/consultas";
@@ -26,7 +26,10 @@ import { PreciosVariante, SegunEvaluacion } from "./precios-variante";
 //   elegir la variante y su tarjeta, con su "Editar".
 // - Con una sola (la "Única" de un servicio nuevo), su tarjeta, como siempre.
 // - Una variante sin ningún precio lo dice una vez ("Sin precios cargados") y su botón dice "Cargar precios".
-// - El modal lleva las píldoras arriba para pasar de una variante a otra; con algo escrito, no cambia (se perdería).
+// - El modal lleva arriba la opción para pasar de una a otra; con algo escrito, no cambia (se perdería).
+// Recorrido visual (04/12): en el celular y en el modal, la opción se elige con el botón de las listas ("Opción: 1 año ▾",
+// SelectorEleccion) y no con píldoras, que con 5 opciones bajaban a una segunda fila; en el celular, "Editar" va al lado y
+// sin el título repetido de la opción. Al dueño se le dice "opción" (en la base, variante).
 // La negrita, con una regla: el nombre de la variante y el monto, en negrita; el tamaño y "Según evaluación", normales y
 // en gris. Igual en la tabla y en la tarjeta.
 
@@ -37,7 +40,7 @@ type Props = {
   tamanos: Tamano[];
   /** Recién creado y sin precios: el modal de la primera variante se abre al cargar. */
   abrirPrimera: boolean;
-  /** Lo demás del título de Precios ("Editar variantes"). */
+  /** Lo demás del título de Precios ("Editar opciones"). */
   acciones: React.ReactNode;
   /** Debajo del título (las variantes desactivadas). */
   nota?: React.ReactNode;
@@ -88,12 +91,10 @@ export function PreciosServicio({ servicio, variantes, tamanos, abrirPrimera, ac
 
       {varias && (
         <>
-          {/* Celular: qué variante se ve */}
-          <Pildoras variantes={variantes} elegida={variante.id} alElegir={setElegida} className="px-4 pt-3 md:hidden" />
           {/* Computadora: todas juntas, para comparar, como las tablas del panel */}
           <div className="tt-tarjeta-panel hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm tabular-nums">
-              <caption className="sr-only">Precios por tamaño de vehículo y variante</caption>
+              <caption className="sr-only">Precios por tamaño de vehículo y opción</caption>
               <thead className={ESTILO_ENCABEZADO_TABLA}>
                 <tr>
                   <th scope="col" className="px-4 py-2.5">
@@ -138,14 +139,22 @@ export function PreciosServicio({ servicio, variantes, tamanos, abrirPrimera, ac
         </>
       )}
 
-      {/* La tarjeta de una variante: la única, o en el celular la elegida */}
-      <section aria-labelledby={`precios-${variante.id}-titulo`} className={cn("tt-tarjeta-panel flex flex-col gap-2 p-4", varias && "md:hidden")}>
-        <CabeceraSeccion id={`precios-${variante.id}`} titulo={varias ? variante.nombre : "Por tamaño de vehículo"} nivel={3}>
-          <Button type="button" variant="accion" disabled={!hidratado} aria-label={`${cargar ? "Cargar" : "Editar"} precios de ${nombreDe(variante)}`} onClick={() => abrir(variante.id)}>
-            {cargar ? <PlusIcon /> : <PencilIcon />}
-            {cargar ? "Cargar precios" : "Editar"}
-          </Button>
-        </CabeceraSeccion>
+      {/* La tarjeta de una variante: la única, o en el celular la elegida (con varias, cuál se elige arriba y "Editar" al lado) */}
+      <section
+        aria-labelledby={varias ? undefined : `precios-${variante.id}-titulo`}
+        aria-label={varias ? `Precios de ${variante.nombre}` : undefined}
+        className={cn("tt-tarjeta-panel flex flex-col gap-2 p-4", varias && "md:hidden")}
+      >
+        {varias ? (
+          <div className="flex items-center justify-between gap-2">
+            <SelectorEleccion titulo="Opción" etiqueta="Ver precios de" opciones={variantes.map((v) => ({ valor: v.id, texto: v.nombre }))} valor={variante.id} alElegir={setElegida} />
+            <BotonEditar cargar={cargar} nombre={nombreDe(variante)} disabled={!hidratado} alTocar={() => abrir(variante.id)} />
+          </div>
+        ) : (
+          <CabeceraSeccion id={`precios-${variante.id}`} titulo="Por tamaño de vehículo" nivel={3}>
+            <BotonEditar cargar={cargar} nombre={nombreDe(variante)} disabled={!hidratado} alTocar={() => abrir(variante.id)} />
+          </CabeceraSeccion>
+        )}
         {cargar ? <p className="text-tinta-suave">Sin precios cargados.</p> : <PreciosVariante variante={variante} tamanos={tamanos} />}
       </section>
 
@@ -184,22 +193,28 @@ function VariantesEnModal({ variantes, elegida, alElegir }: { variantes: Variant
   };
   return (
     <div className="flex flex-col gap-2">
-      <Pildoras variantes={variantes} elegida={elegida.id} alElegir={elegir} describe={aviso ? "precios-variante-aviso" : undefined} />
+      <div>
+        <SelectorEleccion
+          titulo="Opción"
+          etiqueta="Editar precios de"
+          opciones={variantes.map((v) => ({ valor: v.id, texto: v.nombre }))}
+          valor={elegida.id}
+          alElegir={elegir}
+          describe={aviso ? "precios-variante-aviso" : undefined}
+        />
+      </div>
       {/* Siempre en la página: el lector anuncia el aviso cuando aparece */}
-      <div role="status">{aviso && <MensajeError id="precios-variante-aviso">Guarda o cancela los cambios de {elegida.nombre} para pasar a otra variante.</MensajeError>}</div>
+      <div role="status">{aviso && <MensajeError id="precios-variante-aviso">Guarda o cancela los cambios de {elegida.nombre} para pasar a otra opción.</MensajeError>}</div>
     </div>
   );
 }
 
-/** Las variantes para elegir una: en el celular, la que se ve; en el modal, la que se edita. */
-function Pildoras({ variantes, elegida, alElegir, className, describe }: { variantes: VarianteCatalogo[]; elegida: number; alElegir: (id: number) => void; className?: string; describe?: string }) {
+/** "Editar" (o "Cargar precios", sin ninguno) de la opción que se ve. */
+function BotonEditar({ cargar, nombre, disabled, alTocar }: { cargar: boolean; nombre: string; disabled: boolean; alTocar: () => void }) {
   return (
-    <div role="group" aria-label="Variante" aria-describedby={describe} className={cn("flex flex-wrap gap-2", className)}>
-      {variantes.map((v) => (
-        <button key={v.id} type="button" aria-pressed={v.id === elegida} onClick={() => alElegir(v.id)} className={cn(CLASE_PILDORA, "touch-manipulation", v.id === elegida && CLASE_PILDORA_ACTIVA)}>
-          {v.nombre}
-        </button>
-      ))}
-    </div>
+    <Button type="button" variant="accion" disabled={disabled} aria-label={`${cargar ? "Cargar" : "Editar"} precios de ${nombre}`} onClick={alTocar}>
+      {cargar ? <PlusIcon /> : <PencilIcon />}
+      {cargar ? "Cargar precios" : "Editar"}
+    </Button>
   );
 }

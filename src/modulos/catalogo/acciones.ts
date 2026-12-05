@@ -214,7 +214,7 @@ export async function guardarPreciosVariante(_previo: EstadoFormulario, datos: F
     .select({ servicioId: variante.servicioId })
     .from(variante)
     .where(and(eq(variante.id, varianteId), eq(variante.activo, true)));
-  if (!elegida) return { mensaje: "Esa variante ya no existe o está desactivada. Recarga la página." };
+  if (!elegida) return { mensaje: "Esa opción ya no existe o está desactivada. Recarga la página." };
 
   const vigentes = new Map((await preciosVigentes([varianteId])).map((p) => [p.tamanoId, p.monto]));
   const cambios = preciosCambiados(vigentes, enviados);
@@ -237,7 +237,7 @@ export async function verHistorialPrecios(varianteId: number): Promise<CambioPre
 // ---------------------------------------------------------------------------------------------
 // Variantes (D-2): las opciones que eligen los clientes. Nunca se borran (D-6): las cotizaciones las siguen mostrando.
 
-const VARIANTE_REPETIDA = "Ya existe una variante con ese nombre.";
+const VARIANTE_REPETIDA = "Ya existe una opción con ese nombre.";
 
 export async function guardarVariante(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   await exigirModulo("catalogo");
@@ -253,7 +253,7 @@ export async function guardarVariante(_previo: EstadoFormulario, datos: FormData
 
   const variantes = await listarVariantes(servicioId);
   if (nombreRepetido(variantes, nombre, id)) return { errores: { nombre: VARIANTE_REPETIDA }, valores };
-  if (id && !variantes.some((v) => v.id === id)) return { mensaje: "Esa variante ya no existe. Recarga la página." };
+  if (id && !variantes.some((v) => v.id === id)) return { mensaje: "Esa opción ya no existe. Recarga la página." };
 
   try {
     if (id) {
@@ -268,7 +268,7 @@ export async function guardarVariante(_previo: EstadoFormulario, datos: FormData
   }
 
   servicioCambiado(servicioId);
-  return { ok: true, mensaje: id ? "Cambios guardados." : `Variante ${nombre} agregada.` };
+  return { ok: true, mensaje: id ? "Cambios guardados." : `Opción ${nombre} agregada.` };
 }
 
 export async function moverVariante(datos: { servicioId: number; id: number; direccion: Direccion }): Promise<EstadoFormulario> {
@@ -295,9 +295,9 @@ export async function cambiarEstadoVariante(datos: { servicioId: number; id: num
   const { servicioId, id, activo } = entrada.data;
   const variantes = await listarVariantes(servicioId);
   const elegida = variantes.find((v) => v.id === id);
-  if (!elegida) return { mensaje: "Esa variante ya no existe. Recarga la página." };
+  if (!elegida) return { mensaje: "Esa opción ya no existe. Recarga la página." };
   if (!activo && !puedeDesactivar(variantes, id)) {
-    return { mensaje: "Debe quedar al menos una variante activa. Si el servicio no tiene opciones, deja una llamada Única." };
+    return { mensaje: "Debe quedar al menos una opción activa. Si el servicio no tiene opciones, deja una llamada Única." };
   }
   const orden = activo ? Math.max(0, ...variantes.filter((v) => v.activo).map((v) => v.orden)) + 1 : elegida.orden;
   // Si queda una sola activa, su duración propia pasa a ser la del servicio (hallazgo 2): con una sola variante no se

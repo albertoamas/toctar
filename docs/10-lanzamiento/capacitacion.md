@@ -84,8 +84,8 @@ El dueño ve y hace todo lo anterior, ve todos los precios y además maneja lo q
 - **"Para atender"**: lo que espera una acción, como un reclamo nuevo, una cotización sin respuesta o una aceptada sin fecha.
 
 ### Catálogo y precios (solo el dueño)
-- Cada servicio con sus **variantes** (por ejemplo 1, 2, 3, 5 y 10 años) y su **precio por tamaño** de vehículo.
-- **"Agregar servicio"** pide solo el nombre. Después se cargan las variantes y los precios. Un precio vacío se muestra como "Según evaluación".
+- Cada servicio con sus **opciones** (por ejemplo 1, 2, 3, 5 y 10 años) y su **precio por tamaño** de vehículo.
+- **"Agregar servicio"** pide solo el nombre. Después se cargan las opciones y los precios. Un precio vacío se muestra como "Según evaluación".
 - Cambiar un precio no cambia las cotizaciones ya enviadas. El historial de cada precio queda guardado ("Ver historial").
 - **Los precios no salen en el sitio.**
 

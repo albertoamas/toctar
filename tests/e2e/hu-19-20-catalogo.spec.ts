@@ -106,7 +106,7 @@ test("las variantes se agregan, renombran y desactivan en el catálogo; una nuev
   await ingresarComoDueno(page);
   await page.goto("/panel/catalogo");
   // Cuenta las variantes activas del servicio (datos iniciales: 1, 2, 3, 5 y 10 años)
-  await expect(page.getByRole("list", { name: "Servicios del catálogo" }).getByRole("link", { name: /Pulido y nano cerámico/ })).toContainText("5 variantes");
+  await expect(page.getByRole("list", { name: "Servicios del catálogo" }).getByRole("link", { name: /Pulido y nano cerámico/ })).toContainText("5 opciones");
 
   // "Nuevo servicio" es un modal en la lista (pulido 7.2): las direcciones viejas de la pantalla de alta llevan ahí
   for (const vieja of ["/panel/catalogo/nuevo", "/panel/sitio/servicios/nuevo"]) {
@@ -123,23 +123,25 @@ test("las variantes se agregan, renombran y desactivan en el catálogo; una nuev
   await expect(preciosUnica.getByLabel("Compactos")).toBeFocused();
   await preciosUnica.getByRole("button", { name: "Cancelar" }).click();
 
-  const variantes = page.getByRole("dialog", { name: "Variantes" });
-  const activas = variantes.getByRole("list", { name: "Variantes activas" });
-  await page.getByRole("button", { name: "Editar variantes" }).click();
+  // Al dueño, "opciones" (recorrido visual, 04/12)
+  const variantes = page.getByRole("dialog", { name: "Opciones" });
+  const activas = variantes.getByRole("list", { name: "Opciones activas" });
+  await page.getByRole("button", { name: "Editar opciones" }).click();
   await expect(activas).toContainText("Única");
   // Agregar y renombrar, cada una en su modal sobre el de las variantes (pulido 13.27)
-  await variantes.getByRole("button", { name: "Agregar variante" }).click();
-  const nueva = page.getByRole("dialog", { name: "Nueva variante" });
-  await nueva.getByLabel("Nombre de la variante").fill("Premium");
-  await nueva.getByRole("button", { name: "Agregar variante" }).click();
-  await expect(page.getByText("Variante Premium agregada.")).toBeVisible();
+  await variantes.getByRole("button", { name: "Agregar opción" }).click();
+  const nueva = page.getByRole("dialog", { name: "Nueva opción" });
+  await nueva.getByLabel("Nombre de la opción").fill("Premium");
+  await nueva.getByRole("button", { name: "Agregar opción" }).click();
+  await expect(page.getByText("Opción Premium agregada.")).toBeVisible();
   await expect(nueva).toHaveCount(0);
   await variantes.getByRole("button", { name: "Listo" }).click();
   // La nueva ya tiene su lugar en los precios, todavía sin cargar (pulido 13.57): en la computadora, su columna de la
-  // tabla; en el celular, su píldora y su tarjeta
+  // tabla; en el celular, en "Opción: … ▾" y su tarjeta
   if (isMobile) {
-    await page.getByRole("group", { name: "Variante" }).getByRole("button", { name: "Premium" }).click();
-    await expect(page.getByRole("region", { name: "Premium" })).toContainText("Sin precios cargados.");
+    await page.getByRole("button", { name: /^Ver precios de: / }).click();
+    await page.getByRole("menuitem", { name: "Premium" }).click();
+    await expect(page.getByRole("region", { name: "Precios de Premium" })).toContainText("Sin precios cargados.");
     await expect(page.getByRole("button", { name: "Cargar precios de Premium" })).toBeVisible();
   } else {
     await expect(page.getByRole("table").getByRole("columnheader", { name: /^Premium/ })).toBeVisible();
@@ -147,11 +149,11 @@ test("las variantes se agregan, renombran y desactivan en el catálogo; una nuev
     await expect(page.getByRole("table").getByText("Sin precios cargados")).toHaveCount(2);
   }
 
-  await page.getByRole("button", { name: "Editar variantes" }).click();
-  const editar = page.getByRole("dialog", { name: "Editar variante" });
+  await page.getByRole("button", { name: "Editar opciones" }).click();
+  const editar = page.getByRole("dialog", { name: "Editar opción" });
   await variantes.getByRole("button", { name: "Editar Única" }).click();
-  await editar.getByLabel("Nombre de la variante").fill("Básico");
-  await editar.getByRole("button", { name: "Guardar variante" }).click();
+  await editar.getByLabel("Nombre de la opción").fill("Básico");
+  await editar.getByRole("button", { name: "Guardar opción" }).click();
   await expect(editar).toHaveCount(0);
   await expect(activas.getByRole("listitem")).toHaveText([/Básico/, /Premium/]);
 
@@ -163,7 +165,7 @@ test("las variantes se agregan, renombran y desactivan en el catálogo; una nuev
   // Con su modal abierto, "Listo" no está (ni siquiera oculto detrás): lo escrito sin guardar se perdería
   await expect(page.getByRole("button", { name: "Listo", includeHidden: true })).toHaveCount(0);
   await editar.getByRole("button", { name: "Desactivar Básico" }).click();
-  await expect(page.getByText(/Debe quedar al menos una variante activa/)).toBeVisible();
+  await expect(page.getByText(/Debe quedar al menos una opción activa/)).toBeVisible();
 
   // "Listo" cierra el modal: en lectura, los nombres, y la desactivada ya no tiene precios en la ficha
   await editar.getByRole("button", { name: "Cancelar" }).click();
@@ -174,8 +176,8 @@ test("las variantes se agregan, renombran y desactivan en el catálogo; una nuev
   // Queda una sola activa: sus precios son los del servicio, sin el nombre de la variante (hallazgo 2)
   const precios = page.getByRole("region", { name: "Precios", exact: true });
   await expect(precios.getByRole("region", { name: "Por tamaño de vehículo" })).toBeVisible();
-  await expect(precios).toContainText("1 variante desactivada: se reactiva en «Editar variantes».");
-  await expect(page.getByRole("region", { name: "Premium" })).toHaveCount(0);
+  await expect(precios).toContainText("1 opción desactivada: se reactiva en «Editar opciones».");
+  await expect(page.getByRole("region", { name: "Precios de Premium" })).toHaveCount(0);
 });
 
 test("ningún encargado entra al catálogo, ni con todos sus permisos ni con el perfil Taller", async ({ page }, info) => {

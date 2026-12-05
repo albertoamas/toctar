@@ -75,104 +75,112 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/catalogo
       />
       {cargarPrecios && <AvisoFlotante mensaje="Servicio creado. Carga sus precios." />}
 
-      <SeccionConEditar
-        id="datos"
-        titulo="Datos"
-        etiquetaEditar="Editar datos del servicio"
-        tituloModal="Datos del servicio"
-        // En bloques, como los Datos de la orden (DatosEnBloques; pulido 13.57: era una lista con todo en una línea, "Él mismo,
-        // cada 3 meses"). Lo que decide, en negrita
-        claseRecuadro="gap-0 p-0 sm:p-0"
-        // Las filas, a 1 rem del borde: el título "Datos", alineado con ellas y con "Precios" (recorrido visual, 04/12)
-        angosta
-        lectura={
-          <div role="group" aria-label="Datos del servicio" className="flex flex-col divide-y divide-border">
-            <dl className="px-4 py-3">
-              <FilaDato etiqueta="Duración">
-                {distintas ? (
-                  <span className="grid grid-cols-[auto_auto] justify-start gap-x-4 gap-y-1">
-                    {distintas.map((d) => (
-                      <span key={d.id} className="contents">
-                        <span>{d.nombre}</span>
-                        <span className="font-semibold">{textoDias(d.dias)}</span>
-                      </span>
-                    ))}
-                  </span>
-                ) : (
-                  <span className="font-semibold">{textoDias(duraciones?.[0].dias ?? s.duracionDias)}</span>
-                )}
-              </FilaDato>
-            </dl>
-            <div className="flex flex-col gap-2 px-4 py-3">
-              <p className="text-sm font-semibold text-tinta-suave">Mantenimiento</p>
-              {s.mantenimiento ? (
-                <dl className="flex flex-col gap-2">
-                  <FilaDato etiqueta="Servicio">
-                    <span className="font-semibold">{s.mantenimiento.servicioId === s.id ? "Este mismo servicio" : s.mantenimiento.servicio}</span>
-                  </FilaDato>
-                  <FilaDato etiqueta="Cada">
-                    <span className="font-semibold">{cantidad(s.mantenimiento.meses, "mes", "meses")}</span>
-                  </FilaDato>
-                </dl>
-              ) : (
-                <p>No programa mantenimiento.</p>
-              )}
-            </div>
-            {/* Solo lo que pide atención: activo, no dice nada (como en la lista, pulido 7.1) */}
-            {!s.activo && (
+      {/* Recorrido visual (04/12): como la orden y la cotización, lo principal a la izquierda (los precios, a lo que se
+          viene) y los datos en una columna angosta a la derecha; antes, Datos a todo el ancho con tres renglones. En el
+          celular, Datos arriba (es corto) y Precios debajo */}
+      <div className="grid items-start gap-8 @4xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="@4xl:col-start-2 @4xl:row-start-1">
+        <SeccionConEditar
+          id="datos"
+          titulo="Datos"
+          etiquetaEditar="Editar datos del servicio"
+          tituloModal="Datos del servicio"
+          // En bloques, como los Datos de la orden (DatosEnBloques; pulido 13.57: era una lista con todo en una línea, "Él mismo,
+          // cada 3 meses"). Lo que decide, en negrita
+          claseRecuadro="gap-0 p-0 sm:p-0"
+          // Las filas, a 1 rem del borde: el título "Datos", alineado con ellas y con "Precios" (recorrido visual, 04/12)
+          angosta
+          lectura={
+            <div role="group" aria-label="Datos del servicio" className="flex flex-col divide-y divide-border">
               <dl className="px-4 py-3">
-                <FilaDato etiqueta="Catálogo">
-                  <span className="font-semibold">Inactivo</span>
-                  <span className="text-sm text-tinta-suave">No se cotiza, no se reserva ni sale en el sitio.</span>
+                <FilaDato etiqueta="Duración">
+                  {distintas ? (
+                    <span className="grid grid-cols-[auto_auto] justify-start gap-x-4 gap-y-1">
+                      {distintas.map((d) => (
+                        <span key={d.id} className="contents">
+                          <span>{d.nombre}</span>
+                          <span className="font-semibold">{textoDias(d.dias)}</span>
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="font-semibold">{textoDias(duraciones?.[0].dias ?? s.duracionDias)}</span>
+                  )}
                 </FilaDato>
               </dl>
-            )}
-          </div>
-        }
-      >
-        <FormularioDatosCatalogo
-          servicio={{ id: s.id, nombre: s.nombre, duracionDias: s.duracionDias, duraciones, mantenimiento: s.mantenimiento }}
-          servicios={s.serviciosParaMantenimiento}
-        />
-      </SeccionConEditar>
-
-      {s.variantes.length > 0 && s.tamanos.length > 0 ? (
-        // Los precios (pulido 13.57): con su título, "Editar variantes" y, con varias, "Editar precios"
-        <PreciosServicio
-          servicio={s.nombre}
-          variantes={s.variantes}
-          tamanos={s.tamanos}
-          abrirPrimera={cargarPrecios}
-          acciones={<EditarVariantes servicioId={s.id} variantes={s.listaVariantes} />}
-          nota={desactivadas > 0 && <VariantesDesactivadas cuantas={desactivadas} />}
-        />
-      ) : (
-        <Seccion
-          id="precios" titulo="Precios"
-          sinRelleno
-          accion={
-            <>
-              <EditarVariantes servicioId={s.id} variantes={s.listaVariantes} />
-            </>
+              <div className="flex flex-col gap-2 px-4 py-3">
+                <p className="text-sm font-semibold text-tinta-suave">Mantenimiento</p>
+                {s.mantenimiento ? (
+                  <dl className="flex flex-col gap-2">
+                    <FilaDato etiqueta="Servicio">
+                      <span className="font-semibold">{s.mantenimiento.servicioId === s.id ? "Este mismo servicio" : s.mantenimiento.servicio}</span>
+                    </FilaDato>
+                    <FilaDato etiqueta="Cada">
+                      <span className="font-semibold">{cantidad(s.mantenimiento.meses, "mes", "meses")}</span>
+                    </FilaDato>
+                  </dl>
+                ) : (
+                  <p>No programa mantenimiento.</p>
+                )}
+              </div>
+              {/* Solo lo que pide atención: activo, no dice nada (como en la lista, pulido 7.1) */}
+              {!s.activo && (
+                <dl className="px-4 py-3">
+                  <FilaDato etiqueta="Catálogo">
+                    <span className="font-semibold">Inactivo</span>
+                    <span className="text-sm text-tinta-suave">No se cotiza, no se reserva ni sale en el sitio.</span>
+                  </FilaDato>
+                </dl>
+              )}
+            </div>
           }
         >
-          {s.variantes.length === 0 ? (
-            <p className="px-4 py-3 text-tinta-suave">
-              {desactivadas > 0 ? "Sin variantes activas: reactiva una en «Editar variantes»." : "Sin variantes: agrega al menos una en «Editar variantes»."}
-            </p>
-          ) : (
-            <p className="px-4 py-3 text-tinta-suave">
-              {/* Sin tamaños no hay precios: las variantes se nombran aquí */}
-              {new Intl.ListFormat("es").format(s.variantes.map((v) => v.nombre))}.{" "}
-              Faltan los tamaños de vehículo.{" "}
-              <Link href="/panel/configuracion/taller" className="font-semibold text-tinta underline">
-                Agrégalos en Configuración
-              </Link>
-              .
-            </p>
-          )}
-        </Seccion>
-      )}
+          <FormularioDatosCatalogo
+            servicio={{ id: s.id, nombre: s.nombre, duracionDias: s.duracionDias, duraciones, mantenimiento: s.mantenimiento }}
+            servicios={s.serviciosParaMantenimiento}
+          />
+        </SeccionConEditar>
+        </div>
+        <div className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
+        {s.variantes.length > 0 && s.tamanos.length > 0 ? (
+          // Los precios (pulido 13.57): con su título, "Editar opciones" y, con varias, "Editar precios"
+          <PreciosServicio
+            servicio={s.nombre}
+            variantes={s.variantes}
+            tamanos={s.tamanos}
+            abrirPrimera={cargarPrecios}
+            acciones={<EditarVariantes servicioId={s.id} variantes={s.listaVariantes} />}
+            nota={desactivadas > 0 && <VariantesDesactivadas cuantas={desactivadas} />}
+          />
+        ) : (
+          <Seccion
+            id="precios" titulo="Precios"
+            sinRelleno
+            accion={
+              <>
+                <EditarVariantes servicioId={s.id} variantes={s.listaVariantes} />
+              </>
+            }
+          >
+            {s.variantes.length === 0 ? (
+              <p className="px-4 py-3 text-tinta-suave">
+                {desactivadas > 0 ? "Sin opciones activas: reactiva una en «Editar opciones»." : "Sin opciones: agrega al menos una en «Editar opciones»."}
+              </p>
+            ) : (
+              <p className="px-4 py-3 text-tinta-suave">
+                {/* Sin tamaños no hay precios: las variantes se nombran aquí */}
+                {new Intl.ListFormat("es").format(s.variantes.map((v) => v.nombre))}.{" "}
+                Faltan los tamaños de vehículo.{" "}
+                <Link href="/panel/configuracion/taller" className="font-semibold text-tinta underline">
+                  Agrégalos en Configuración
+                </Link>
+                .
+              </p>
+            )}
+          </Seccion>
+        )}
+        </div>
+      </div>
     </PaginaPanel>
   );
 }
@@ -181,7 +189,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/catalogo
 function VariantesDesactivadas({ cuantas }: { cuantas: number }) {
   return (
     <p className="text-sm text-tinta-suave">
-      {cantidad(cuantas, "variante desactivada", "variantes desactivadas")}: se reactiva{cuantas > 1 && "n"} en «Editar variantes».
+      {cantidad(cuantas, "opción desactivada", "opciones desactivadas")}: se reactiva{cuantas > 1 && "n"} en «Editar opciones».
     </p>
   );
 }

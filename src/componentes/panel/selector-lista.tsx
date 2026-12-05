@@ -85,3 +85,40 @@ export function SelectorParametro({ titulo, etiqueta, parametro, opciones }: { t
 export function SelectorOrden({ opciones, parametro = "orden" }: { opciones: { valor: string; texto: string }[]; parametro?: string }) {
   return <SelectorLista titulo="Ordenar" opciones={useOpcionesDeParametro(parametro, opciones)} />;
 }
+
+/**
+ * El mismo botón "Qué: lo elegido ▾", para elegir sin cambiar la dirección: lo que se ve dentro de una ficha ("Opción:
+ * 1 año ▾" en los precios de un servicio, recorrido visual del 04/12; antes, píldoras). `alElegir` decide si cambia.
+ */
+export function SelectorEleccion({ titulo, etiqueta, opciones, valor, alElegir, describe }: {
+  titulo: string;
+  etiqueta: string;
+  opciones: { valor: number; texto: string }[];
+  valor: number;
+  alElegir: (valor: number) => void;
+  /** Un aviso junto al botón (por qué no cambió). */
+  describe?: string;
+}) {
+  const hidratado = useHidratado();
+  const elegida = opciones.find((o) => o.valor === valor) ?? opciones[0];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button type="button" variant="outline" disabled={!hidratado} aria-label={`${etiqueta}: ${elegida.texto}`} aria-describedby={describe} className="max-w-full" />}>
+        <span className="text-tinta-suave">{titulo}:</span> <span className="truncate">{elegida.texto}</span>
+        <ChevronDownIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-auto min-w-48">
+        {opciones.map((o) => (
+          <DropdownMenuItem
+            key={o.valor}
+            aria-current={o === elegida ? "true" : undefined}
+            onClick={() => alElegir(o.valor)}
+            className="flex min-h-9 px-3 text-base pointer-coarse:min-h-11 aria-[current=true]:font-semibold"
+          >
+            {o.texto}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

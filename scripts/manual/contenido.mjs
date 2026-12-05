@@ -392,7 +392,7 @@ export const CAPITULOS = [
           marcas: [
             { en: { css: "main h1" }, texto: "El servicio y si se muestra en el sitio." },
             { en: titulo("Datos"), texto: "Cuántos días dura y su mantenimiento (cada cuánto vuelve)." },
-            { en: boton("Editar variantes"), texto: "Sus opciones: 1 año, 2 años, Básico o Premium." },
+            { en: boton("Editar opciones"), texto: "Sus opciones: 1 año, 2 años, Básico o Premium." },
             { en: { texto: "1 año", exacto: true }, texto: "Cada opción con un precio por tamaño. “Editar” los cambia; uno vacío dice “Según evaluación”." },
           ],
         },

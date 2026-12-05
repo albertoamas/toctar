@@ -77,9 +77,9 @@ test("con varias opciones, cada una dice sus días en Datos; al quedar una, la s
 
   // Desactivar la primera: queda Otra, y sus 5 días pasan a ser los del servicio (hallazgo 2)
   await page.goto(ficha, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Editar variantes" }).click();
-  await page.getByRole("dialog", { name: "Variantes" }).getByRole("button", { name: "Editar Única" }).click();
-  await page.getByRole("dialog", { name: "Editar variante" }).getByRole("button", { name: "Desactivar Única" }).click();
+  await page.getByRole("button", { name: "Editar opciones" }).click();
+  await page.getByRole("dialog", { name: "Opciones" }).getByRole("button", { name: "Editar Única" }).click();
+  await page.getByRole("dialog", { name: "Editar opción" }).getByRole("button", { name: "Desactivar Única" }).click();
   await expect(page.getByText("Única desactivada.")).toBeVisible();
   await expect
     .poll(() => consultar<{ s: number; v: number | null }>("select s.duracion_dias as s, v.duracion_dias as v from servicio s join variante v on v.servicio_id = s.id and v.activo where s.nombre = $1", [nombre]))

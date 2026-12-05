@@ -38,17 +38,19 @@ test("los precios se comparan en una tabla en la computadora y por variante en e
   await page.keyboard.press("Escape");
 
   if (isMobile) {
-    // Una variante a la vez: la primera, y las píldoras para cambiar
-    const variantes = page.getByRole("group", { name: "Variante" });
-    await expect(variantes.getByRole("button", { name: "1 año" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("region", { name: "1 año" })).toContainText("110 Bs");
-    await expect(page.getByRole("region", { name: "3 años" })).toHaveCount(0);
-    await variantes.getByRole("button", { name: "3 años" }).click();
-    await expect(page.getByRole("region", { name: "3 años" })).toContainText("310 Bs");
-    await variantes.getByRole("button", { name: "5 años" }).click();
-    await expect(page.getByRole("region", { name: "5 años" })).toContainText("Sin precios cargados.");
-    // Su "Editar" abre el modal de esa variante
-    await page.getByRole("region", { name: "5 años" }).getByRole("button", { name: "Cargar precios de 5 años" }).click();
+    // Una opción a la vez: la primera, y el botón de las listas para cambiar ("Opción: 1 año ▾", recorrido visual del 04/12)
+    const opcion = page.getByRole("button", { name: /^Ver precios de: / });
+    await expect(opcion).toHaveAccessibleName("Ver precios de: 1 año");
+    await expect(page.getByRole("region", { name: "Precios de 1 año" })).toContainText("110 Bs");
+    await expect(page.getByRole("region", { name: "Precios de 3 años" })).toHaveCount(0);
+    await opcion.click();
+    await page.getByRole("menuitem", { name: "3 años" }).click();
+    await expect(page.getByRole("region", { name: "Precios de 3 años" })).toContainText("310 Bs");
+    await opcion.click();
+    await page.getByRole("menuitem", { name: "5 años" }).click();
+    await expect(page.getByRole("region", { name: "Precios de 5 años" })).toContainText("Sin precios cargados.");
+    // Su "Editar", al lado, abre el modal de esa opción
+    await page.getByRole("region", { name: "Precios de 5 años" }).getByRole("button", { name: "Cargar precios de 5 años" }).click();
     await expect(page.getByRole("dialog", { name: "Precios de 5 años" })).toBeVisible();
     await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
     // Mucho más corta: antes, una tarjeta por variante (con 3, unas 1,5 pantallas)
@@ -63,21 +65,24 @@ test("los precios se comparan en una tabla en la computadora y por variante en e
     // La variante sin ningún precio lo dice una vez, no en cada tamaño
     await expect(tabla.getByText("Sin precios cargados")).toHaveCount(1);
     await expect(tabla.getByText("Sin cargar")).toHaveCount(0);
-    // Un solo "Editar precios", en el título; en el modal, las píldoras pasan de una variante a otra
+    // Un solo "Editar precios", en el título; en el modal, "Opción: … ▾" pasa de una a otra
     await page.getByRole("region", { name: "Precios" }).getByRole("button", { name: "Editar precios", exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Precios de 1 año" });
     await expect(modal).toBeVisible();
-    await modal.getByRole("group", { name: "Variante" }).getByRole("button", { name: "3 años" }).click();
+    await modal.getByRole("button", { name: "Editar precios de: 1 año" }).click();
+    await page.getByRole("menuitem", { name: "3 años" }).click();
     const tres = page.getByRole("dialog", { name: "Precios de 3 años" });
     await expect(tres.getByLabel("Compactos")).toHaveValue("310");
-    // Con algo escrito, no cambia de variante: lo dice, y no se pierde lo escrito
+    // Con algo escrito, no cambia de opción: lo dice, y no se pierde lo escrito
     await tres.getByLabel("Compactos").fill("315");
-    await tres.getByRole("group", { name: "Variante" }).getByRole("button", { name: "1 año" }).click();
-    await expect(tres.getByText("Guarda o cancela los cambios de 3 años para pasar a otra variante.")).toBeVisible();
+    await tres.getByRole("button", { name: "Editar precios de: 3 años" }).click();
+    await page.getByRole("menuitem", { name: "1 año" }).click();
+    await expect(tres.getByText("Guarda o cancela los cambios de 3 años para pasar a otra opción.")).toBeVisible();
     await expect(tres.getByLabel("Compactos")).toHaveValue("315");
     // Deshecho lo escrito, vuelve a pasar; y pasar de una a otra sin tocar nada no es un cambio al cerrar
     await tres.getByLabel("Compactos").fill("310");
-    await tres.getByRole("group", { name: "Variante" }).getByRole("button", { name: "1 año" }).click();
+    await tres.getByRole("button", { name: "Editar precios de: 3 años" }).click();
+    await page.getByRole("menuitem", { name: "1 año" }).click();
     const uno = page.getByRole("dialog", { name: "Precios de 1 año" });
     await expect(uno.getByLabel("Compactos")).toHaveValue("110");
     await page.keyboard.press("Escape");
