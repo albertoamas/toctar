@@ -14,7 +14,7 @@ import { Button } from "@/componentes/ui/button";
 import type { Tamano } from "@/modulos/configuracion/consultas";
 import { cambiarEstadoVariante, moverVariante } from "../acciones";
 import type { VarianteCatalogo } from "../consultas";
-import { duracionEfectiva, mostrarMonto, textoDias, textoRangoPrecios, type Monto } from "../reglas";
+import { duracionEfectiva, mostrarMonto, textoDias, type Monto } from "../reglas";
 import { FormularioOpcion } from "./formulario-opcion";
 
 // Las opciones de un servicio y sus precios (HU-19, HU-20; recorrido visual del 04/12, rediseño de la ficha). El dueño
@@ -22,7 +22,8 @@ import { FormularioOpcion } from "./formulario-opcion";
 // del panel, y al tocarla se abre UNA ventana con todo lo suyo (nombre, descripción, precios y días). Antes, lo de una
 // opción estaba repartido en tres ventanas: "Editar opciones", "Editar precios" y los datos del servicio.
 // - En la computadora, una tabla: las opciones en filas y los tamaños en columnas, para comparar.
-// - En el celular, una fila corta por opción, todas a la vista: el nombre y su descripción, el rango de precios y los días.
+// - En el celular, una fila corta por opción, todas a la vista: el nombre y su descripción; "Cambiar orden" y "Agregar
+//   opción", al pie.
 // - Con una sola opción (la "Única" de un servicio nuevo), sus precios y sus días, sin la palabra "Única" (hallazgo 2).
 // Al dueño se le dice "opción"; en la base, variante.
 
@@ -48,6 +49,23 @@ export function OpcionesServicio({ servicio, opciones, desactivadas, tamanos, ab
   const varias = opciones.length > 1;
   const dias = (o: VarianteCatalogo) => duracionEfectiva(servicio, o);
   const montos = (o: VarianteCatalogo) => tamanos.map((t) => o.precios[t.id]).filter((m): m is Monto => m !== undefined);
+  const acciones = (
+    <>
+      {varias && (
+        <OrdenarLista
+          elementos={opciones.map((o) => ({ id: o.id, nombre: o.nombre }))}
+          mover={({ id, direccion }) => moverVariante({ servicioId: servicio.id, id, direccion })}
+          etiqueta="Orden de las opciones"
+          titulo="Orden de las opciones"
+          descripcion="En este orden salen al cotizar y en la página del servicio."
+        />
+      )}
+      <Button type="button" variant="outline" disabled={!hidratado} onClick={() => setAbierta("nueva")}>
+        <PlusIcon />
+        Agregar opción
+      </Button>
+    </>
+  );
   const titulo = enVentana === "nueva" ? "Nueva opción" : opcion ? (varias ? opcion.nombre : `Precios de ${servicio.nombre}`) : "Opción";
 
   return (
@@ -57,25 +75,14 @@ export function OpcionesServicio({ servicio, opciones, desactivadas, tamanos, ab
       sinRelleno
       accion={
         <div className="flex flex-wrap items-center gap-2">
-          {varias && (
-            <OrdenarLista
-              elementos={opciones.map((o) => ({ id: o.id, nombre: o.nombre }))}
-              mover={({ id, direccion }) => moverVariante({ servicioId: servicio.id, id, direccion })}
-              etiqueta="Orden de las opciones"
-              titulo="Orden de las opciones"
-              descripcion="En este orden salen al cotizar y en la página del servicio."
-            />
-          )}
           {/* Con una sola, "Editar" de sus precios y días; con varias, cada fila se toca */}
           {!varias && opciones[0] && (
             <Button type="button" variant="outline" disabled={!hidratado} onClick={() => setAbierta(opciones[0].id)}>
               Editar
             </Button>
           )}
-          <Button type="button" variant="outline" disabled={!hidratado} onClick={() => setAbierta("nueva")}>
-            <PlusIcon />
-            Agregar opción
-          </Button>
+          {/* Con varias, en el celular van al pie de la lista: junto al título quedaban apretados (recorrido visual, 04/12) */}
+          <div className={cn("flex gap-2", varias && "hidden @4xl:flex")}>{acciones}</div>
         </div>
       }
     >
@@ -134,26 +141,21 @@ export function OpcionesServicio({ servicio, opciones, desactivadas, tamanos, ab
             </table>
           </div>
 
-          {/* Celular: una fila corta por opción, todas a la vista */}
+          {/* Celular: una fila corta por opción, todas a la vista. Solo el nombre y su descripción (recorrido visual, 04/12:
+              el rango de precios y los días sobraban); los precios, al tocarla. Lo que falta, sí se avisa */}
           <ul aria-label="Opciones" className="flex flex-col divide-y divide-border @4xl:hidden">
-            {opciones.map((o) => {
-              const rango = textoRangoPrecios(montos(o));
-              const faltan = tamanos.some((t) => o.precios[t.id] === undefined);
-              return (
-                <li key={o.id} className="relative flex items-start justify-between gap-3 px-4 py-3 hover:bg-superficie/60">
-                  <BotonOpcion opcion={o} disabled={!hidratado} alTocar={() => setAbierta(o.id)} />
-                  <div className="flex shrink-0 items-start gap-2">
-                    <div className="flex flex-col items-end gap-0.5 text-right tabular-nums">
-                      {rango ? <span className={cn(rango !== "Según evaluación" ? "font-semibold" : "text-tinta-suave")}>{rango}</span> : null}
-                      {(!rango || faltan) && <Alerta tipo="falta">{rango ? "Faltan precios" : "Sin precios"}</Alerta>}
-                      <span className="text-sm text-tinta-suave">{textoDias(dias(o))}</span>
-                    </div>
-                    <ChevronRightIcon aria-hidden className="mt-0.5 size-4 text-tinta-suave" />
-                  </div>
-                </li>
-              );
-            })}
+            {opciones.map((o) => (
+              <li key={o.id} className="relative flex items-center justify-between gap-3 px-4 py-3 hover:bg-superficie/60">
+                <BotonOpcion opcion={o} disabled={!hidratado} alTocar={() => setAbierta(o.id)} />
+                <div className="flex shrink-0 items-center gap-2">
+                  {tamanos.some((t) => o.precios[t.id] === undefined) && <Alerta tipo="falta">Faltan precios</Alerta>}
+                  <ChevronRightIcon aria-hidden className="size-4 text-tinta-suave" />
+                </div>
+              </li>
+            ))}
           </ul>
+          {/* Al pie, en el celular: cada botón con su espacio */}
+          <div className="grid grid-cols-2 gap-2 border-t border-border p-4 @4xl:hidden [&>*]:w-full">{acciones}</div>
         </>
       ) : (
         // Una sola opción: sus precios por tamaño y sus días, como los del servicio

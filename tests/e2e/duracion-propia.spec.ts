@@ -64,7 +64,6 @@ test("con varias opciones, cada una tiene sus días en su ventana; al quedar una
     { s: 2, nombre: "Única", v: 2 },
     { s: 2, nombre: "Otra", v: 5 },
   ]);
-  await expect(page.getByText("5 días").locator("visible=true")).toBeVisible();
 
   // En la lista, el rango
   await page.goto("/panel/catalogo", { waitUntil: "networkidle" });

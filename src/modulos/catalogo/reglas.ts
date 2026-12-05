@@ -91,16 +91,3 @@ export function duracionesAlGuardar(
   return { servicio: porOpcion.get(activas[0].id)!, porOpcion };
 }
 
-/**
- * Los precios de una opción en una línea, para su fila en el celular: "700 a 1400 Bs", "700 Bs" o "Según evaluación".
- * Sin ninguno cargado, undefined.
- */
-export function textoRangoPrecios(montos: readonly Monto[]): string | undefined {
-  if (montos.length === 0) return undefined;
-  const conMonto = montos.filter((m): m is string => m !== null).map(Number);
-  if (conMonto.length === 0) return "Según evaluación";
-  const menor = Math.min(...conMonto);
-  const mayor = Math.max(...conMonto);
-  const ver = (n: number) => mostrarMonto(n.toFixed(2));
-  return menor === mayor ? `${ver(menor)} Bs` : `${ver(menor)} a ${ver(mayor)} Bs`;
-}

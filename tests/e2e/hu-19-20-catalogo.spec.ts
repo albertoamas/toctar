@@ -137,7 +137,7 @@ test("las variantes se agregan, renombran y desactivan en el catálogo; una nuev
 
   // Al dueño, "opciones" (recorrido visual, 04/12)
   // Al dueño, "opciones" (recorrido visual, 04/12): cada una se agrega, cambia y desactiva en su ventana
-  await page.getByRole("button", { name: "Agregar opción" }).click();
+  await page.getByRole("button", { name: "Agregar opción" }).locator("visible=true").click();
   const nueva = page.getByRole("dialog", { name: "Nueva opción" });
   await nueva.getByLabel("Nombre").fill("Premium");
   await nueva.getByLabel("Compactos").fill("400");

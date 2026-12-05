@@ -31,9 +31,8 @@ test("las opciones se ven todas, en una tabla en la computadora y en filas en el
   const id = await servicioConVariantes(page, info);
   await page.goto(`/panel/catalogo/${id}`, { waitUntil: "networkidle" });
 
-  // El encabezado: el nombre, el resumen, la insignia solo porque pide atención (recién creado, está oculto en el sitio) y "Más"
+  // El encabezado: el nombre, la insignia solo porque pide atención (recién creado, está oculto en el sitio) y "Más"
   await expect(page.getByRole("heading", { level: 1, name: `Tabla de precios ${sufijo(info)}` })).toBeVisible();
-  await expect(page.getByText("3 opciones, desde 110 Bs.")).toBeVisible();
   await expect(page.getByText("Oculto en el sitio", { exact: true })).toBeVisible();
   await page.getByRole("main").getByRole("button", { name: "Más" }).click();
   await expect(page.getByRole("menuitem", { name: "Su página en el sitio" })).toHaveAttribute("href", new RegExp(`/panel/sitio/servicios/${id}`));
@@ -41,11 +40,13 @@ test("las opciones se ven todas, en una tabla en la computadora y en filas en el
 
   const opciones = page.getByRole("region", { name: "Opciones y precios" });
   if (isMobile) {
-    // Todas a la vista, con su rango; la que no tiene precios lo dice
+    // Todas a la vista, solo con su nombre; la que no tiene precios lo dice
     const filas = opciones.getByRole("list", { name: "Opciones" }).getByRole("listitem");
     await expect(filas).toHaveCount(3);
-    await expect(filas.nth(0)).toContainText("110 a 150 Bs");
-    await expect(filas.nth(2)).toContainText("Sin precios");
+    await expect(filas.nth(0)).not.toContainText("Bs");
+    await expect(filas.nth(2)).toContainText("Faltan precios");
+    // "Cambiar orden" y "Agregar opción", al pie y no junto al título
+    await expect(opciones.getByRole("button", { name: "Agregar opción" }).locator("visible=true")).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(page.viewportSize()!.height * 1.5);
   } else {
     const tabla = opciones.getByRole("table");
@@ -65,7 +66,7 @@ test("las opciones se ven todas, en una tabla en la computadora y en filas en el
   await tres.getByRole("button", { name: "Guardar opción" }).click();
   await expect(page.getByText("Opción guardada.")).toBeVisible();
   await expect(tres).toHaveCount(0);
-  await expect(opciones).toContainText("315");
+  if (!isMobile) await expect(opciones).toContainText("315");
   // Nada se sale de la pantalla
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { erroresDe } from "@/lib/formularios";
 import { nombreRepetido, puedeDesactivar } from "@/lib/orden";
 import { esquemaCrearServicio, esquemaMantenimientoServicio, esquemaNombreServicio, esquemaOpcion, esquemaEstadoVariante, esquemaMoverVariante } from "@/modulos/catalogo/esquemas";
-import { clavePrecio, duracionEfectiva, duracionesAlGuardar, leerMonto, mostrarMonto, precioDesde, preciosCambiados, preciosFaltantes, textoDias, textoRangoDias, textoRangoPrecios, type Monto } from "@/modulos/catalogo/reglas";
+import { clavePrecio, duracionEfectiva, duracionesAlGuardar, leerMonto, mostrarMonto, precioDesde, preciosCambiados, preciosFaltantes, textoDias, textoRangoDias, type Monto } from "@/modulos/catalogo/reglas";
 
 // C1 Catálogo: reglas de precios (RF-26, RF-28, D-3) y duración (RF-27).
 
@@ -79,13 +79,6 @@ describe("los días de cada opción, en su ventana (recorrido visual, 04/12)", (
       ]),
     });
   });
-});
-
-test("textoRangoPrecios: el rango de una opción en su fila del celular", () => {
-  expect(textoRangoPrecios(["700.00", "1400.00", "950.50"])).toBe("700 a 1400 Bs");
-  expect(textoRangoPrecios(["700.00", null])).toBe("700 Bs");
-  expect(textoRangoPrecios([null, null])).toBe("Según evaluación");
-  expect(textoRangoPrecios([])).toBeUndefined();
 });
 
 test("textoRangoDias: un número si todas tardan igual, el rango si no", () => {
