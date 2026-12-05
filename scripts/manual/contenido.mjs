@@ -391,9 +391,9 @@ export const CAPITULOS = [
           pasos: [{ clic: { css: "main a[href^='/panel/catalogo/']" } }],
           marcas: [
             { en: { css: "main h1" }, texto: "El servicio y si se muestra en el sitio." },
-            { en: titulo("Datos"), texto: "Cuántos días dura y su mantenimiento (cada cuánto vuelve)." },
-            { en: boton("Editar opciones"), texto: "Sus opciones: 1 año, 2 años, Básico o Premium." },
-            { en: { texto: "1 año", exacto: true }, texto: "Cada opción con un precio por tamaño. “Editar” los cambia; uno vacío dice “Según evaluación”." },
+            { en: titulo("Opciones y precios"), texto: "Sus opciones (1 año, 2 años, Básico o Premium), cada una con un precio por tamaño y sus días." },
+            { en: { texto: "1 año", exacto: true }, texto: "Toca una opción para cambiar su nombre, sus precios o sus días. Un precio vacío dice “Según evaluación”." },
+            { en: titulo("Mantenimiento"), texto: "Qué mantenimiento programa al entregarlo y cada cuánto." },
           ],
         },
         nota: "Cambiar un precio no cambia las cotizaciones ya enviadas, y cada precio guarda su historial.",

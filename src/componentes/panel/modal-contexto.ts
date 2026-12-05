@@ -55,13 +55,6 @@ export function useRenovarBaseModal(): () => void {
 
 const sinModal = () => {};
 
-/** Si el formulario del modal tiene cambios sin guardar, con la misma cuenta que usa el modal para preguntar al cerrar. */
-export function useHayCambiosModal(): () => boolean {
-  return useContext(Modal)?.hayCambios ?? sinCambios;
-}
-
-const sinCambios = () => false;
-
 /**
  * Un formulario dentro de un modal: envía la acción con su aviso, cierra el modal al guardar y lleva el foco al primer
  * error. `e` son los errores por campo y `v` lo escrito, que vuelve si el servidor rechaza el envío.

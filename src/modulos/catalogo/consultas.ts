@@ -60,6 +60,8 @@ export async function listarCatalogo(): Promise<FilaCatalogo[]> {
 export type VarianteCatalogo = {
   id: number;
   nombre: string;
+  /** Se ve en la página del servicio y en su fila de la ficha. */
+  descripcion: string | null;
   duracionDias: number | null;
   /** Precio vigente por tamaño (id del tamaño → monto). Sin la clave: sin cargar; con null: según evaluación. */
   precios: Record<number, Monto>;
@@ -153,6 +155,7 @@ export async function obtenerServicioCatalogo(id: number): Promise<ServicioCatal
     variantes: activas.map((v) => ({
       id: v.id,
       nombre: v.nombre,
+      descripcion: v.descripcion,
       duracionDias: v.duracionDias,
       precios: Object.fromEntries(vigentes.filter((p) => p.varianteId === v.id).map((p) => [p.tamanoId, p.monto])),
     })),
