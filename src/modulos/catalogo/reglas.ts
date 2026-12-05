@@ -73,3 +73,21 @@ export function textoRangoDias(dias: readonly number[]): string {
   const mayor = Math.max(...dias);
   return menor === mayor ? textoDias(menor) : `${menor} a ${mayor} días`;
 }
+
+/**
+ * Los días de cada opción activa al guardar una, en su ventana (recorrido visual, 04/12: todo lo de una opción, junto).
+ * Con una sola activa, sus días son los del servicio y la opción no guarda ninguno (hallazgo 2). Con varias, cada una
+ * guarda los suyos (la que no tenía, toma los del servicio) y el servicio, los de la primera: los que toma una opción
+ * nueva hasta que se le cambien.
+ */
+export function duracionesAlGuardar(
+  servicioDias: number,
+  activas: readonly { id: number; duracionDias: number | null }[],
+  opcionId: number,
+  dias: number,
+): { servicio: number; porOpcion: Map<number, number | null> } {
+  if (activas.length <= 1) return { servicio: dias, porOpcion: new Map(activas.map((v) => [v.id, null])) };
+  const porOpcion = new Map<number, number | null>(activas.map((v) => [v.id, v.id === opcionId ? dias : (v.duracionDias ?? servicioDias)]));
+  return { servicio: porOpcion.get(activas[0].id)!, porOpcion };
+}
+

@@ -61,7 +61,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/catalogo">, "searc
       columnas={[
         { titulo: "Servicio", ancho: "minmax(0,1.6fr)", movil: "titulo" },
         { titulo: "Precio", ancho: "minmax(0,1fr)", alinear: "derecha", movil: "estado" },
-        { titulo: "Variantes", ancho: "6.5rem", movil: "par" },
+        { titulo: "Opciones", ancho: "6.5rem", movil: "par" },
         { titulo: "Duración", ancho: "6.5rem", movil: "par" },
         // Solo si a alguno le faltan precios: con todo cargado, era una columna vacía (inventario-pantallas.md, cambio 4d)
         { titulo: "Falta", ancho: "minmax(0,1fr)", movil: "detalle", ocultarSiVacia: true },
@@ -81,7 +81,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/catalogo">, "searc
               {s.desde === null ? "Según evaluación" : `Desde ${mostrarMonto(s.desde)} Bs`}
             </span>
           ),
-          cantidad(s.variantes, "variante", "variantes"),
+          cantidad(s.variantes, "opción", "opciones"),
           // Con opciones que tardan distinto, "1 a 2 días" (recorrido visual, 04/12)
           textoRangoDias(s.duraciones),
           // Solo lo que pide atención: lo que falta cargar; completo, no dice nada (pulido 7.1). Inactivo ya lo dice la píldora
