@@ -23,15 +23,16 @@ const esquemaDuracion = z.coerce
  */
 export const esquemaCrearServicio = z.object({ nombre, duracionDias: esquemaDuracion });
 
+/** Cambiar el nombre, desde "Más" de su ficha (recorrido visual, 04/12). */
+export const esquemaNombreServicio = z.object({ id, nombre });
+
 /**
- * Nombre y su mantenimiento (RN-08, pedido 21): con la casilla marcada, el servicio que se agenda (puede ser él mismo) y
- * cada cuántos meses; sin ella, ninguno. La duración se lee aparte, con `leerDuraciones`: depende de cuántas opciones
- * tiene. Desactivarlo va aparte, en "Más" (hallazgo 1, esquemaIdServicio).
+ * Su mantenimiento (RN-08, pedido 21): con la casilla marcada, el servicio que se agenda (puede ser él mismo) y cada
+ * cuántos meses; sin ella, ninguno.
  */
-export const esquemaDatosCatalogo = z
+export const esquemaMantenimientoServicio = z
   .object({
     id,
-    nombre,
     conMantenimiento: z.boolean(),
     mantenimientoServicioId: z.string(),
     mantenimientoMeses: z.string(),
@@ -42,8 +43,8 @@ export const esquemaDatosCatalogo = z
     const meses = mesesMantenimiento.safeParse(d.mantenimientoMeses);
     if (!meses.success) ctx.addIssue({ code: "custom", path: ["mantenimientoMeses"], message: meses.error.issues[0].message });
   })
-  .transform(({ conMantenimiento, mantenimientoServicioId, mantenimientoMeses, ...d }) => ({
-    ...d,
+  .transform(({ conMantenimiento, mantenimientoServicioId, mantenimientoMeses, id }) => ({
+    id,
     mantenimiento: conMantenimiento ? { servicioId: Number(mantenimientoServicioId), meses: Number(mantenimientoMeses) } : null,
   }));
 
@@ -51,38 +52,11 @@ export const esquemaDatosCatalogo = z
 export const esquemaIdServicio = z.object({ id });
 
 /**
- * La duración de un servicio, en sus datos (recorrido visual, 04/12). Con una opción, un campo, "duracionDias". Con
- * varias, uno por opción, "duracion-<id>": cada una dice sus días (antes, la de cada opción estaba en sus precios,
- * "Duración propia", y vacía usaba la del servicio: dos duraciones que no se veían juntas). `faltan`: el formulario no
- * trae alguna opción (se agregó o se reactivó con el modal abierto).
+ * Una opción (D-2) en su ventana, agregada (sin id) o cambiada, con todo lo suyo junto (recorrido visual, 04/12): el
+ * nombre, la descripción (se ve en la página del servicio) y los días en el taller. Sus precios, uno por tamaño
+ * ("precio-<id>"), se leen aparte con `leerMonto`: dependen de los tamaños activos.
  */
-export function leerDuraciones(
-  activas: readonly { id: number }[],
-  valores: Readonly<Record<string, string | undefined>>,
-): { servicio: number; porOpcion: Map<number, number> | null } | { errores: Record<string, string> } | { faltan: true } {
-  if (activas.length <= 1) {
-    // Abierto cuando tenía varias: vale la de la que quedó
-    const valor = valores.duracionDias ?? (activas[0] ? valores[`duracion-${activas[0].id}`] : undefined);
-    const dias = esquemaDuracion.safeParse(valor ?? "");
-    return dias.success ? { servicio: dias.data, porOpcion: null } : { errores: { duracionDias: dias.error.issues[0].message } };
-  }
-  if (activas.some((v) => valores[`duracion-${v.id}`] === undefined)) return { faltan: true };
-  const porOpcion = new Map<number, number>();
-  const errores: Record<string, string> = {};
-  for (const v of activas) {
-    const dias = esquemaDuracion.safeParse(valores[`duracion-${v.id}`]);
-    if (dias.success) porOpcion.set(v.id, dias.data);
-    else errores[`duracion-${v.id}`] = dias.error.issues[0].message;
-  }
-  if (Object.keys(errores).length > 0) return { errores };
-  // La del servicio, la de la primera: la que toma una opción nueva hasta que se le cambie
-  return { servicio: porOpcion.get(activas[0].id)!, porOpcion };
-}
-
-export const esquemaVarianteCatalogo = z.object({ varianteId: id });
-
-/** Agregar (sin id) o renombrar una variante (D-2). La descripción se ve en la página del servicio. */
-export const esquemaVariante = z.object({
+export const esquemaOpcion = z.object({
   servicioId: id,
   id: id.optional(),
   nombre: z.string().trim().min(1, "Escribe un nombre.").max(60, "Hasta 60 caracteres."),
@@ -92,10 +66,10 @@ export const esquemaVariante = z.object({
     .max(200, "Hasta 200 caracteres.")
     .optional()
     .transform((v) => v || null),
+  dias: esquemaDuracion,
 });
 
 // Acciones que reciben datos sueltos (no un formulario): también se validan, porque cualquiera puede llamarlas.
 const idRegistro = z.number().int().positive();
-export const esquemaIdVariante = idRegistro;
 export const esquemaMoverVariante = z.object({ servicioId: idRegistro, id: idRegistro, direccion: z.enum(DIRECCIONES) });
 export const esquemaEstadoVariante = z.object({ servicioId: idRegistro, id: idRegistro, activo: z.boolean() });
