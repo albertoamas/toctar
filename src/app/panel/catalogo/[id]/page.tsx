@@ -59,6 +59,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/catalogo
   const cargarPrecios = !!creado && sinPrecios;
   // La duración, aquí y solo aquí (recorrido visual, 04/12): con varias opciones, la de cada una; con una, la del servicio
   const duraciones = s.variantes.length > 1 ? s.variantes.map((v) => ({ id: v.id, nombre: v.nombre, dias: duracionEfectiva(s, v) })) : null;
+  // En lectura, una por opción solo si alguna tarda distinto; si no, una vez (recorrido visual, 04/12: cinco "1 día" iguales)
+  const distintas = duraciones && new Set(duraciones.map((d) => d.dias)).size > 1 ? duraciones : null;
 
   return (
     <PaginaPanel tipo="ficha">
@@ -81,13 +83,15 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/catalogo
         // En bloques, como los Datos de la orden (DatosEnBloques; pulido 13.57: era una lista con todo en una línea, "Él mismo,
         // cada 3 meses"). Lo que decide, en negrita
         claseRecuadro="gap-0 p-0 sm:p-0"
+        // Las filas, a 1 rem del borde: el título "Datos", alineado con ellas y con "Precios" (recorrido visual, 04/12)
+        angosta
         lectura={
           <div role="group" aria-label="Datos del servicio" className="flex flex-col divide-y divide-border">
             <dl className="px-4 py-3">
               <FilaDato etiqueta="Duración">
-                {duraciones ? (
+                {distintas ? (
                   <span className="grid grid-cols-[auto_auto] justify-start gap-x-4 gap-y-1">
-                    {duraciones.map((d) => (
+                    {distintas.map((d) => (
                       <span key={d.id} className="contents">
                         <span>{d.nombre}</span>
                         <span className="font-semibold">{textoDias(d.dias)}</span>
@@ -95,7 +99,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/catalogo
                     ))}
                   </span>
                 ) : (
-                  <span className="font-semibold">{textoDias(s.duracionDias)}</span>
+                  <span className="font-semibold">{textoDias(duraciones?.[0].dias ?? s.duracionDias)}</span>
                 )}
               </FilaDato>
             </dl>

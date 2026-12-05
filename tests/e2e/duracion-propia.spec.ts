@@ -46,10 +46,10 @@ test("con varias opciones, cada una dice sus días en Datos; al quedar una, la s
   const ficha = page.url().split("?")[0];
   await page.goto(ficha, { waitUntil: "networkidle" });
 
-  // Las dos, con los días del servicio (2, abrirNuevoServicio)
+  // Las dos tardan lo del servicio (2, abrirNuevoServicio): se dice una vez, no una por opción
   const datos = page.getByRole("region", { name: "Datos" });
-  await expect(datos).toContainText(/Única\s*2 días/);
-  await expect(datos).toContainText(/Otra\s*2 días/);
+  await expect(datos).toContainText("2 días");
+  await expect(datos).not.toContainText("Otra");
 
   await page.getByRole("button", { name: "Editar datos del servicio" }).click();
   const modal = page.getByRole("dialog", { name: "Datos del servicio" });
@@ -61,6 +61,8 @@ test("con varias opciones, cada una dice sus días en Datos; al quedar una, la s
   await expect(modal.getByLabel("Otra", { exact: true })).toHaveValue("5");
   await modal.getByRole("button", { name: "Guardar datos" }).click();
   await expect(modal).toHaveCount(0);
+  // Tardan distinto: cada una con sus días
+  await expect(datos).toContainText(/Única\s*2 días/);
   await expect(datos).toContainText(/Otra\s*5 días/);
   expect(await consultar<{ s: number; nombre: string; v: number | null }>("select s.duracion_dias as s, v.nombre, v.duracion_dias as v from servicio s join variante v on v.servicio_id = s.id where s.nombre = $1 order by v.orden", [nombre])).toEqual([
     { s: 2, nombre: "Única", v: 2 },
