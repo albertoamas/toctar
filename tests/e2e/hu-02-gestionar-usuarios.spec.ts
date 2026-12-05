@@ -136,7 +136,7 @@ test("en su ficha, el dueño solo cambia su nombre y su contraseña, con la actu
   await expect(page).toHaveURL(/\/panel$/);
   await page.goto("/panel/usuarios");
   await page.getByRole("link", { name: nombre }).first().click();
-  await expect(page.getByText("Es tu usuario.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: nombre })).toBeVisible();
   await expect(page.getByRole("button", { name: "Editar datos del usuario" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Editar permisos" })).toHaveCount(0);
   await page.getByRole("main").getByRole("button", { name: "Más" }).click();

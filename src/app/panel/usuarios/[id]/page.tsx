@@ -54,7 +54,6 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/usuarios
   else if (esUnoMismo) accion = <MasMiCuenta />;
   let nota: string | undefined;
   if (usuario.desactivado) nota = "No puede ingresar. Su historial se conserva.";
-  else if (esUnoMismo) nota = "Es tu usuario.";
   else if (esDueno) nota = NO_SE_CAMBIA_DUENO;
 
   // Datos en bloques, como la orden y el catálogo: lo que identifica, en negrita
@@ -75,8 +74,6 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/usuarios
     <>
       <EncabezadoPagina
         titulo={usuario.nombre}
-        // Debajo del título, el dato útil (sistema-del-panel.md §2, C7 fase 3): no solo a dónde se vuelve
-        subtitulo={`${usuario.usuario} · ${NOMBRE_ROL[usuario.rol]}`}
         // Solo lo que pide atención (pulido, como el catálogo 13.57)
         estado={usuario.desactivado ? <Insignia>Desactivado</Insignia> : undefined}
         volver={volver}
@@ -85,6 +82,9 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/usuarios
         {nota}
       </EncabezadoPagina>
 
+      {/* Recorrido visual (05/12): sin la línea bajo el título (repetía usuario y rol de Datos) ni "Es tu usuario." (ya lo
+          dice "(tú)" en la lista); en la computadora, Datos y Permisos lado a lado */}
+      <div className="grid items-start gap-8 @4xl:grid-cols-2">
       {soloLectura ? (
         <Seccion id="datos" titulo="Datos" sinRelleno>
           <div className="tt-tarjeta-panel p-4">{datos}</div>
@@ -122,6 +122,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/usuarios
           <FormularioPermisos usuario={usuario} asignables={asignables} />
         </SeccionConEditar>
       )}
+      </div>
     </>
   );
 }
