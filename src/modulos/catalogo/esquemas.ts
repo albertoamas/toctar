@@ -71,6 +71,5 @@ export const esquemaOpcion = z.object({
 
 // Acciones que reciben datos sueltos (no un formulario): también se validan, porque cualquiera puede llamarlas.
 const idRegistro = z.number().int().positive();
-export const esquemaIdVariante = idRegistro;
 export const esquemaMoverVariante = z.object({ servicioId: idRegistro, id: idRegistro, direccion: z.enum(DIRECCIONES) });
 export const esquemaEstadoVariante = z.object({ servicioId: idRegistro, id: idRegistro, activo: z.boolean() });

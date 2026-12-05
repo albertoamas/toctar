@@ -10,8 +10,8 @@ import { exigirModulo } from "@/lib/sesion";
 import { crearSlug } from "@/lib/slug";
 import { servicioCambiado } from "@/modulos/sitio/servicio-cambiado";
 import { tamanosActivos } from "@/modulos/configuracion/consultas";
-import { historialPrecios, listarVariantes, preciosVigentes, type CambioPrecio } from "./consultas";
-import { esquemaCrearServicio, esquemaEstadoVariante, esquemaIdServicio, esquemaIdVariante, esquemaMantenimientoServicio, esquemaMoverVariante, esquemaNombreServicio, esquemaOpcion } from "./esquemas";
+import { listarVariantes, preciosVigentes } from "./consultas";
+import { esquemaCrearServicio, esquemaEstadoVariante, esquemaIdServicio, esquemaMantenimientoServicio, esquemaMoverVariante, esquemaNombreServicio, esquemaOpcion } from "./esquemas";
 import { duracionesAlGuardar, leerMonto, MONTO_MAXIMO, preciosCambiados, type Monto } from "./reglas";
 
 // Catálogo y precios (HU-19, HU-20). Solo el dueño (módulo "catalogo", RN-01). Aquí vive el servicio: se crea, se
@@ -255,13 +255,6 @@ export async function guardarOpcion(_previo: EstadoFormulario, datos: FormData):
   // Con una sola, su ventana dice "Guardar precios" (son los del servicio)
   const sola = variantes.filter((v) => v.activo).length === 1;
   return { ok: true, mensaje: actual ? (sola ? "Precios guardados." : "Opción guardada.") : `Opción ${nombre} agregada.` };
-}
-
-/** Historial de precios de una variante, para el diálogo "Ver historial" (RF-28, RNF-10). */
-export async function verHistorialPrecios(varianteId: number): Promise<CambioPrecio[]> {
-  await exigirModulo("catalogo");
-  const id = esquemaIdVariante.parse(varianteId);
-  return historialPrecios(id);
 }
 
 // ---------------------------------------------------------------------------------------------

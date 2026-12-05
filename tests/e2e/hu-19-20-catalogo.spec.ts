@@ -217,7 +217,7 @@ test("el dueño carga precios por tamaño; vacío es según evaluación y cada c
 
   // Un monto con separador de miles se rechaza, con el foco en el campo
   await editar.click();
-  await expect(precios.getByLabel("Compactos")).toHaveAttribute("placeholder", "Sin cargar");
+  await expect(precios.getByLabel("Compactos")).toHaveAttribute("placeholder", "Según evaluación");
   await precios.getByLabel("Compactos").fill("1.250");
   await precios.getByRole("button", { name: "Guardar precios" }).click();
   await expect(precios.getByText(/Escribe solo números/)).toBeVisible();
@@ -247,15 +247,9 @@ test("el dueño carga precios por tamaño; vacío es según evaluación y cada c
   await expect.poll(() => filasDePrecio(id, "Compactos")).toEqual(["250.00", "280.00"]);
   await expect(unica).toContainText("280 Bs");
 
-  // El historial, dentro de la edición: anterior, nuevo, fecha y quién
+  // Sin "Ver historial" en la ventana (recorrido visual, 04/12): los precios anteriores se siguen guardando (D-3, arriba)
   await editar.click();
-  await precios.getByRole("button", { name: "Ver historial" }).click();
-  const cambios = page.getByRole("dialog").getByRole("list", { name: "Cambios de precio" });
-  await expect(cambios.getByRole("listitem").first()).toContainText("Compactos");
-  await expect(cambios.getByRole("listitem").first()).toContainText("250 Bs → 280 Bs");
-  await expect(cambios.getByRole("listitem").first()).toContainText("Dueño de prueba");
-  await expect(cambios).toContainText("Sin cargar → 250 Bs");
-  await page.keyboard.press("Escape");
+  await expect(precios.getByRole("button", { name: "Ver historial" })).toHaveCount(0);
 
   // Con una sola opción, ni su nombre ni su descripción: son los del servicio (hallazgo 2)
   await expect(precios.getByLabel("Nombre")).toHaveCount(0);

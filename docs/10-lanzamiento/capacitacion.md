@@ -86,7 +86,7 @@ El dueño ve y hace todo lo anterior, ve todos los precios y además maneja lo q
 ### Catálogo y precios (solo el dueño)
 - Cada servicio con sus **opciones** (por ejemplo 1, 2, 3, 5 y 10 años) y su **precio por tamaño** de vehículo.
 - **"Agregar servicio"** pide solo el nombre. Después se cargan las opciones y los precios. Un precio vacío se muestra como "Según evaluación".
-- Cambiar un precio no cambia las cotizaciones ya enviadas. El historial de cada precio queda guardado ("Ver historial").
+- Cambiar un precio no cambia las cotizaciones ya enviadas. Los precios anteriores quedan guardados.
 - **Los precios no salen en el sitio.**
 
 ### Sitio web
