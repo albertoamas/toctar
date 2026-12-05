@@ -261,10 +261,11 @@ test("la lista de usuarios: Nuevo usuario, (tú) y la fila que abre el usuario",
   await expect(page).toHaveURL(/\/panel\/usuarios\/nuevo$/);
   await page.goto("/panel/usuarios");
   await expect(page.getByText("(tú)").locator("visible=true")).toBeVisible();
+  // Tú primero, y los demás debajo por nombre (recorrido visual, 04/12)
+  await expect(page.getByRole("list", { name: "Usuarios" }).getByRole("link").first()).toContainText("(tú)");
   if (info.project.name !== "escritorio") return;
   // Se toca con el mouse donde está el rol, no el nombre: toda la fila es el enlace (pedido 26, TablaLista). El rol es la
   // última columna desde el 10/11 (sin "Estado": lo dice la píldora "Desactivados"), sin la coma que separa las celdas
-  // A la vista primero: con muchos usuarios de prueba antes por nombre, la fila del dueño queda más abajo de la pantalla
   const celda = page.getByRole("list", { name: "Usuarios" }).getByRole("link").filter({ hasText: "(tú)" }).getByText(/^Dueño,?\s*$/);
   await celda.scrollIntoViewIfNeeded();
   const rol = (await celda.boundingBox())!;

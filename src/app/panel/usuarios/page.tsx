@@ -47,7 +47,8 @@ async function Lista({ searchParams }: Pick<PageProps<"/panel/usuarios">, "searc
   const yo = await exigirModulo("usuarios");
   const [todos, { creado, ver }] = await Promise.all([listarUsuarios(), searchParams]);
   const desactivados = ver === "desactivados";
-  const usuarios = todos.filter((u) => !!u.desactivado === desactivados);
+  // Tú primero y después los demás por nombre (recorrido visual, 04/12): lo que se repasa son los encargados, juntos
+  const usuarios = todos.filter((u) => !!u.desactivado === desactivados).sort((x, y) => Number(String(y.id) === yo.id) - Number(String(x.id) === yo.id));
   const otros = todos.filter((u) => String(u.id) !== yo.id);
 
   return (
