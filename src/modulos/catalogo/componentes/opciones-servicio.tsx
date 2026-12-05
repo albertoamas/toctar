@@ -197,7 +197,10 @@ export function OpcionesServicio({ servicio, opciones, desactivadas, tamanos, ab
   );
 }
 
-/** El nombre de la opción y su descripción; el botón cubre toda la fila (after:inset-0), que abre su ventana. */
+/**
+ * El nombre de la opción y su descripción; el botón cubre toda la fila (after:inset-0), que abre su ventana. Mide lo
+ * mismo que los demás botones del panel (36 px con mouse, 44 con el dedo), aunque la fila ya sea más grande.
+ */
 function BotonOpcion({ opcion, disabled, alTocar }: { opcion: VarianteCatalogo; disabled: boolean; alTocar: () => void }) {
   return (
     <button
@@ -205,7 +208,7 @@ function BotonOpcion({ opcion, disabled, alTocar }: { opcion: VarianteCatalogo; 
       disabled={disabled}
       onClick={alTocar}
       aria-label={`Editar ${opcion.nombre}`}
-      className="flex min-w-0 flex-col items-start gap-0.5 text-left outline-none after:absolute after:inset-0 focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-tinta focus-visible:after:ring-inset"
+      className="flex min-h-9 min-w-0 flex-col items-start justify-center gap-0.5 text-left outline-none pointer-coarse:min-h-11 after:absolute after:inset-0 focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-tinta focus-visible:after:ring-inset"
     >
       <span className="font-semibold text-tinta">{opcion.nombre}</span>
       {opcion.descripcion && <span className="line-clamp-2 text-sm text-tinta-suave">{opcion.descripcion}</span>}
