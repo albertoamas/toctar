@@ -173,7 +173,7 @@ Después de cada acción: `revalidatePath("/panel/usuarios")` y la respuesta par
 | Lista vacía | Todavía no hay otros usuarios. Crea uno para cada persona del taller. |
 | Botón | Crear usuario |
 | Ayuda del usuario | Con esto ingresa. En minúsculas, sin espacios ni tildes. |
-| Ayuda de la contraseña | Al menos 8 caracteres. Pásasela a la persona en mano o por WhatsApp. |
+| Ayuda de la contraseña | Al menos 8 caracteres. |
 | Módulos del encargado | Elige qué puede ver y hacer. Nunca puede cotizar ni cambiar la configuración. |
 | Casilla especial | Autorizar entrega con saldo: puede entregar un vehículo aunque falte pagar. |
 | Insignias | Activo · Desactivado |

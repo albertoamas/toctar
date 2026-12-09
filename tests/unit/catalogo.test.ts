@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { erroresDe } from "@/lib/formularios";
 import { nombreRepetido, puedeDesactivar } from "@/lib/orden";
-import { esquemaCrearServicio, esquemaDatosCatalogo, esquemaEstadoVariante, esquemaMoverVariante, esquemaVariante } from "@/modulos/catalogo/esquemas";
-import { algunaTardaDistinto, clavePrecio, duracionEfectiva, leerMonto, mostrarMonto, precioDesde, preciosCambiados, preciosFaltantes, textoDias, type Monto } from "@/modulos/catalogo/reglas";
+import { esquemaCrearServicio, esquemaMantenimientoServicio, esquemaNombreServicio, esquemaOpcion, esquemaEstadoVariante, esquemaMoverVariante } from "@/modulos/catalogo/esquemas";
+import { clavePrecio, duracionEfectiva, duracionesAlGuardar, leerMonto, mostrarMonto, precioDesde, preciosCambiados, preciosFaltantes, textoDias, textoRangoDias, type Monto } from "@/modulos/catalogo/reglas";
 
 // C1 Catálogo: reglas de precios (RF-26, RF-28, D-3) y duración (RF-27).
 
@@ -55,10 +55,36 @@ test("preciosFaltantes cuenta los pares sin ninguna fila", () => {
   expect(preciosFaltantes([], [10, 11], cargados)).toBe(0);
 });
 
-test("algunaTardaDistinto: solo una variante con su propia duración, distinta de la del servicio (hallazgo 2)", () => {
-  expect(algunaTardaDistinto([{ duracionDias: null }, { duracionDias: null }], 2)).toBe(false);
-  expect(algunaTardaDistinto([{ duracionDias: 2 }, { duracionDias: null }], 2)).toBe(false);
-  expect(algunaTardaDistinto([{ duracionDias: 3 }, { duracionDias: null }], 2)).toBe(true);
+describe("los días de cada opción, en su ventana (recorrido visual, 04/12)", () => {
+  test("con una sola opción, sus días son los del servicio y la opción no guarda ninguno", () => {
+    expect(duracionesAlGuardar(2, [{ id: 7, duracionDias: null }], 7, 3)).toEqual({ servicio: 3, porOpcion: new Map([[7, null]]) });
+    // Si le quedaron días de cuando tenía varias, se limpian
+    expect(duracionesAlGuardar(2, [{ id: 7, duracionDias: 5 }], 7, 4)).toEqual({ servicio: 4, porOpcion: new Map([[7, null]]) });
+  });
+  test("con varias, cada una con los suyos; la que no tenía toma los del servicio, y el servicio, los de la primera", () => {
+    // Se agrega la segunda (8) a una que no tenía días propios: la primera se queda con los del servicio
+    expect(duracionesAlGuardar(1, [{ id: 7, duracionDias: null }, { id: 8, duracionDias: null }], 8, 2)).toEqual({
+      servicio: 1,
+      porOpcion: new Map([
+        [7, 1],
+        [8, 2],
+      ]),
+    });
+    // Se cambia la primera: el servicio la sigue, y las demás no cambian
+    expect(duracionesAlGuardar(1, [{ id: 7, duracionDias: 1 }, { id: 8, duracionDias: 2 }], 7, 3)).toEqual({
+      servicio: 3,
+      porOpcion: new Map([
+        [7, 3],
+        [8, 2],
+      ]),
+    });
+  });
+});
+
+test("textoRangoDias: un número si todas tardan igual, el rango si no", () => {
+  expect(textoRangoDias([1])).toBe("1 día");
+  expect(textoRangoDias([2, 2])).toBe("2 días");
+  expect(textoRangoDias([2, 1, 3])).toBe("1 a 3 días");
 });
 
 test("duracionEfectiva: la de la variante pisa la del servicio", () => {
@@ -77,20 +103,18 @@ describe("el servicio en el catálogo (alta y nombre)", () => {
     }
   });
 
-  test("los datos del catálogo llevan el nombre", () => {
-    // Sin "activo": desactivar va aparte, en "Más" (hallazgo 1)
-    const datos = { id: "4", nombre: "Pulido", duracionDias: "2", conMantenimiento: false, mantenimientoServicioId: "", mantenimientoMeses: "" };
-    expect(esquemaDatosCatalogo.parse(datos)).toEqual({ id: 4, nombre: "Pulido", duracionDias: 2, mantenimiento: null });
-    expect(erroresDe(esquemaDatosCatalogo.safeParse({ ...datos, nombre: "" }).error!)).toEqual({ nombre: "Escribe el nombre del servicio." });
+  test("el nombre se cambia aparte, desde Más", () => {
+    expect(esquemaNombreServicio.parse({ id: "4", nombre: " Pulido " })).toEqual({ id: 4, nombre: "Pulido" });
+    expect(erroresDe(esquemaNombreServicio.safeParse({ id: "4", nombre: "" }).error!)).toEqual({ nombre: "Escribe el nombre del servicio." });
   });
 
   test("su mantenimiento (pedido 21): con la casilla, el servicio y los meses; sin ella, ninguno aunque lleguen", () => {
-    const datos = { id: "1", nombre: "Pulido y nano cerámico", duracionDias: "2", conMantenimiento: true, mantenimientoServicioId: "8", mantenimientoMeses: "3" };
-    expect(esquemaDatosCatalogo.parse(datos).mantenimiento).toEqual({ servicioId: 8, meses: 3 });
-    expect(esquemaDatosCatalogo.parse({ ...datos, conMantenimiento: false }).mantenimiento).toBeNull();
-    expect(erroresDe(esquemaDatosCatalogo.safeParse({ ...datos, mantenimientoServicioId: "" }).error!)).toEqual({ mantenimientoServicioId: "Elige el servicio de mantenimiento." });
-    expect(erroresDe(esquemaDatosCatalogo.safeParse({ ...datos, mantenimientoMeses: "25" }).error!)).toEqual({ mantenimientoMeses: "Escribe los meses, de 1 a 24." });
-    expect(erroresDe(esquemaDatosCatalogo.safeParse({ ...datos, mantenimientoMeses: "" }).error!)).toEqual({ mantenimientoMeses: "Escribe los meses, de 1 a 24." });
+    const datos = { id: "1", conMantenimiento: true, mantenimientoServicioId: "8", mantenimientoMeses: "3" };
+    expect(esquemaMantenimientoServicio.parse(datos)).toEqual({ id: 1, mantenimiento: { servicioId: 8, meses: 3 } });
+    expect(esquemaMantenimientoServicio.parse({ ...datos, conMantenimiento: false }).mantenimiento).toBeNull();
+    expect(erroresDe(esquemaMantenimientoServicio.safeParse({ ...datos, mantenimientoServicioId: "" }).error!)).toEqual({ mantenimientoServicioId: "Elige el servicio de mantenimiento." });
+    expect(erroresDe(esquemaMantenimientoServicio.safeParse({ ...datos, mantenimientoMeses: "25" }).error!)).toEqual({ mantenimientoMeses: "Escribe los meses, de 1 a 24." });
+    expect(erroresDe(esquemaMantenimientoServicio.safeParse({ ...datos, mantenimientoMeses: "" }).error!)).toEqual({ mantenimientoMeses: "Escribe los meses, de 1 a 24." });
   });
 });
 
@@ -110,8 +134,9 @@ describe("variantes (D-2)", () => {
     expect(nombreRepetido(variantes, "5 años")).toBe(false);
   });
 
-  test("la descripción es opcional", () => {
-    expect(esquemaVariante.parse({ servicioId: "1", nombre: "Premium", descripcion: "" })).toEqual({ servicioId: 1, nombre: "Premium", descripcion: null });
+  test("una opción: la descripción es opcional y los días, de 1 a 60", () => {
+    expect(esquemaOpcion.parse({ servicioId: "1", nombre: "Premium", descripcion: "", dias: "2" })).toEqual({ servicioId: 1, nombre: "Premium", descripcion: null, dias: 2 });
+    expect(erroresDe(esquemaOpcion.safeParse({ servicioId: "1", nombre: "", descripcion: "", dias: "0" }).error!)).toEqual({ nombre: "Escribe un nombre.", dias: "Escribe los días, de 1 a 60." });
   });
 
   test("mover y activar validan los datos sueltos", () => {

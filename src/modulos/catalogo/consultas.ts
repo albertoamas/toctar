@@ -3,9 +3,9 @@ import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { ElementoLista } from "@/componentes/panel/lista-editable";
 import { db } from "@/db";
-import { precio, servicio, tamanoVehiculo, usuario, variante } from "@/db/esquema";
+import { precio, servicio, variante } from "@/db/esquema";
 import { tamanosActivos, type Tamano } from "@/modulos/configuracion/consultas";
-import { clavePrecio, precioDesde, preciosFaltantes, type Monto } from "./reglas";
+import { clavePrecio, duracionEfectiva, precioDesde, preciosFaltantes, type Monto } from "./reglas";
 
 // Lecturas del catálogo (C1). Quien las llama ya pasó por exigirModulo("catalogo"): solo el dueño (RN-01).
 
@@ -13,7 +13,8 @@ export type FilaCatalogo = {
   id: number;
   nombre: string;
   activo: boolean;
-  duracionDias: number;
+  /** Los días de cada opción activa ("1 a 2 días" si tardan distinto); sin opciones, los del servicio. */
+  duraciones: number[];
   /** Al entregarlo, programa su mantenimiento (pedido 21). */
   conMantenimiento: boolean;
   variantes: number;
@@ -36,7 +37,7 @@ export async function listarCatalogo(): Promise<FilaCatalogo[]> {
       })
       .from(servicio)
       .orderBy(desc(servicio.activo), asc(servicio.orden), asc(servicio.id)),
-    db.select({ id: variante.id, servicioId: variante.servicioId }).from(variante).where(eq(variante.activo, true)),
+    db.select({ id: variante.id, servicioId: variante.servicioId, duracionDias: variante.duracionDias }).from(variante).where(eq(variante.activo, true)),
     tamanosActivos(),
     preciosVigentes("activas"),
   ]);
@@ -47,16 +48,20 @@ export async function listarCatalogo(): Promise<FilaCatalogo[]> {
   // Agrupadas, para no recorrer las listas enteras por cada servicio
   const variantesDe = Map.groupBy(variantes, (v) => v.servicioId);
   const montosDe = Map.groupBy(vigentes, (p) => p.varianteId);
-  return servicios.map((s) => {
-    const suyas = (variantesDe.get(s.id) ?? []).map((v) => v.id);
+  return servicios.map(({ duracionDias, ...s }) => {
+    const opciones = variantesDe.get(s.id) ?? [];
+    const suyas = opciones.map((v) => v.id);
     const montos = suyas.flatMap((v) => (montosDe.get(v) ?? []).map((p) => p.monto));
-    return { ...s, variantes: suyas.length, preciosFaltantes: preciosFaltantes(suyas, [...tamanoIds], conPrecio), desde: precioDesde(montos) };
+    const duraciones = opciones.length > 0 ? opciones.map((v) => duracionEfectiva({ duracionDias }, v)) : [duracionDias];
+    return { ...s, duraciones, variantes: suyas.length, preciosFaltantes: preciosFaltantes(suyas, [...tamanoIds], conPrecio), desde: precioDesde(montos) };
   });
 }
 
 export type VarianteCatalogo = {
   id: number;
   nombre: string;
+  /** Se ve en la página del servicio y en su fila de la ficha. */
+  descripcion: string | null;
   duracionDias: number | null;
   /** Precio vigente por tamaño (id del tamaño → monto). Sin la clave: sin cargar; con null: según evaluación. */
   precios: Record<number, Monto>;
@@ -150,34 +155,9 @@ export async function obtenerServicioCatalogo(id: number): Promise<ServicioCatal
     variantes: activas.map((v) => ({
       id: v.id,
       nombre: v.nombre,
+      descripcion: v.descripcion,
       duracionDias: v.duracionDias,
       precios: Object.fromEntries(vigentes.filter((p) => p.varianteId === v.id).map((p) => [p.tamanoId, p.monto])),
     })),
   };
-}
-
-export type CambioPrecio = { id: number; tamano: string; anterior: Monto | undefined; monto: Monto; fecha: Date; autor: string };
-
-/**
- * Cambios de precio de una variante, del más reciente al más viejo, con el monto anterior de su tamaño
- * (`anterior` undefined: era el primero; antes estaba sin cargar).
- */
-export async function historialPrecios(varianteId: number): Promise<CambioPrecio[]> {
-  const filas = await db
-    .select({
-      id: precio.id,
-      tamano: tamanoVehiculo.nombre,
-      monto: precio.monto,
-      fecha: precio.vigenteDesde,
-      autor: usuario.name,
-      // Con las uniones, Drizzle escribe cada columna con su tabla: la ventana no se confunde de tabla.
-      posicion: sql<number>`row_number() over (partition by ${precio.tamanoId} order by ${precio.vigenteDesde}, ${precio.id})`.mapWith(Number),
-      anterior: sql<Monto>`lag(${precio.monto}) over (partition by ${precio.tamanoId} order by ${precio.vigenteDesde}, ${precio.id})`,
-    })
-    .from(precio)
-    .innerJoin(tamanoVehiculo, eq(precio.tamanoId, tamanoVehiculo.id))
-    .innerJoin(usuario, eq(precio.createdBy, usuario.id))
-    .where(eq(precio.varianteId, varianteId))
-    .orderBy(desc(precio.vigenteDesde), desc(precio.id));
-  return filas.map(({ posicion, anterior, ...f }) => ({ ...f, anterior: posicion === 1 ? undefined : anterior }));
 }

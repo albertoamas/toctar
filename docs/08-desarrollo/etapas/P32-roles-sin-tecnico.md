@@ -71,7 +71,7 @@ Sin componentes nuevos: los perfiles son botones `outline` con `aria-pressed`, e
 
 ## 8. Textos de la interfaz
 - Rol Encargado: "Lo que marques en sus permisos. Nunca cambia la configuración, el catálogo ni los usuarios."
-- Perfil: título "Perfil"; ayuda "Marca sus casillas de un toque; después puedes ajustarlas."; botones "Taller", "Atención" y "Todo", cada uno con su descripción para el lector de pantalla ("Taller: agenda y órdenes").
+- Perfil: título "Perfil"; ayuda "Marca sus casillas de un toque."; botones "Taller", "Atención" y "Todo", cada uno con su descripción para el lector de pantalla ("Taller: agenda y órdenes").
 - Lo demás pierde textos: "Técnico", "Sin técnico", "Sin asignar", "Mis órdenes", "No tienes órdenes asignadas".
 
 ## 9. Pruebas

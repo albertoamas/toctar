@@ -24,7 +24,7 @@ El dueño carga en el panel el precio de cada variante por tamaño de vehículo,
 - **Catálogo (HU-19, HU-20), solo el dueño:**
   - Lista de servicios con su estado en el catálogo y en el sitio, y cuántos precios faltan.
   - Por servicio: duración en días, si genera mantenimiento y si está activo en el catálogo.
-  - Por variante: precio por cada tamaño activo (vacío = "según evaluación") y duración propia opcional, que pisa la del servicio.
+  - Por variante: precio por cada tamaño activo (vacío = "según evaluación"). Su duración, con varias opciones, en los datos del servicio (ver "Duración por opción", 04/12).
   - Historial de precios de una variante: monto, fecha y quién lo cambió.
   - Las variantes se siguen creando, ordenando y desactivando en Editar servicio (HU-07, módulo Sitio web): el catálogo enlaza ahí y no repite ese editor.
 - **Clientes (HU-21 a HU-23), dueño y encargado con el módulo "Clientes":**
@@ -143,6 +143,7 @@ Todas con `exigirModulo` dentro de `<Suspense>`, el estándar del panel (44 px c
   - Duración propia opcional ("Vacío: usa la del servicio (2 días)."); en lectura se ve solo si es distinta ("Ocupa 2 días.").
   - Una fila por tamaño, como la lectura: el nombre a la izquierda y el campo en Bs a la derecha, en todos los tamaños de pantalla.
   - "Ver historial", arriba en el modal de precios, abre un diálogo con los cambios: tamaño, monto anterior → nuevo, fecha y hora de Bolivia y quién.
+- **Duración por opción (recorrido visual, 04/12):** la duración vive solo en «Datos». Con una opción, «Duración: 2 días» y un campo. Con varias, cada una con sus días («Básico 1 día», «Premium 2 días») y un campo por opción al editar, sin «opcional»; la del servicio pasa a ser la de la primera, que toma una opción nueva. Los precios ya no tienen «Duración propia» (antes estaba ahí, escondida, y vacía usaba la del servicio: dos duraciones que no se veían juntas). La lista muestra el rango («1 a 2 días»). `leerDuraciones` (esquemas) y `textoRangoDias` (reglas), con prueba unitaria; `duracion-propia.spec`.
 - **Datos:** duración, mantenimiento y si está activo, en lectura. "Editar" abre el modal "Datos del servicio": nombre, duración estimada, "Genera recordatorio de mantenimiento" y "Activo en el catálogo" ("Guardar datos" y "Cancelar"). Desde el pedido 21, en lugar de la casilla: "Programa un mantenimiento al entregarlo", con el servicio de mantenimiento y cada cuántos meses (`P21-planes-mantenimiento.md` §5). Desde el 15/11 (hallazgo 1 de la prueba en celulares), sin "Activo en el catálogo": desactivar va en "Más" de la ficha, "Desactivar servicio", con confirmación; inactivo, "Reactivar servicio" es la acción principal.
 - **Variantes:** en lectura, sus nombres en una línea (y cuántas desactivadas). "Editar" abre el modal "Variantes" con la lista para agregar, renombrar, ordenar y desactivar (cada cambio se guarda al momento; se cierra con "Listo", que no aparece mientras una fila está abierta). Las variantes inactivas no tienen precios en la ficha (conservan los suyos).
 
