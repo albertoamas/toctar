@@ -18,6 +18,11 @@ test("el sitemap lista las páginas y los servicios visibles, no los ocultos", a
     expect(xml).toContain(`<loc>http://localhost:3200${ruta}</loc>`);
   }
   expect(xml).toContain("<loc>http://localhost:3200/servicios/polarizado-de-vidrios</loc>");
+  // Con la fecha de su último cambio donde la hay (09/12): un servicio y la portada, con sus textos en la base
+  expect(xml).toMatch(/<loc>http:\/\/localhost:3200\/servicios\/polarizado-de-vidrios<\/loc>\s*<lastmod>\d{4}-\d{2}-\d{2}T/);
+  expect(xml).toMatch(/<loc>http:\/\/localhost:3200<\/loc>\s*<lastmod>\d{4}-\d{2}-\d{2}T/);
+  // La galería no tiene una fecha cierta: va sin ella
+  expect(xml).toMatch(/<loc>http:\/\/localhost:3200\/galeria<\/loc>\s*<priority>/);
   expect(xml).not.toContain(slugOculto);
   expect(xml).not.toContain("/panel");
 });
