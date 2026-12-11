@@ -135,6 +135,29 @@ export async function contenidoPublico(pagina: Pagina): Promise<ContenidoPagina>
   return leerContenido(pagina, fila?.datos);
 }
 
+/**
+ * Cuándo cambió por última vez lo que muestra cada página, para el sitemap (`lastmod`, 09/12): los textos de las páginas
+ * que tienen los suyos (portada, nosotros, contacto, privacidad) y cada servicio visible. Solo fechas de contenido
+ * guardado desde el panel, no la del despliegue: si la fecha se mueve sin que cambie la página, Google deja de creerla.
+ */
+export async function fechasDelSitio(): Promise<{ paginas: Record<string, string>; servicios: Record<string, string> }> {
+  "use cache";
+  cacheTag(ETIQUETA_CONTENIDO, ETIQUETA_SERVICIOS);
+  cacheLife("max");
+  const [paginas, servicios] = await Promise.all([
+    db.select({ clave: contenidoPagina.clave, cuando: contenidoPagina.updatedAt }).from(contenidoPagina),
+    db
+      .select({ slug: servicio.slug, cuando: servicio.updatedAt })
+      .from(servicio)
+      .where(and(eq(servicio.activo, true), eq(servicio.visibleSitio, true))),
+  ]);
+  // En texto: lo que se guarda en la caché, así no depende de cómo se guarda una fecha
+  return {
+    paginas: Object.fromEntries(paginas.map((f) => [f.clave, f.cuando.toISOString()])),
+    servicios: Object.fromEntries(servicios.map((f) => [f.slug, f.cuando.toISOString()])),
+  };
+}
+
 /** Los textos de una página y cuándo se guardaron por última vez: la "Última actualización" de la privacidad (pedido 49). */
 export async function contenidoConFechaPublico(pagina: Pagina): Promise<{ datos: ContenidoPagina; actualizada: string | null }> {
   "use cache";
