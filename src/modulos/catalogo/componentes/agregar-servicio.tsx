@@ -14,10 +14,9 @@ import type { EstadoFormulario } from "@/lib/formularios";
 import { crearServicio } from "../acciones";
 import { aSalvo } from "@/componentes/panel/avisos";
 
-// HU-19: alta de un servicio con su nombre y su duración, en un modal desde la lista del catálogo (pulido 7.2: dos
-// campos no necesitan una pantalla). Al crearlo se abre su ficha, con sus precios para cargar; su página en el sitio se
-// completa en Sitio web. La duración va aquí desde el hallazgo 2 de la prueba en celulares (15/11): sin ella nacía con 1
-// día, y el dueño la escribía en los precios, como la de la variante.
+// HU-19: alta de un servicio con su nombre, en un modal desde la lista del catálogo (pulido 7.2). Al crearlo se abre su
+// ficha con la ventana del "Precio general", donde se cargan sus precios y sus días (10/12: la duración ya no se pide
+// aquí, se pedía dos veces seguidas); su página en el sitio se completa en Sitio web.
 export function AgregarServicio() {
   const [abierto, setAbierto] = useState(false);
   const hidratado = useHidratado();
@@ -50,21 +49,6 @@ function FormularioNuevoServicio() {
           aria-invalid={!!e.nombre}
           aria-describedby={e.nombre ? "nuevo-nombre-error" : "nuevo-nombre-ayuda"}
         />
-      </Campo>
-      <Campo id="nuevo-duracion" etiqueta="Duración estimada" error={e.duracionDias} ayuda="Los días que suele ocupar un espacio del taller.">
-        <div className="flex items-center gap-2">
-          <Input
-            id="nuevo-duracion"
-            name="duracionDias"
-            inputMode="numeric"
-            autoComplete="off"
-            defaultValue={estado.valores?.duracionDias}
-            aria-invalid={!!e.duracionDias}
-            aria-describedby={e.duracionDias ? "nuevo-duracion-error" : "nuevo-duracion-ayuda"}
-            className="max-w-24"
-          />
-          <span className="text-tinta-suave">días</span>
-        </div>
       </Campo>
       <PieModal>
         <Button type="submit" disabled={enviando}>

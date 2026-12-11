@@ -6,16 +6,6 @@ import { cantidad } from "@/lib/cantidad";
 /** Una duración en días, como se lee: "1 día", "3 días". */
 export const textoDias = (n: number) => cantidad(n, "día", "días");
 
-/**
- * El precio más bajo de un servicio, para la lista del catálogo ("Desde 700 Bs"): el menor de sus montos vigentes.
- * "Según evaluación" (null) cuenta solo si todos lo son; sin ningún precio cargado, undefined.
- */
-export function precioDesde(montos: readonly Monto[]): Monto | undefined {
-  if (montos.length === 0) return undefined;
-  const conMonto = montos.filter((m): m is string => m !== null);
-  return conMonto.length === 0 ? null : conMonto.reduce((menor, m) => (Number(m) < Number(menor) ? m : menor));
-}
-
 /** Monto en Bs como lo guarda `numeric(10,2)`: "250.00". Nulo es "según evaluación". */
 export type Monto = string | null;
 
@@ -65,13 +55,6 @@ export const clavePrecio = (varianteId: number, tamanoId: number) => `${variante
 /** Días estimados de una variante: los suyos si los tiene; si no, los del servicio (RF-27). */
 export function duracionEfectiva(servicio: { duracionDias: number }, variante: { duracionDias: number | null }): number {
   return variante.duracionDias ?? servicio.duracionDias;
-}
-
-/** La duración de un servicio en la lista del catálogo: "2 días", o con opciones que tardan distinto, "1 a 2 días". */
-export function textoRangoDias(dias: readonly number[]): string {
-  const menor = Math.min(...dias);
-  const mayor = Math.max(...dias);
-  return menor === mayor ? textoDias(menor) : `${menor} a ${mayor} días`;
 }
 
 /**

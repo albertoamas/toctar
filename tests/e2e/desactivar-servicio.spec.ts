@@ -15,7 +15,7 @@ test("con mantenimientos pendientes de ese servicio, no se desactiva; cerrados, 
   const nuevo = await abrirNuevoServicio(page);
   await nuevo.getByLabel("Nombre del servicio").fill(nombre);
   await nuevo.getByRole("button", { name: "Crear servicio" }).click();
-  await page.getByRole("dialog", { name: `Precios de ${nombre}` }).getByRole("button", { name: "Cancelar" }).click();
+  await page.getByRole("dialog", { name: "Precio general" }).getByRole("button", { name: "Cancelar" }).click();
   const id = Number(page.url().match(/catalogo\/(\d+)/)![1]);
   // Un vehículo con su mantenimiento de este servicio pendiente
   const [{ r }] = await consultar<{ r: number }>(
