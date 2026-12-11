@@ -76,19 +76,19 @@ describe("horarios", () => {
 
   test("agrupa los días seguidos con el mismo horario", () => {
     expect(resumirHorarios(semana((d) => (d <= 6 ? [manana, tarde] : [])))).toEqual([
-      { dias: "Lunes a sábado", horario: "8:00–12:00 y 14:00–18:00" },
+      { dias: "Lunes a sábado", horario: "8:00 a 12:00 y 14:00 a 18:00" },
       { dias: "Domingo", horario: "cerrado" },
     ]);
   });
 
   test("dos días seguidos van con 'y'; un día suelto, solo", () => {
     expect(resumirHorarios(semana((d) => (d <= 5 ? [manana, tarde] : d === 6 ? [manana] : [])))).toEqual([
-      { dias: "Lunes a viernes", horario: "8:00–12:00 y 14:00–18:00" },
-      { dias: "Sábado", horario: "8:00–12:00" },
+      { dias: "Lunes a viernes", horario: "8:00 a 12:00 y 14:00 a 18:00" },
+      { dias: "Sábado", horario: "8:00 a 12:00" },
       { dias: "Domingo", horario: "cerrado" },
     ]);
     expect(resumirHorarios(semana((d) => (d >= 6 ? [] : [manana])))).toEqual([
-      { dias: "Lunes a viernes", horario: "8:00–12:00" },
+      { dias: "Lunes a viernes", horario: "8:00 a 12:00" },
       { dias: "Sábado y domingo", horario: "cerrado" },
     ]);
   });

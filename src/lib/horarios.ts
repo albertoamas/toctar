@@ -40,12 +40,12 @@ function hora(h: string): string {
 
 function turnosATexto(turnos: Turno[]): string {
   if (turnos.length === 0) return "cerrado";
-  return turnos.map((t) => `${hora(t.desde)}–${hora(t.hasta)}`).join(" y ");
+  return turnos.map((t) => `${hora(t.desde)} a ${hora(t.hasta)}`).join(" y ");
 }
 
 /**
  * Agrupa los días seguidos con el mismo horario:
- * [{ dias: "Lunes a sábado", horario: "8:00–12:00 y 14:00–18:00" }, { dias: "Domingo", horario: "cerrado" }].
+ * [{ dias: "Lunes a sábado", horario: "8:00 a 12:00 y 14:00 a 18:00" }, { dias: "Domingo", horario: "cerrado" }].
  */
 export function resumirHorarios(dias: DiaHorario[]): { dias: string; horario: string }[] {
   return agrupar(dias).map(({ dias, horario }) => ({ dias, horario }));
