@@ -254,7 +254,6 @@ export async function abrirNuevoServicio(page: Page): Promise<Locator> {
   await page.goto("/panel/catalogo", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Nuevo servicio" }).click();
   const modal = page.getByRole("dialog", { name: "Nuevo servicio" });
-  await modal.getByLabel("Duración estimada").fill("2");
   return modal;
 }
 

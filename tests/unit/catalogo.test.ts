@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { erroresDe } from "@/lib/formularios";
 import { nombreRepetido, puedeDesactivar } from "@/lib/orden";
 import { esquemaCrearServicio, esquemaMantenimientoServicio, esquemaNombreServicio, esquemaOpcion, esquemaEstadoVariante, esquemaMoverVariante } from "@/modulos/catalogo/esquemas";
-import { clavePrecio, duracionEfectiva, duracionesAlGuardar, leerMonto, mostrarMonto, precioDesde, preciosCambiados, preciosFaltantes, textoDias, textoRangoDias, type Monto } from "@/modulos/catalogo/reglas";
+import { clavePrecio, duracionEfectiva, duracionesAlGuardar, leerMonto, mostrarMonto, preciosCambiados, preciosFaltantes, textoDias, type Monto } from "@/modulos/catalogo/reglas";
 
 // C1 Catálogo: reglas de precios (RF-26, RF-28, D-3) y duración (RF-27).
 
@@ -81,26 +81,16 @@ describe("los días de cada opción, en su ventana (recorrido visual, 04/12)", (
   });
 });
 
-test("textoRangoDias: un número si todas tardan igual, el rango si no", () => {
-  expect(textoRangoDias([1])).toBe("1 día");
-  expect(textoRangoDias([2, 2])).toBe("2 días");
-  expect(textoRangoDias([2, 1, 3])).toBe("1 a 3 días");
-});
-
 test("duracionEfectiva: la de la variante pisa la del servicio", () => {
   expect(duracionEfectiva({ duracionDias: 2 }, { duracionDias: null })).toBe(2);
   expect(duracionEfectiva({ duracionDias: 2 }, { duracionDias: 3 })).toBe(3);
 });
 
 describe("el servicio en el catálogo (alta y nombre)", () => {
-  test("el alta pide el nombre y la duración (hallazgo 2: sin ella nacía con 1 día que nadie eligió)", () => {
-    expect(esquemaCrearServicio.parse({ nombre: "  Mantenimiento del nano cerámico ", duracionDias: "2" })).toEqual({ nombre: "Mantenimiento del nano cerámico", duracionDias: 2 });
-    expect(erroresDe(esquemaCrearServicio.safeParse({ nombre: " ", duracionDias: "2" }).error!)).toEqual({ nombre: "Escribe el nombre del servicio." });
-    expect(erroresDe(esquemaCrearServicio.safeParse({ nombre: "x".repeat(61), duracionDias: "2" }).error!)).toEqual({ nombre: "Hasta 60 caracteres." });
-    const dias = "Escribe los días, de 1 a 60.";
-    for (const duracionDias of ["", "0", "61", "1,5"]) {
-      expect(erroresDe(esquemaCrearServicio.safeParse({ nombre: "Pulido", duracionDias }).error!)).toEqual({ duracionDias: dias });
-    }
+  test("el alta pide solo el nombre: los días se cargan con los precios (10/12)", () => {
+    expect(esquemaCrearServicio.parse({ nombre: "  Mantenimiento del nano cerámico " })).toEqual({ nombre: "Mantenimiento del nano cerámico" });
+    expect(erroresDe(esquemaCrearServicio.safeParse({ nombre: " " }).error!)).toEqual({ nombre: "Escribe el nombre del servicio." });
+    expect(erroresDe(esquemaCrearServicio.safeParse({ nombre: "x".repeat(61) }).error!)).toEqual({ nombre: "Hasta 60 caracteres." });
   });
 
   test("el nombre se cambia aparte, desde Más", () => {
@@ -145,14 +135,6 @@ describe("variantes (D-2)", () => {
     expect(esquemaMoverVariante.safeParse({ servicioId: 1, id: 2, direccion: "arriba" }).success).toBe(false);
     expect(esquemaMoverVariante.safeParse({ id: 2, direccion: "subir" }).success).toBe(false);
   });
-});
-
-test("el precio desde es el menor monto vigente; según evaluación, solo si todos lo son", () => {
-  expect(precioDesde(["950.00", "700.00", "1100.00"])).toBe("700.00");
-  expect(precioDesde([null, "1250.50", "980.00"])).toBe("980.00");
-  expect(precioDesde([null, null])).toBeNull();
-  // Sin precios cargados: no hay nada que mostrar (la fila dice cuántos faltan)
-  expect(precioDesde([])).toBeUndefined();
 });
 
 test("la duración se lee en días, con singular", () => {
