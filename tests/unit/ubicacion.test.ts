@@ -146,8 +146,8 @@ describe("abierto ahora", () => {
 
   test("el horario marca el grupo de hoy", () => {
     expect(resumirHorariosConHoy(semana, 3)).toEqual([
-      { dias: "Lunes a viernes", horario: "8:00–12:00 y 14:00–18:00", hoy: true },
-      { dias: "Sábado", horario: "8:00–12:00", hoy: false },
+      { dias: "Lunes a viernes", horario: "8:00 a 12:00 y 14:00 a 18:00", hoy: true },
+      { dias: "Sábado", horario: "8:00 a 12:00", hoy: false },
       { dias: "Domingo", horario: "cerrado", hoy: false },
     ]);
   });

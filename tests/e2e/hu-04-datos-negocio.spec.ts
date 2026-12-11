@@ -61,7 +61,7 @@ test("el dueño cambia los datos y el pie del sitio los muestra al guardar", asy
   const pie = page.getByRole("contentinfo");
   await expect(pie).toContainText("Barrio Aeropuerto, calle Juan Pablo II, Tarija");
   await expect(pie).toContainText("Lunes a viernes");
-  await expect(pie).toContainText("8:00–12:00 y 14:00–18:00");
+  await expect(pie).toContainText("8:00 a 12:00 y 14:00 a 18:00");
   await expect(pie.getByRole("link", { name: "WhatsApp +591 7123 4567" })).toHaveAttribute("href", "https://wa.me/59171234567");
   await expect(pie.getByRole("link", { name: "Cómo llegar" })).toHaveAttribute("href", FICHA);
   await expect(pie.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", "https://instagram.com/toctar.detailing");
