@@ -167,7 +167,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
         // La placa, como en Reserva y Orden (sin placa, una de antes del 22/11 de un interesado: el número)
         titulo={c.placa ?? `Cotización ${c.numero}`}
         // La del vehículo; de un interesado, la que se tomó al cotizar (30/11: antes iba en Datos)
-        imagen={c.vehiculoId && c.placa ? <FotoVehiculo foto={foto} placa={c.placa} /> : c.foto ? <FotoVehiculo foto={c.foto} placa={c.placa ?? c.numero} /> : undefined}
+        imagen={<FotoVehiculo foto={c.vehiculoId ? foto : c.foto} placa={c.placa ?? c.numero} agregar={{ de: "cotizacion", id: c.id }} />}
         // El número va en Datos (30/11: aquí se partía en dos renglones); el estado, en los pasos
         estado={marca}
         // Los pasos del trabajo, también en una pendiente (30/11: "Paso 1 de 6 · Cotizada", como la reserva y la orden)
