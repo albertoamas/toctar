@@ -76,3 +76,24 @@ test("la primera foto de inicio de la orden pasa a ser la del vehículo si no ti
   await expect(page.getByText("Foto guardada.")).toBeVisible();
   await expect.poll(() => fotoDe(placa)).not.toBeNull();
 });
+
+test("sin foto, el encabezado de la orden ofrece agregarla ahí mismo, y queda en el vehículo", async ({ page }, info) => {
+  const placa = `FV58${s(info)}4`;
+  await crearClienteEnBase({ nombre: `Encabezado foto ${s(info)}`, telefono: telefono(info, 4), placa });
+  const dias = 1840 + (info.project.name === "celular" ? 0 : 10) + info.retry * 2;
+  const orden = await crearOrdenLista({ placa, dias, precio: 300, pagado: 0 });
+  await ingresarComoDueno(page);
+  await page.goto(`/panel/ordenes/${orden}`, { waitUntil: "networkidle" });
+  // El recuadro es un botón (11/12): sin ir a la ficha del vehículo
+  const agregar = page.getByRole("button", { name: `Agregar foto de ${placa}` });
+  await expect(agregar).toBeEnabled();
+  await agregar.click();
+  const modal = page.getByRole("dialog", { name: "Foto del vehículo" });
+  await modal.getByLabel(`Galería para la foto de ${placa}`).setInputFiles({ name: "auto.png", mimeType: "image/png", buffer: PNG });
+  // Se guarda al elegirla
+  await expect(page.getByText("Foto guardada.")).toBeVisible();
+  await expect(modal).toHaveCount(0);
+  await expect(page.getByRole("button", { name: `Ver la foto de ${placa}` })).toBeVisible();
+  await expect(agregar).toHaveCount(0);
+  expect(await fotoDe(placa)).not.toBeNull();
+});
