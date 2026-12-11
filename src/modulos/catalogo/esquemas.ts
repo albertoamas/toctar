@@ -21,7 +21,7 @@ const esquemaDuracion = z.coerce
  * Alta de un servicio: el nombre y cuánto tarda (hallazgo 2 de la prueba en celulares: sin la duración, nacía con 1 día
  * que nadie eligió). Nace oculto en el sitio, hasta que se complete su página.
  */
-export const esquemaCrearServicio = z.object({ nombre, duracionDias: esquemaDuracion });
+export const esquemaCrearServicio = z.object({ nombre });
 
 /** Cambiar el nombre, desde "Más" de su ficha (recorrido visual, 04/12). */
 export const esquemaNombreServicio = z.object({ id, nombre });

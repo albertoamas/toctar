@@ -29,16 +29,17 @@ async function slugLibre(tx: Transaccion, nombre: string): Promise<string> {
 }
 
 /**
- * Alta de un servicio (HU-19): con su nombre, su duración y la variante "Única" (D-2). Nace oculto en el sitio y sin resumen: se
+ * Alta de un servicio (HU-19): con su nombre y la variante "Única" (D-2). Sus días se cargan en la ventana que se abre
+ * enseguida, con sus precios (10/12): antes se pedían también aquí, dos veces seguidas; nace con 1 día. Nace oculto en el sitio y sin resumen: se
  * muestra cuando se completa su página en Sitio web. Así un servicio interno (el mantenimiento del cerámico) no
  * necesita textos para el sitio.
  */
 export async function crearServicio(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const autor = await exigirModulo("catalogo");
-  const valores = { nombre: String(datos.get("nombre") ?? ""), duracionDias: String(datos.get("duracionDias") ?? "") };
+  const valores = { nombre: String(datos.get("nombre") ?? "") };
   const entrada = esquemaCrearServicio.safeParse(valores);
   if (!entrada.success) return { errores: erroresDe(entrada.error), valores };
-  const { nombre, duracionDias } = entrada.data;
+  const { nombre } = entrada.data;
 
   const existentes = await db.select({ id: servicio.id, nombre: servicio.nombre }).from(servicio);
   if (nombreRepetido(existentes, nombre)) return { errores: { nombre: NOMBRE_REPETIDO }, valores };
@@ -49,7 +50,7 @@ export async function crearServicio(_previo: EstadoFormulario, datos: FormData):
       const [{ ultimo }] = await tx.select({ ultimo: max(servicio.orden) }).from(servicio);
       const [nuevo] = await tx
         .insert(servicio)
-        .values({ nombre, duracionDias, resumen: "", slug: await slugLibre(tx, nombre), orden: (ultimo ?? 0) + 1, visibleSitio: false, updatedBy: Number(autor.id) })
+        .values({ nombre, duracionDias: 1, resumen: "", slug: await slugLibre(tx, nombre), orden: (ultimo ?? 0) + 1, visibleSitio: false, updatedBy: Number(autor.id) })
         .returning({ id: servicio.id });
       await tx.insert(variante).values({ servicioId: nuevo.id, nombre: "Única", orden: 1 });
       return nuevo.id;

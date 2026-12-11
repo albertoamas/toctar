@@ -5,7 +5,7 @@ import type { ElementoLista } from "@/componentes/panel/lista-editable";
 import { db } from "@/db";
 import { precio, servicio, variante } from "@/db/esquema";
 import { tamanosActivos, type Tamano } from "@/modulos/configuracion/consultas";
-import { clavePrecio, duracionEfectiva, precioDesde, preciosFaltantes, type Monto } from "./reglas";
+import { clavePrecio, preciosFaltantes, type Monto } from "./reglas";
 
 // Lecturas del catálogo (C1). Quien las llama ya pasó por exigirModulo("catalogo"): solo el dueño (RN-01).
 
@@ -13,18 +13,14 @@ export type FilaCatalogo = {
   id: number;
   nombre: string;
   activo: boolean;
-  /** Los días de cada opción activa ("1 a 2 días" si tardan distinto); sin opciones, los del servicio. */
-  duraciones: number[];
   /** Al entregarlo, programa su mantenimiento (pedido 21). */
   conMantenimiento: boolean;
   variantes: number;
   /** Pares variante y tamaño activos sin precio cargado. */
   preciosFaltantes: number;
-  /** El menor de sus precios vigentes ("Desde 700 Bs"); null si todos son según evaluación; undefined, sin precios. */
-  desde: Monto | undefined;
 };
 
-/** Todos los servicios, los activos primero y en el orden del sitio, con su precio más bajo y cuántos precios les faltan. */
+/** Todos los servicios, los activos primero y en el orden del sitio, con cuántas opciones tienen y cuántos precios les faltan. */
 export async function listarCatalogo(): Promise<FilaCatalogo[]> {
   const [servicios, variantes, tamanos, todos] = await Promise.all([
     db
@@ -32,12 +28,11 @@ export async function listarCatalogo(): Promise<FilaCatalogo[]> {
         id: servicio.id,
         nombre: servicio.nombre,
         activo: servicio.activo,
-        duracionDias: servicio.duracionDias,
         conMantenimiento: sql<boolean>`${servicio.mantenimientoMeses} is not null`,
       })
       .from(servicio)
       .orderBy(desc(servicio.activo), asc(servicio.orden), asc(servicio.id)),
-    db.select({ id: variante.id, servicioId: variante.servicioId, duracionDias: variante.duracionDias }).from(variante).where(eq(variante.activo, true)),
+    db.select({ id: variante.id, servicioId: variante.servicioId }).from(variante).where(eq(variante.activo, true)),
     tamanosActivos(),
     preciosVigentes("activas"),
   ]);
@@ -47,13 +42,9 @@ export async function listarCatalogo(): Promise<FilaCatalogo[]> {
   const conPrecio = new Set(vigentes.map((p) => clavePrecio(p.varianteId, p.tamanoId)));
   // Agrupadas, para no recorrer las listas enteras por cada servicio
   const variantesDe = Map.groupBy(variantes, (v) => v.servicioId);
-  const montosDe = Map.groupBy(vigentes, (p) => p.varianteId);
-  return servicios.map(({ duracionDias, ...s }) => {
-    const opciones = variantesDe.get(s.id) ?? [];
-    const suyas = opciones.map((v) => v.id);
-    const montos = suyas.flatMap((v) => (montosDe.get(v) ?? []).map((p) => p.monto));
-    const duraciones = opciones.length > 0 ? opciones.map((v) => duracionEfectiva({ duracionDias }, v)) : [duracionDias];
-    return { ...s, duraciones, variantes: suyas.length, preciosFaltantes: preciosFaltantes(suyas, [...tamanoIds], conPrecio), desde: precioDesde(montos) };
+  return servicios.map((s) => {
+    const suyas = (variantesDe.get(s.id) ?? []).map((v) => v.id);
+    return { ...s, variantes: suyas.length, preciosFaltantes: preciosFaltantes(suyas, [...tamanoIds], conPrecio) };
   });
 }
 

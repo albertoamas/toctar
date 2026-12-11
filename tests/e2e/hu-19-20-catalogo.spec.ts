@@ -41,18 +41,19 @@ test("el dueño marca el mantenimiento, cambia la duración y desactiva un servi
   await expect(ceramico).toContainText("Con mantenimiento");
   // Sin precios en la base de pruebas: lo que falta, en el aviso (cuántos depende de los tamaños activos, que hu-05 cambia)
   await expect(ceramico).toContainText(/Faltan \d+ precios/);
-  // Sin ningún precio, lo dice en el lugar del precio (recorrido visual, 04/12)
-  await expect(ceramico).toContainText("Sin precio");
+  // Solo el nombre, el mantenimiento y las opciones (10/12): ni "Desde" ni los días
+  await expect(ceramico).toContainText("5 opciones");
+  await expect(ceramico).not.toContainText(/Desde|Sin precio|días?\b/);
   await lista.getByRole("link", { name: new RegExp(nombre) }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/catalogo/${id}(?:[?&]volver=[^&#]*)?$`));
   await abrirFicha(page, id);
 
-  // Con una sola opción, sus precios y sus días son los del servicio: la duración que se eligió al crearlo
-  // (abrirNuevoServicio: 2 días, hallazgo 2). Se cambian en su ventana, con "Editar"
-  const precios = page.getByRole("region", { name: "Precios" });
-  await expect(precios).toContainText("Tarda 2 días en el taller.");
-  await precios.getByRole("button", { name: "Editar", exact: true }).click();
-  const ventana = page.getByRole("dialog", { name: `Precios de ${nombre}` });
+  // Con una sola opción, una fila más de la lista, "Precio general" (10/12): sus precios y sus días son los del
+  // servicio, 1 día al crearlo (hallazgo 2). Se cambian en su ventana
+  const general = page.getByRole("button", { name: "Editar Precio general" });
+  await general.click();
+  const ventana = page.getByRole("dialog", { name: "Precio general" });
+  await expect(ventana.getByLabel("Días en el taller")).toHaveValue("1");
   // Una duración fuera de rango se rechaza y el foco va al campo
   await ventana.getByLabel("Días en el taller").fill("0");
   await ventana.getByRole("button", { name: "Guardar precios" }).click();
@@ -61,7 +62,9 @@ test("el dueño marca el mantenimiento, cambia la duración y desactiva un servi
   await ventana.getByLabel("Días en el taller").fill("3");
   await ventana.getByRole("button", { name: "Guardar precios" }).click();
   await expect(ventana).toHaveCount(0);
-  await expect(precios).toContainText("Tarda 3 días en el taller.");
+  await general.click();
+  await expect(ventana.getByLabel("Días en el taller")).toHaveValue("3");
+  await page.keyboard.press("Escape");
 
   // Su mantenimiento (pedido 21), en su tarjeta: con la casilla, el servicio y cada cuántos meses
   const mantenimiento = page.getByRole("region", { name: "Mantenimiento" });
@@ -114,7 +117,7 @@ test("el dueño marca el mantenimiento, cambia la duración y desactiva un servi
   await enElSitio(page, slug, nombre);
 });
 
-test("las variantes se agregan, renombran y desactivan en el catálogo; una nueva pide sus precios", async ({ page, isMobile }, info) => {
+test("las variantes se agregan, renombran y desactivan en el catálogo; una nueva pide sus precios", async ({ page }, info) => {
   await ingresarComoDueno(page);
   await page.goto("/panel/catalogo");
   // Cuenta las variantes activas del servicio (datos iniciales: 1, 2, 3, 5 y 10 años)
@@ -129,13 +132,12 @@ test("las variantes se agregan, renombran y desactivan en el catálogo; una nuev
   await nuevo.getByLabel("Nombre del servicio").fill(`Variantes de prueba ${sufijo(info)}`);
   await nuevo.getByRole("button", { name: "Crear servicio" }).click();
   await expect(page.getByText("Servicio creado. Carga sus precios.")).toBeVisible();
-  // D-2: nace con la variante "Única", y la ficha se abre en el modal de sus precios, con el foco en el primero. Con una
-  // sola variante, los precios se nombran por el servicio (hallazgo 2)
-  const preciosUnica = page.getByRole("dialog", { name: `Precios de Variantes de prueba ${sufijo(info)}` });
+  // D-2: nace con la variante "Única", y la ficha se abre en la ventana de sus precios, con el foco en el primero. Sola,
+  // se llama "Precio general" (10/12)
+  const preciosUnica = page.getByRole("dialog", { name: "Precio general" });
   await expect(preciosUnica.getByLabel("Compactos")).toBeFocused();
   await preciosUnica.getByRole("button", { name: "Cancelar" }).click();
 
-  // Al dueño, "opciones" (recorrido visual, 04/12)
   // Al dueño, "opciones" (recorrido visual, 04/12): cada una se agrega, cambia y desactiva en su ventana
   await page.getByRole("button", { name: "Agregar opción" }).locator("visible=true").click();
   const nueva = page.getByRole("dialog", { name: "Nueva opción" });
@@ -144,19 +146,16 @@ test("las variantes se agregan, renombran y desactivan en el catálogo; una nuev
   await nueva.getByRole("button", { name: "Agregar opción" }).click();
   await expect(page.getByText("Opción Premium agregada.")).toBeVisible();
   await expect(nueva).toHaveCount(0);
-  // Con dos, cada una es una fila: en la computadora, de la tabla; en el celular, de la lista
+  // Con dos, cada una es una fila de la lista (también en la computadora, 10/12); la "Única", sin precios, lo dice
   const opciones = page.getByRole("region", { name: "Opciones y precios" });
-  if (isMobile) {
-    await expect(opciones.getByRole("list", { name: "Opciones" }).getByRole("listitem")).toHaveCount(2);
-  } else {
-    await expect(opciones.getByRole("table").getByRole("rowheader", { name: /Premium/ })).toBeVisible();
-    // La "Única" del servicio nuevo, sin precios: lo dice una vez
-    await expect(opciones.getByRole("table").getByText("Sin precios cargados")).toHaveCount(1);
-  }
+  const filas = opciones.getByRole("list", { name: "Opciones" }).getByRole("listitem");
+  await expect(filas).toHaveCount(2);
+  await expect(filas.filter({ hasText: "Única" })).toContainText("Faltan precios");
 
   // Renombrar la "Única" en su ventana
   await page.getByRole("button", { name: "Editar Única" }).locator("visible=true").click();
-  const unica = page.getByRole("dialog", { name: "Única" });
+  // La ventana dice "Editar opción", no su nombre: el nombre ya está en el campo (10/12)
+  const unica = page.getByRole("dialog", { name: "Editar opción" });
   await unica.getByLabel("Nombre").fill("Premium");
   await unica.getByRole("button", { name: "Guardar opción" }).click();
   await expect(unica.getByText("Ya existe una opción con ese nombre.")).toBeVisible();
@@ -167,18 +166,18 @@ test("las variantes se agregan, renombran y desactivan en el catálogo; una nuev
 
   // Desactivar no borra: la desactivada se nombra con su "Reactivar"
   await page.getByRole("button", { name: "Editar Premium" }).locator("visible=true").click();
-  await page.getByRole("dialog", { name: "Premium" }).getByRole("button", { name: "Desactivar Premium" }).click();
+  await page.getByRole("dialog", { name: "Editar opción" }).getByRole("button", { name: "Desactivar Premium" }).click();
   await expect(page.getByText("Premium desactivada.")).toBeVisible();
-  // Queda una sola activa: sus precios son los del servicio, sin el nombre de la opción (hallazgo 2), y la última activa
-  // no ofrece desactivarse
-  const precios = page.getByRole("region", { name: "Precios", exact: true });
-  await expect(precios).toContainText("Opción desactivada:");
-  await precios.getByRole("button", { name: "Editar", exact: true }).click();
+  // Queda una sola activa, en la misma lista (10/12): su ventana, sin nombre (hallazgo 2), no ofrece desactivarse
+  await expect(filas).toHaveCount(1);
+  await expect(opciones).toContainText("Opción desactivada:");
+  await page.getByRole("button", { name: "Editar Básico" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Nombre")).toHaveCount(0);
   await expect(page.getByRole("dialog").getByRole("button", { name: /^Desactivar/ })).toHaveCount(0);
   await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
-  await precios.getByRole("button", { name: "Reactivar Premium" }).click();
+  await opciones.getByRole("button", { name: "Reactivar Premium" }).click();
   await expect(page.getByText("Premium reactivada.")).toBeVisible();
-  await expect(opciones).toBeVisible();
+  await expect(filas).toHaveCount(2);
 });
 
 test("ningún encargado entra al catálogo, ni con todos sus permisos ni con el perfil Taller", async ({ page }, info) => {
@@ -209,11 +208,12 @@ test("el dueño carga precios por tamaño; vacío es según evaluación y cada c
   await ingresarComoDueno(page);
   const { id } = await crearServicioPublicado(page, nombre);
   await abrirFicha(page, id);
-  // Un servicio nuevo tiene la opción "Única" (D-2), todavía sin precios: cada tamaño dice que falta, y "Editar" los carga
-  const unica = page.getByRole("region", { name: "Precios", exact: true });
-  await expect(unica.getByText("Sin cargar").first()).toBeVisible();
-  const editar = unica.getByRole("button", { name: "Editar", exact: true });
-  const precios = page.getByRole("dialog", { name: `Precios de ${nombre}` });
+  // Un servicio nuevo tiene la opción "Única" (D-2), "Precio general" en la lista (10/12), todavía sin precios: lo dice
+  const unica = page.getByRole("region", { name: "Opciones y precios" }).getByRole("listitem");
+  await expect(unica).toContainText("Precio general");
+  await expect(unica).toContainText("Faltan precios");
+  const editar = page.getByRole("button", { name: "Editar Precio general" });
+  const precios = page.getByRole("dialog", { name: "Precio general" });
 
   // Un monto con separador de miles se rechaza, con el foco en el campo
   await editar.click();
@@ -227,12 +227,11 @@ test("el dueño carga precios por tamaño; vacío es según evaluación y cada c
   await precios.getByLabel("Sedanes y hatchbacks medianos").fill("300,50");
   await precios.getByRole("button", { name: "Guardar precios" }).click();
   await expect(page.getByText("Precios guardados.")).toBeVisible();
-  // Guardado, vuelve a lectura: lo que quedó vacío es "según evaluación"
+  // Guardado, cierra la ventana: lo que quedó vacío es "según evaluación", y ya no falta nada
   await expect(precios).toHaveCount(0);
-  await expect(unica).toContainText("250 Bs");
-  await expect(unica).toContainText("300,50 Bs");
-  await expect(unica.getByText("Según evaluación")).toHaveCount(3);
+  await expect(unica).not.toContainText("Faltan precios");
   await editar.click();
+  await expect(precios.getByLabel("Sedanes y hatchbacks medianos")).toHaveValue("300,50");
   await expect(precios.getByLabel("Compactos")).toHaveValue("250");
   await expect(precios.getByLabel("Vagonetas medianas")).toHaveAttribute("placeholder", "Según evaluación");
 
@@ -245,7 +244,6 @@ test("el dueño carga precios por tamaño; vacío es según evaluación y cada c
   await precios.getByLabel("Compactos").fill("280");
   await precios.getByRole("button", { name: "Guardar precios" }).click();
   await expect.poll(() => filasDePrecio(id, "Compactos")).toEqual(["250.00", "280.00"]);
-  await expect(unica).toContainText("280 Bs");
 
   // Sin "Ver historial" en la ventana (recorrido visual, 04/12): los precios anteriores se siguen guardando (D-3, arriba)
   await editar.click();
@@ -256,10 +254,10 @@ test("el dueño carga precios por tamaño; vacío es según evaluación y cada c
   await page.keyboard.press("Escape");
   await expect(precios).toHaveCount(0);
 
-  // En la lista (pulido 7.1): desde cuánto cuesta (el menor de sus precios) y ya no dice que le faltan
+  // En la lista ya no dice que le faltan; el precio no se muestra ahí (10/12)
   await page.goto("/panel/catalogo");
   const fila = page.getByRole("list", { name: "Servicios del catálogo" }).getByRole("link", { name: new RegExp(nombre) });
-  await expect(fila).toContainText("Desde 280 Bs");
+  await expect(fila).toContainText("1 opción");
   await expect(fila).not.toContainText("Falta");
 });
 

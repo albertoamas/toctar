@@ -1,9 +1,8 @@
 import { expect, test, type TestInfo } from "@playwright/test";
 import { abrirNuevoServicio, consultar, ingresarComoDueno } from "./apoyo";
 
-// Los precios de un servicio del catálogo, en "Opciones y precios" (recorrido visual, 04/12): una fila por opción. En
-// la computadora, una tabla (las opciones en filas, los tamaños en columnas); en el celular, una fila corta por opción con
-// su rango de precios. Al tocar una, una sola ventana con todo lo suyo.
+// Los precios de un servicio del catálogo, en "Opciones y precios" (recorrido visual, 04/12): una fila corta por opción,
+// también en la computadora (10/12, antes una tabla de precios por tamaño). Al tocar una, una sola ventana con todo lo suyo.
 
 const sufijo = (info: TestInfo) => (info.project.name === "celular" ? "c" : "e");
 
@@ -25,7 +24,7 @@ async function servicioConVariantes(page: import("@playwright/test").Page, info:
   return id;
 }
 
-test("las opciones se ven todas, en una tabla en la computadora y en filas en el celular; cada una abre su ventana", async ({ page, isMobile }, info) => {
+test("las opciones se ven todas en filas cortas, en el celular y en la computadora; cada una abre su ventana", async ({ page, isMobile }, info) => {
   test.setTimeout(60_000);
   await ingresarComoDueno(page);
   const id = await servicioConVariantes(page, info);
@@ -39,34 +38,25 @@ test("las opciones se ven todas, en una tabla en la computadora y en filas en el
   await page.keyboard.press("Escape");
 
   const opciones = page.getByRole("region", { name: "Opciones y precios" });
-  if (isMobile) {
-    // Todas a la vista, solo con su nombre; la que no tiene precios lo dice
-    const filas = opciones.getByRole("list", { name: "Opciones" }).getByRole("listitem");
-    await expect(filas).toHaveCount(3);
-    await expect(filas.nth(0)).not.toContainText("Bs");
-    await expect(filas.nth(2)).toContainText("Faltan precios");
-    // "Cambiar orden" y "Agregar opción", al pie y no junto al título
-    await expect(opciones.getByRole("button", { name: "Agregar opción" }).locator("visible=true")).toHaveCount(1);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(page.viewportSize()!.height * 1.5);
-  } else {
-    const tabla = opciones.getByRole("table");
-    await expect(tabla.getByRole("columnheader").first()).toHaveText("Opción");
-    await expect(tabla.getByRole("row").nth(1)).toContainText("110 Bs");
-    await expect(tabla.getByRole("row").nth(2)).toContainText("310 Bs");
-    // La opción sin ningún precio lo dice una vez, no en cada tamaño
-    await expect(tabla.getByText("Sin precios cargados")).toHaveCount(1);
-  }
+  // Todas a la vista, solo con su nombre; la que no tiene precios lo dice. Sin tabla, también en la computadora
+  const filas = opciones.getByRole("list", { name: "Opciones" }).getByRole("listitem");
+  await expect(filas).toHaveCount(3);
+  await expect(filas.nth(0)).not.toContainText("Bs");
+  await expect(filas.nth(2)).toContainText("Faltan precios");
+  await expect(opciones.getByRole("table")).toHaveCount(0);
+  // "Agregar opción" una sola vez a la vista: al pie en el celular, junto al título en la computadora
+  await expect(opciones.getByRole("button", { name: "Agregar opción" }).locator("visible=true")).toHaveCount(1);
+  if (isMobile) expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(page.viewportSize()!.height * 1.5);
   // Tocar una abre su ventana con todo lo suyo: nombre, precios y días
   await page.getByRole("button", { name: "Editar 3 años" }).locator("visible=true").click();
-  const tres = page.getByRole("dialog", { name: "3 años" });
+  const tres = page.getByRole("dialog", { name: "Editar opción" });
   await expect(tres.getByLabel("Nombre")).toHaveValue("3 años");
   await expect(tres.getByLabel("Compactos")).toHaveValue("310");
-  await expect(tres.getByLabel("Días en el taller")).toHaveValue("2");
+  await expect(tres.getByLabel("Días en el taller")).toHaveValue("1");
   await tres.getByLabel("Compactos").fill("315");
   await tres.getByRole("button", { name: "Guardar opción" }).click();
   await expect(page.getByText("Opción guardada.")).toBeVisible();
   await expect(tres).toHaveCount(0);
-  if (!isMobile) await expect(opciones).toContainText("315");
   // Nada se sale de la pantalla
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
