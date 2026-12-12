@@ -31,7 +31,7 @@ async function Contenido() {
         tarjetas={[
           { href: "/panel/configuracion/negocio", icono: StoreIcon, titulo: "Negocio", descripcion: "Nombre, WhatsApp, dirección, horario, redes y logo." },
           { href: "/panel/configuracion/taller", icono: WarehouseIcon, titulo: "Taller", descripcion: "Los tamaños de vehículo, el checklist y las marcas." },
-          { href: "/panel/configuracion/parametros", icono: SlidersHorizontalIcon, titulo: "Parámetros", descripcion: "Adelanto y validez de las cotizaciones, la agenda, los textos del PDF y las categorías de gasto." },
+          { href: "/panel/configuracion/parametros", icono: SlidersHorizontalIcon, titulo: "Parámetros", descripcion: "Validez de las cotizaciones, el adelanto de las reservas, los textos del PDF y las categorías de gasto." },
           { href: "/panel/configuracion/mensajes", icono: MessageCircleIcon, titulo: "Mensajes", descripcion: "Los mensajes de WhatsApp: cotización, vehículo listo, saldo y mantenimiento." },
         ]}
       />
