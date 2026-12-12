@@ -103,16 +103,19 @@ export function EditorHorarios({ valor, onChange, errores }: Props) {
                 </div>
               </div>
               {error && <MensajeError id={`horarios-${i}-error`}>{error}</MensajeError>}
+              {/* Debajo del lunes (12/12): al final había que bajar los siete días para encontrarlo */}
+              {i === 0 && (
+                <div>
+                  <Button type="button" variant="outline" onClick={copiarLunes}>
+                    <CopyIcon />
+                    Copiar el lunes de martes a sábado
+                  </Button>
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
-      <div>
-        <Button type="button" variant="outline" onClick={copiarLunes}>
-          <CopyIcon />
-          Copiar el lunes de martes a sábado
-        </Button>
-      </div>
     </div>
   );
 }

@@ -58,8 +58,8 @@ export function enlaceMapa({ lat, lng }: Coordenadas): string {
 // ficha, con su nombre, estrellas y ruta) y el código de "Insertar un mapa" (el mapa con la tarjeta del negocio). Sin
 // clave ni Place ID. Del código solo se guarda la dirección del mapa, validada: nunca se inserta el HTML pegado.
 
-export const ERROR_ENLACE_MAPA = "Pega el enlace de Google Maps: en la ficha del taller, Compartir → Copiar vínculo.";
-export const ERROR_MAPA_INSERTADO = "Pega el código de Google Maps: en la ficha del taller, Compartir → Insertar un mapa → Copiar HTML.";
+export const ERROR_ENLACE_MAPA = "Pega el enlace de Google Maps: en la ficha del taller, «Compartir» y luego «Copiar vínculo».";
+export const ERROR_MAPA_INSERTADO = "Pega el código de Google Maps: en la ficha del taller, «Compartir», «Insertar un mapa» y «Copiar HTML».";
 
 /** Lo que se guarda del enlace: el enlace (null si se escribieron solo coordenadas) y sus coordenadas, si las trae. */
 export type EnlaceMapa = { enlace: string | null; coordenadas: Coordenadas | null };
