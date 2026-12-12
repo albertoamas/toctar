@@ -23,8 +23,8 @@ test("los parámetros vacíos o negativos muestran el error y no se guardan", as
   // Por tema, en el orden del trabajo (el mantenimiento, desde el pedido 21, es de cada servicio del catálogo; la
   // consulta, desde el pedido 23, ya no existe: "Cotización sin respuesta" va en los plazos de las cotizaciones)
   // Una ficha con tres partes, cada una en su modal (pulido 13.29), y las categorías de gasto (pedido 16)
-  await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText(["Plazos de las cotizaciones", "Agenda", "Textos del PDF", "Categorías de gasto"]);
-  await expect(page.getByRole("region", { name: "Agenda" })).toContainText("Adelanto sugerido");
+  await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText(["Plazos de las cotizaciones", "Reservas", "Textos del PDF", "Categorías de gasto"]);
+  await expect(page.getByRole("region", { name: "Reservas" })).toContainText("Adelanto sugerido");
 
   const plazos = await abrir(page, "Plazos de las cotizaciones");
   await plazos.getByLabel("Validez de la cotización").fill("");
@@ -40,16 +40,16 @@ test("los parámetros vacíos o negativos muestran el error y no se guardan", as
   await expect(pdf.getByText("Escribe las condiciones: sale en el PDF de la cotización.")).toBeVisible();
   await cancelarConCambios(page, pdf);
 
-  const agenda = await abrir(page, "Agenda");
+  const agenda = await abrir(page, "Reservas");
   await agenda.getByLabel("Adelanto sugerido").fill("-5");
-  await agenda.getByRole("button", { name: "Guardar agenda" }).click();
+  await agenda.getByRole("button", { name: "Guardar reservas" }).click();
   await expect(agenda.getByText("Escribe un monto mayor a cero, hasta Bs 100 000.")).toBeVisible();
   await expect(agenda.getByLabel("Adelanto sugerido")).toHaveValue("-5");
   await cancelarConCambios(page, agenda);
 
   // Nada se guardó: cada parte sigue con su valor
   await page.reload();
-  await expect(page.getByRole("region", { name: "Agenda" })).not.toContainText("-5");
+  await expect(page.getByRole("region", { name: "Reservas" })).not.toContainText("-5");
   await expect(page.getByRole("region", { name: "Plazos de las cotizaciones" })).toContainText(/Validez de la cotización\s*\d+ días/);
   await expect(page.getByRole("region", { name: "Textos del PDF" })).toContainText(/Condiciones\s*\S+/);
 
@@ -64,17 +64,17 @@ test("el dueño cambia el adelanto y los textos del PDF, y quedan guardados", as
   await page.goto("/panel/configuracion/parametros");
 
   // Cada parte se guarda sola
-  const agenda = await abrir(page, "Agenda");
+  const agenda = await abrir(page, "Reservas");
   await agenda.getByLabel("Adelanto sugerido").fill("250");
-  await agenda.getByRole("button", { name: "Guardar agenda" }).click();
-  await expect(page.getByText("Agenda guardada.")).toBeVisible();
+  await agenda.getByRole("button", { name: "Guardar reservas" }).click();
+  await expect(page.getByText("Reservas guardadas.")).toBeVisible();
   const pdf = await abrir(page, "Textos del PDF");
   await pdf.getByLabel("Garantía").fill("Garantía de prueba: cubre el trabajo si se siguen los cuidados.");
   await pdf.getByRole("button", { name: "Guardar textos del PDF" }).click();
   await expect(page.getByText("Textos del PDF guardados.")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("region", { name: "Agenda" })).toContainText("250 Bs");
+  await expect(page.getByRole("region", { name: "Reservas" })).toContainText("250 Bs");
   await expect(page.getByRole("region", { name: "Textos del PDF" })).toContainText("Garantía de prueba: cubre el trabajo si se siguen los cuidados.");
   // Cada servicio dice cada cuánto es su mantenimiento, en el catálogo (pedido 21)
   await expect(page.getByText("Aviso de mantenimiento")).toHaveCount(0);

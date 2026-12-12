@@ -24,7 +24,7 @@ export function FormularioSeccionParametros({ seccion, valores }: Props) {
       <input type="hidden" name="seccion" value={seccion} />
       {/* Donde se cambia: el aviso que antes iba arriba de toda la pestaña */}
       <p className="text-sm text-tinta-suave">
-        {descripcion && `${descripcion} `}Cambiar un valor no toca lo ya guardado: las cotizaciones y reservas hechas conservan el que tenían.
+        {descripcion && `${descripcion} `}Lo ya cotizado o reservado no cambia.
       </p>
       {clavesDeSeccion(seccion).map((c) => {
         const p = PARAMETROS[c];
