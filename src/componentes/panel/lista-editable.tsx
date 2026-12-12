@@ -3,11 +3,13 @@ import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { useFocoEnError } from "@/componentes/foco-en-error";
 import { useHidratado } from "@/componentes/hidratado";
 import { aSalvo, avisarResultado } from "@/componentes/panel/avisos";
+import { CabeceraTarjeta } from "@/componentes/panel/cabecera-seccion";
 import { Campo } from "@/componentes/panel/campo";
 import { ModalFormulario } from "@/componentes/panel/modal-formulario";
 import { CancelarModal, PieModal } from "@/componentes/panel/modal-pie";
 import { FlechasOrden, OrdenarLista } from "@/componentes/panel/ordenar-lista";
 import { Button } from "@/componentes/ui/button";
+import { cn } from "cn";
 import { Input } from "@/componentes/ui/input";
 import type { EstadoFormulario } from "@/lib/formularios";
 import type { Direccion } from "@/lib/orden";
@@ -44,8 +46,6 @@ type Props = {
   camposOcultos: Record<string, string | number>;
   elementos: ElementoLista[];
   acciones: AccionesLista;
-  /** Título de nivel 2 o 3, según dónde va la lista. */
-  nivel?: 2 | 3;
   /** Sin "Cambiar orden": la lista va en orden alfabético (las marcas de vehículo, C7 fase 3). */
   sinOrden?: boolean;
   /** Avisa si hay un modal abierto para agregar o renombrar (la sección que la contiene no se cierra mientras tanto). */
@@ -71,7 +71,6 @@ export function ListaEditable(props: Props) {
   const lista = useRef<HTMLOListElement>(null);
   // "Espacios del taller activos", "Variantes activas"
   const activosTexto = femenino ? "activas" : "activos";
-  const Titulo = props.nivel === 3 ? "h3" : "h2";
   const conEncabezado = props.conEncabezado !== false;
   const Contenedor = conEncabezado ? "section" : "div";
   const abrir = (e: ElementoLista | "nuevo") => {
@@ -92,35 +91,45 @@ export function ListaEditable(props: Props) {
     </Button>
   );
 
+  const botones = (
+    <>
+      {activos.length > 1 && !props.sinOrden && (
+        <OrdenarLista
+          elementos={activos.map((e) => ({ id: e.id, nombre: e.nombre }))}
+          mover={(d) => acciones.mover(d.id, d.direccion)}
+          etiqueta={`Orden: ${titulo}`}
+          titulo={`Orden: ${titulo}`}
+          descripcion="En este orden aparecen en el panel."
+        />
+      )}
+      {agregar}
+    </>
+  );
+
   return (
-    <Contenedor {...(conEncabezado ? { "aria-labelledby": `${id}-titulo` } : {})} className="flex flex-col gap-3">
+    <Contenedor {...(conEncabezado ? { "aria-labelledby": `${id}-titulo` } : {})} className={conEncabezado ? "tt-tarjeta-panel flex flex-col overflow-hidden" : "flex flex-col gap-3"}>
+      {/* El título adentro, en la cabecera de la tarjeta, como en todo el panel (12/12; antes iba afuera). Los botones, a
+          su derecha; en una columna angosta, debajo de la descripción */}
       {conEncabezado && (
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-col gap-1">
-            <Titulo id={`${id}-titulo`} className="tt-titulo-seccion">
-              {titulo}
-            </Titulo>
-            <p className="text-sm text-tinta-suave">{props.descripcion}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {activos.length > 1 && !props.sinOrden && (
-              <OrdenarLista
-                elementos={activos.map((e) => ({ id: e.id, nombre: e.nombre }))}
-                mover={(d) => acciones.mover(d.id, d.direccion)}
-                etiqueta={`Orden: ${titulo}`}
-                titulo={`Orden: ${titulo}`}
-                descripcion="En este orden aparecen en el panel."
-              />
-            )}
-            {agregar}
-          </div>
-        </div>
+        <CabeceraTarjeta id={id} titulo={titulo} descripcion={props.descripcion} angosta>
+          <div className="hidden gap-2 @xl:flex">{botones}</div>
+        </CabeceraTarjeta>
+      )}
+      {conEncabezado && <div className="flex flex-wrap gap-2 border-b border-border p-4 @xl:hidden">{botones}</div>}
+
+      {activos.length === 0 && (
+        <p className={cn("text-sm font-semibold text-rojo-texto", conEncabezado && "p-4")}>
+          Agrega al menos {femenino ? "una" : "un"} {singular}.
+        </p>
       )}
 
-      {activos.length === 0 && <p className="text-sm font-semibold text-rojo-texto">Agrega al menos {femenino ? "una" : "un"} {singular}.</p>}
-
       {activos.length > 0 && (
-        <ol ref={lista} tabIndex={-1} className="tt-tarjeta-panel flex flex-col divide-y divide-border overflow-hidden outline-none" aria-label={`${titulo} ${activosTexto}`}>
+        <ol
+          ref={lista}
+          tabIndex={-1}
+          className={cn("flex flex-col divide-y divide-border overflow-hidden outline-none", !conEncabezado && "tt-tarjeta-panel")}
+          aria-label={`${titulo} ${activosTexto}`}
+        >
           {activos.map((e, i) => (
             <li key={e.id} className="flex items-center">
               <button
@@ -147,7 +156,7 @@ export function ListaEditable(props: Props) {
       {!conEncabezado && <div>{agregar}</div>}
 
       {inactivos.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <div className={cn("flex flex-col gap-2", conEncabezado && "border-t border-border p-4")}>
           <p className="text-sm font-semibold text-tinta-suave">{femenino ? "Desactivadas" : "Desactivados"}</p>
           <ul className="flex flex-col divide-y divide-border rounded-sm border border-dashed border-border" aria-label={`${titulo} ${femenino ? "desactivadas" : "desactivados"}`}>
             {inactivos.map((e) => (

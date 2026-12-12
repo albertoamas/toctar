@@ -7,6 +7,7 @@ import type { MetodoPago } from "@/db/esquema/trabajos";
 import { urlsFotoPrivada, type UrlsFoto } from "@/lib/fotos";
 import { sucursalPrincipal } from "@/modulos/configuracion/consultas";
 import { rangoDelMes } from "./reglas";
+import { ORDEN_CATEGORIAS } from "@/modulos/configuracion/consultas";
 
 // Pedido 16 (P16-reportes-y-gastos.md §4): los gastos del taller. Solo el dueño: quien llama ya lo verificó.
 
@@ -18,7 +19,7 @@ export async function categoriasActivas(): Promise<CategoriaGasto[]> {
     .select({ id: categoriaGasto.id, nombre: categoriaGasto.nombre })
     .from(categoriaGasto)
     .where(eq(categoriaGasto.activo, true))
-    .orderBy(asc(categoriaGasto.orden), asc(categoriaGasto.id));
+    .orderBy(...ORDEN_CATEGORIAS);
 }
 
 export type GastoEnLista = {

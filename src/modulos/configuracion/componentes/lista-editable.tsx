@@ -22,7 +22,8 @@ export function ListaEditable({ lista, elementos, descripcion }: { lista: Lista;
       }
       camposOcultos={{ lista }}
       // Las marcas, en orden alfabético como en los formularios: ordenarlas a mano no sirve
-      sinOrden={lista === "marcas"}
+      // Las categorías, de la A a la Z con «Otros» al final (12/12)
+      sinOrden={lista === "marcas" || lista === "categorias"}
       elementos={elementos}
       acciones={{
         guardar: guardarElemento,
