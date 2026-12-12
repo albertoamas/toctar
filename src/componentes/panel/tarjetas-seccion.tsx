@@ -11,7 +11,8 @@ export type TarjetaSeccion = { href: Route; icono: LucideIcon; titulo: string; d
 export function TarjetasSeccion({ etiqueta, tarjetas }: { etiqueta: string; tarjetas: TarjetaSeccion[] }) {
   return (
     <nav aria-label={etiqueta}>
-      <ul className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
+      {/* Hasta cuatro, en dos columnas (12/12): en tres, la cuarta quedaba sola con un hueco al lado */}
+      <ul className={tarjetas.length <= 4 ? "grid gap-3 @xl:grid-cols-2" : "grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3"}>
         {tarjetas.map((t) => (
           <li key={t.href}>
             <Link href={t.href} className="tt-tarjeta-panel flex h-full min-h-11 items-center gap-4 p-4 transition-colors hover:border-tinta-suave/50">
