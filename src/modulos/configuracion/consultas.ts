@@ -110,12 +110,18 @@ export async function obtenerPlantillas(): Promise<Plantillas> {
  * Tamaños de vehículo, partes del checklist, marcas de vehículo o categorías de gasto: activos primero, en su orden;
  * después los desactivados.
  */
+/**
+ * Las categorías de gasto, de la A a la Z y «Otros» al final (12/12, a pedido del dueño): se encuentran sin leerlas
+ * todas, y una nueva no queda al final. Aquí y al registrar un gasto.
+ */
+export const ORDEN_CATEGORIAS = [sql`lower(trim(${categoriaGasto.nombre})) = 'otros'`, sql`lower(${categoriaGasto.nombre})`];
+
 export async function listarElementos(lista: Lista): Promise<Elemento[]> {
   if (lista === "categorias") {
     const categorias = await db
       .select({ id: categoriaGasto.id, nombre: categoriaGasto.nombre, orden: categoriaGasto.orden, activo: categoriaGasto.activo })
       .from(categoriaGasto)
-      .orderBy(desc(categoriaGasto.activo), asc(categoriaGasto.orden), asc(categoriaGasto.id));
+      .orderBy(desc(categoriaGasto.activo), ...ORDEN_CATEGORIAS);
     return categorias.map((c) => ({ ...c, descripcion: null }));
   }
   if (lista === "marcas") {
