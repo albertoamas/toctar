@@ -116,8 +116,11 @@ test("una categoría nueva en Configuración se elige al registrar; desactivada,
   const nombre = `Repuestos ${info.project.name}`;
   await consultar("delete from categoria_gasto where nombre = $1 and not exists (select 1 from gasto where categoria_id = categoria_gasto.id)", [nombre]);
   await ingresarComoDueno(page);
-  await page.goto("/panel/configuracion/parametros");
-  const seccion = page.getByRole("region", { name: "Categorías de gasto" });
+  // Se llega desde Gastos (12/12): es donde se buscan
+  await page.goto("/panel/reportes/gastos", { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "Categorías" }).click();
+  await expect(page).toHaveURL(/\/panel\/configuracion\/parametros/);
+  const seccion = page.getByRole("region", { name: "Categorías para registrar gastos" });
   await seccion.getByRole("button", { name: /^Agregar categoría/ }).click();
   await page.getByRole("dialog").getByLabel("Nombre").fill(nombre);
   await page.getByRole("dialog").getByRole("button", { name: /^(Agregar|Guardar)/ }).click();
