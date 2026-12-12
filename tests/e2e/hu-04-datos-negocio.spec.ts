@@ -118,8 +118,8 @@ test("los datos mal escritos muestran el error junto al campo y no se guardan", 
   await ubicacion.getByLabel("Enlace de Google Maps").fill("https://example.com/mapa");
   await ubicacion.getByLabel("Mapa para la página").fill(`<iframe src="https://example.com/maps/embed?pb=x"></iframe>`);
   await ubicacion.getByRole("button", { name: "Guardar ubicación" }).click();
-  await expect(ubicacion.getByText("Pega el enlace de Google Maps: en la ficha del taller, Compartir → Copiar vínculo.")).toBeVisible();
-  await expect(ubicacion.getByText("Pega el código de Google Maps: en la ficha del taller, Compartir → Insertar un mapa → Copiar HTML.")).toBeVisible();
+  await expect(ubicacion.getByText("Pega el enlace de Google Maps: en la ficha del taller, «Compartir» y luego «Copiar vínculo».")).toBeVisible();
+  await expect(ubicacion.getByText("Pega el código de Google Maps: en la ficha del taller, «Compartir», «Insertar un mapa» y «Copiar HTML».")).toBeVisible();
   await cancelarConCambios(page, ubicacion);
 
   const horario = await abrirParteNegocio(page, "Horario de atención");

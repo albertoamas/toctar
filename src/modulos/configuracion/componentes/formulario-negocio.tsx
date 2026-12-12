@@ -55,7 +55,7 @@ export function FormularioUbicacion({ valores }: { valores: Valores }) {
         <Textarea id="direccion" name="direccion" rows={2} defaultValue={valor("direccion")} aria-invalid={!!e.direccion} />
       </Campo>
       {/* Pedido 38: lo que da la ficha del taller en Google Maps, en "Compartir" */}
-      <Campo id="enlaceMapa" etiqueta="Enlace de Google Maps" error={e.enlaceMapa} ayuda="En Google Maps, abre la ficha del taller y toca Compartir → Copiar vínculo. También sirven las coordenadas.">
+      <Campo id="enlaceMapa" etiqueta="Enlace de Google Maps" error={e.enlaceMapa} ayuda="En Google Maps, abre la ficha del taller y toca «Compartir» y luego «Copiar vínculo». También sirven las coordenadas.">
         <Input
           id="enlaceMapa"
           name="enlaceMapa"
@@ -73,7 +73,7 @@ export function FormularioUbicacion({ valores }: { valores: Valores }) {
         etiqueta="Mapa para la página"
         opcional
         error={e.mapaInsertado}
-        ayuda="En la ficha del taller: Compartir → Insertar un mapa → Copiar HTML. Si lo dejas vacío, el mapa muestra un pin en la ubicación del taller."
+        ayuda="En la ficha del taller: «Compartir», «Insertar un mapa» y «Copiar HTML». Si lo dejas vacío, el mapa muestra un pin en la ubicación del taller."
       >
         <Textarea
           id="mapaInsertado"

@@ -62,10 +62,10 @@ Los campos van con `Campo`, `Input` y `Textarea`, como el resto del formulario. 
 - `mapaDeContacto`, para el mapa de Contacto.
 
 ## 8. Textos de la interfaz
-- **Enlace de Google Maps**, ayuda: "En Google Maps, abre la ficha del taller y toca Compartir → Copiar vínculo. También sirven las coordenadas."
-- **Mapa para la página**, ayuda: "En la ficha del taller: Compartir → Insertar un mapa → Copiar HTML. Si lo dejas vacío, el mapa muestra un pin en la ubicación del taller."
-- **Error del enlace:** "Pega el enlace de Google Maps: en la ficha del taller, Compartir → Copiar vínculo."
-- **Error del mapa:** "Pega el código de Google Maps: en la ficha del taller, Compartir → Insertar un mapa → Copiar HTML."
+- **Enlace de Google Maps**, ayuda: "En Google Maps, abre la ficha del taller y toca «Compartir» y luego «Copiar vínculo». También sirven las coordenadas."
+- **Mapa para la página**, ayuda: "En la ficha del taller: «Compartir», «Insertar un mapa» y «Copiar HTML». Si lo dejas vacío, el mapa muestra un pin en la ubicación del taller."
+- **Error del enlace:** "Pega el enlace de Google Maps: en la ficha del taller, «Compartir» y luego «Copiar vínculo»."
+- **Error del mapa:** "Pega el código de Google Maps: en la ficha del taller, «Compartir», «Insertar un mapa» y «Copiar HTML»."
 
 ## 9. Pruebas
 - **Unitarias** (`tests/unit/ubicacion.test.ts`):
