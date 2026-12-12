@@ -142,7 +142,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
         ficha
         volver={volver}
         titulo={r.placa}
-        imagen={<FotoVehiculo foto={foto} placa={r.placa} />}
+        imagen={<FotoVehiculo foto={foto} placa={r.placa} agregar={{ de: "reserva", id: r.id }} />}
         // Sin subtítulo (30/11, como la orden): el cliente y el vehículo ya están en Datos. Los pasos del trabajo (pedido 31),
         // debajo del título: una reserva sin cotización empieza en "Reservada"; una cancelada no avanza
         pasos={!cancelada && <PasosTrabajo paso={pasoDelTrabajo({ trabajo: r.estado }) ?? 0} conCotizacion={r.consultaId !== null} compacto />}

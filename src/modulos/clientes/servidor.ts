@@ -24,9 +24,15 @@ const CARPETA_FOTOS = "vehiculos";
  * La foto del vehículo que llegó en el formulario (`{prefijo}foto`, pedido 58), privada: es un dato del cliente. Se sube
  * antes de la transacción; si el guardado falla, quien la llamó la descarta (`descartarFotoVehiculo`). null si no vino.
  */
-export async function subirFotoVehiculo(datos: FormData, prefijo: string, autorId: number): Promise<{ archivoId: number | null } | { error: string }> {
+export async function subirFotoVehiculo(
+  datos: FormData,
+  prefijo: string,
+  autorId: number,
+  /** "consultas" para la de un interesado (11/12): sigue siendo de su cotización aunque después pase al vehículo. */
+  carpeta = CARPETA_FOTOS,
+): Promise<{ archivoId: number | null } | { error: string }> {
   try {
-    const foto = await guardarFoto(datos.get(`${prefijo}foto`), { carpeta: CARPETA_FOTOS, miniatura: true, autorId, privado: true });
+    const foto = await guardarFoto(datos.get(`${prefijo}foto`), { carpeta, miniatura: true, autorId, privado: true });
     if (foto.ok) return { archivoId: foto.archivoId };
     return foto.motivo === "invalida" ? { error: ERROR_FOTO_VEHICULO } : { archivoId: null };
   } catch (error) {

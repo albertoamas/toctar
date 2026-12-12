@@ -184,7 +184,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
             />
           )
         }
-        imagen={<FotoVehiculo foto={fotoAuto} placa={o.placa} />}
+        imagen={<FotoVehiculo foto={fotoAuto} placa={o.placa} agregar={{ de: "orden", id: o.id }} />}
         // Sin subtítulo (30/11): el cliente y el vehículo ya están en Datos, y la foto dice qué auto es
         // El estado, solo si dice algo que los pasos no (20/11): "Recibida" o "En proceso" (los pasos los juntan en "En el
         // taller") y una cancelada (sin pasos). Lista y Entregada ya son su paso: se leían dos veces. Atrasada, en rojo
