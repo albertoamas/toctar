@@ -105,7 +105,7 @@ test("desde una cotización (Por reservar de la Agenda), también empieza de cer
   await crearCotizacionEnBase({ placa, numero: `RC-${s}${info.retry}`, estado: "confirmado" });
   await ingresarComoDueno(page);
   const reservar = async () => {
-    await page.goto("/panel/agenda");
+    await page.goto("/panel/reservas");
     await (await verPorReservar(page)).getByRole("link").filter({ hasText: nombre }).click();
     await expect(page.getByLabel("Ingresa el")).toBeEnabled();
   };
@@ -118,7 +118,7 @@ test("desde una cotización (Por reservar de la Agenda), también empieza de cer
   // "Volver a Agenda", sin guardar
   await page.getByRole("main").getByRole("link", { name: "Volver a Reservas" }).click();
   await page.getByRole("alertdialog", { name: "¿Salir sin guardar?" }).getByRole("button", { name: "Salir sin guardar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda(\?.*ver=por-reservar)?$/);
+  await expect(page).toHaveURL(/\/panel\/reservas(\?.*ver=por-reservar)?$/);
 
   // La misma cotización otra vez: de cero, sin la fecha llenada (vacía desde el 20/11: no se reserva un día que no se
   // eligió)

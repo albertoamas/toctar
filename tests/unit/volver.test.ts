@@ -11,7 +11,7 @@ test("leerDesde acepta las pantallas del panel, con sus parámetros", () => {
   expect(leerDesde("/panel")).toBe("/panel");
   expect(leerDesde("/panel/ordenes?filtro=listo&q=abc")).toBe("/panel/ordenes?filtro=listo&q=abc");
   expect(leerDesde("/panel/clientes/8")).toBe("/panel/clientes/8");
-  expect(leerDesde("/panel/agenda?semana=2026-11-09&dia=2026-11-10")).toBe("/panel/agenda?semana=2026-11-09&dia=2026-11-10");
+  expect(leerDesde("/panel/reservas?semana=2026-11-09&dia=2026-11-10")).toBe("/panel/reservas?semana=2026-11-09&dia=2026-11-10");
 });
 
 test("leerDesde rechaza otro sitio, esquemas, rutas fuera del panel o desconocidas y lo demasiado largo", () => {
@@ -37,7 +37,7 @@ test("leerDesde rechaza otro sitio, esquemas, rutas fuera del panel o desconocid
 test("textoVolver dice a dónde se vuelve", () => {
   expect(textoVolver("/panel")).toBe("Inicio");
   expect(textoVolver("/panel/pagos")).toBe("Saldos pendientes");
-  expect(textoVolver("/panel/agenda/3")).toBe("Reserva");
+  expect(textoVolver("/panel/reservas/3")).toBe("Reserva");
   expect(textoVolver("/panel/ordenes/3")).toBe("Orden");
   expect(textoVolver("/panel/cotizaciones/3")).toBe("Cotización");
   expect(textoVolver("/panel/clientes/3")).toBe("Cliente");
@@ -71,7 +71,7 @@ test("aqui arma la dirección actual sin los avisos de una sola vez", () => {
 });
 
 test("al terminar un paso del trabajo, se vuelve a donde se estaba antes de abrirlo", () => {
-  expect(sinElTrabajo("/panel/agenda/7?volver=%2Fpanel%2Fagenda", 7)).toBe("/panel/agenda");
+  expect(sinElTrabajo("/panel/reservas/7?volver=%2Fpanel%2Freservas", 7)).toBe("/panel/reservas");
   expect(sinElTrabajo("/panel/ordenes/7?volver=%2Fpanel", 7)).toBe("/panel");
   expect(sinElTrabajo("/panel/ordenes/7", 7)).toBeNull();
   expect(sinElTrabajo("/panel/clientes/3", 7)).toBe("/panel/clientes/3");
@@ -82,7 +82,7 @@ test("al terminar un paso del trabajo, se vuelve a donde se estaba antes de abri
 test("volverDesde respeta el permiso del módulo y si no, vuelve a la de siempre", () => {
   expect(volverDesde("/panel/pagos", ORDENES, dueno)).toEqual({ href: "/panel/pagos", texto: "Saldos pendientes" });
   expect(volverDesde("/panel/pagos", ORDENES, encargadoSinPagos)).toEqual(ORDENES);
-  expect(volverDesde("/panel/agenda?semana=2026-11-09", ORDENES, encargadoSinPagos)).toEqual({ href: "/panel/agenda?semana=2026-11-09", texto: "Reservas" });
+  expect(volverDesde("/panel/reservas?semana=2026-11-09", ORDENES, encargadoSinPagos)).toEqual({ href: "/panel/reservas?semana=2026-11-09", texto: "Reservas" });
   expect(volverDesde("https://otro.com", ORDENES, dueno)).toEqual(ORDENES);
   expect(volverDesde(undefined, ORDENES, dueno)).toEqual(ORDENES);
 });

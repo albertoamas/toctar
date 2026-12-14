@@ -345,7 +345,7 @@ export function conVolver(href: string): RegExp {
 
 /**
  * La lista "Por reservar" de Reservas, abierta: desde el 30/11, una franja ámbar arriba del calendario
- * ("Por reservar: N cotizaciones aceptadas") que la abre al costado (`?ver=por-reservar`).
+ * ("Por reservar: N cotizaciones") que la abre al costado (`?ver=por-reservar`).
  */
 export async function verPorReservar(page: Page): Promise<Locator> {
   const lista = page.getByRole("list", { name: "Por reservar" });

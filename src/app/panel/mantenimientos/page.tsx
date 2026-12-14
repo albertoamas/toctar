@@ -2,7 +2,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { CalendarIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowLeftIcon, CalendarIcon, TriangleAlertIcon } from "lucide-react";
 import { AvisarPorWhatsApp } from "@/componentes/panel/avisar-whatsapp";
 import { CalendarioMes, FranjaCalendario, leerDia, leerMes, ListaDelDia, tituloDelDia } from "@/componentes/panel/calendario-mes";
 import { Cargando } from "@/componentes/panel/cargando";
@@ -22,6 +22,7 @@ import {
   type MantenimientoPorAvisar,
 } from "@/modulos/mantenimientos/consultas";
 import {
+  hastaProximos,
   textoCadaMeses,
   seccionMantenimiento,
   textoVencimiento,
@@ -101,8 +102,12 @@ async function calendario(o: { mes: string; dia: string | null; verAtrasados: bo
   // El día elegido: el de la dirección; si no, hoy (en el mes de hoy) o el primero del mes con algo
   const delMes = [...porDia.keys()].filter((d) => d.startsWith(mes)).sort();
   const dia = o.dia?.startsWith(mes) ? o.dia : mes === hoy.slice(0, 7) ? hoy : (delMes[0] ?? `${mes}-01`);
+  // Sin un día tocado, los próximos (14/12, como antes del calendario): los que vencen hoy y en los 15 días siguientes
+  const conProximos = !verAtrasados && !o.dia;
+  const hasta = hastaProximos(hoy);
+  const proximos = abiertos.filter((m) => m.fechaProgramada >= hoy && m.fechaProgramada <= hasta).sort((x, y) => x.fechaProgramada.localeCompare(y.fechaProgramada));
   const mensaje = { plantilla: plantillas.mantenimiento, negocio: negocio.nombre };
-  const aqui = enlaceMes(mes, dia, verAtrasados);
+  const aqui = conProximos ? enlaceMes(mes) : enlaceMes(mes, dia, verAtrasados);
   // La fila abre la ficha del vehículo, donde están sus mantenimientos y su historia (30/11; antes, la del cliente)
   const aVehiculo = (m: MantenimientoPorAvisar) => (verClientes ? { href: conDesde(rutaVehiculo(m.clienteId, m.vehiculoId), aqui), etiqueta: etiquetaAbierto(m, hoy) } : {});
   const fila = (m: MantenimientoPorAvisar, conFecha: boolean) => (
@@ -113,9 +118,28 @@ async function calendario(o: { mes: string; dia: string | null; verAtrasados: bo
     <ListaDelDia titulo={`Atrasados (${atrasados.length})`} rojo>
       {atrasados.map((m) => fila(m, true))}
     </ListaDelDia>
+  ) : conProximos ? (
+    // Una tarjeta por día, la misma que al tocar un día (14/12, como Reservas): hoy siempre, y después los días con algo
+    <div className="flex flex-col gap-4">
+      {[...new Set([hoy, ...proximos.map((m) => m.fechaProgramada)])].sort().map((d) => (
+        <ListaDelDia key={d} titulo={tituloDelDia(d, hoy)} vacio="Ningún mantenimiento vence hoy.">
+          {(porDia.get(d) ?? []).map((m) => fila(m, false))}
+        </ListaDelDia>
+      ))}
+      {proximos.every((m) => m.fechaProgramada === hoy) && <p className="px-1 text-sm text-tinta-suave">Nada más en los próximos 15 días.</p>}
+    </div>
   ) : (
-    // Solo lo del día tocado (30/11): los puntos del mes dicen dónde hay algo
-    <ListaDelDia titulo={tituloDelDia(dia, hoy)} vacio="Ningún mantenimiento este día.">
+    // Lo del día tocado, y de vuelta a los próximos
+    <ListaDelDia
+      titulo={tituloDelDia(dia, hoy)}
+      vacio="Ningún mantenimiento este día."
+      accion={
+        <Link href={enlaceMes(mes)} scroll={false} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+          <ArrowLeftIcon />
+          Ver los próximos
+        </Link>
+      }
+    >
       {delDia.map((m) => fila(m, false))}
     </ListaDelDia>
   );
@@ -130,7 +154,7 @@ async function calendario(o: { mes: string; dia: string | null; verAtrasados: bo
         {/* El calendario común (30/11, el mismo de Reservas) */}
         <CalendarioMes
           mes={mes}
-          dia={verAtrasados ? null : dia}
+          dia={verAtrasados || conProximos ? null : dia}
           hoy={hoy}
           cuantos={(d) => porDia.get(d)?.length ?? 0}
           enlace={(m2, d2) => enlaceMes(m2, d2)}
@@ -224,7 +248,7 @@ function Acciones({ m, mensaje, puedeAgendar, conAviso, desde = RUTA, enTabla = 
         />
       )}
       {puedeAgendar && (
-        <Link href={conDesde(`/panel/agenda/nueva?${agendar.toString()}`, desde)} className={cn(buttonVariants({ variant: "outline" }))}>
+        <Link href={conDesde(`/panel/reservas/nueva?${agendar.toString()}`, desde)} className={cn(buttonVariants({ variant: "outline" }))}>
           <CalendarIcon />
           Reservar
         </Link>

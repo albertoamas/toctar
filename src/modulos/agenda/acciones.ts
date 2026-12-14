@@ -344,13 +344,13 @@ export async function agendarReserva(_previo: EstadoCliente, datos: FormData): P
   if (conNuevos || deInteresado) revalidatePath("/panel/clientes");
   if (recordatorioId) revalidatePath("/panel/mantenimientos");
   // La reserva vuelve a donde se empezó (pedido 43) y reemplaza al formulario en el historial: "atrás" no vuelve a él
-  redirect(conDesde(`/panel/agenda/${resultado.id}?agendada=1`, leerDesde(datos.get("volver"))), RedirectType.replace);
+  redirect(conDesde(`/panel/reservas/${resultado.id}?agendada=1`, leerDesde(datos.get("volver"))), RedirectType.replace);
 }
 
 /** Revalida lo que muestra una reserva (y lo que depende de ella) después de agendarla o cambiarla. */
 function despuesDeCambiar(id: number, clienteId: number, consultaId: number | null) {
-  revalidatePath("/panel/agenda");
-  revalidatePath(`/panel/agenda/${id}`);
+  revalidatePath("/panel/reservas");
+  revalidatePath(`/panel/reservas/${id}`);
   revalidatePath(`/panel/clientes/${clienteId}`, "layout"); // también las fichas de sus vehículos (pedido 51)
   if (consultaId) {
     revalidatePath("/panel/cotizaciones");

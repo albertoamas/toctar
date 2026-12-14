@@ -56,9 +56,9 @@ async function prepararDatos(info: TestInfo, rol: string): Promise<Ids> {
 /** Las pantallas del panel (§5 de C6), con los ids del recorrido. */
 const pantallas = (i: Ids) => [
   "/panel",
-  "/panel/agenda",
-  "/panel/agenda/nueva",
-  `/panel/agenda/${i.reserva}`,
+  "/panel/reservas",
+  "/panel/reservas/nueva",
+  `/panel/reservas/${i.reserva}`,
   "/panel/ordenes",
   `/panel/ordenes/${i.orden}`,
   `/panel/ordenes/${i.reserva}/recibir`,

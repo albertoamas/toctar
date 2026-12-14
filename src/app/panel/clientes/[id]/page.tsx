@@ -135,7 +135,7 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
                 )}
                 {/* La reserva directa lleva precios: la arma quien ve pagos (las demás salen de una cotización) */}
                 {reservarCliente && (
-                  <Link href={conDesde(`/panel/agenda/nueva?cliente=${c.id}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }), BOTON_PIE)}>
+                  <Link href={conDesde(`/panel/reservas/nueva?cliente=${c.id}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }), BOTON_PIE)}>
                     <CalendarPlusIcon />
                     <TextoAccion corto="Reservar">Nueva reserva</TextoAccion>
                   </Link>

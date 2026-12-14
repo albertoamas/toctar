@@ -99,7 +99,7 @@ async function Contenido() {
   const unoOVarios = <T,>(lista: T[], total: number, uno: (e: T) => Pendiente, varios: (primero: T) => Pendiente): Pendiente[] =>
     lista.length === 0 ? [] : total === 1 ? [uno(lista[0])] : [varios(lista[0])];
   const saldosPorAntiguedad = [...(saldos ?? [])].sort((x, y) => x.entregadoAt.getTime() - y.entregadoAt.getTime());
-  const reservarDe = (c: { id: number; cotizacionId: number }) => (ve("agenda") ? `/panel/agenda/nueva?cotizacion=${c.cotizacionId}` : `/panel/cotizaciones/${c.id}`);
+  const reservarDe = (c: { id: number; cotizacionId: number }) => (ve("agenda") ? `/panel/reservas/nueva?cotizacion=${c.cotizacionId}` : `/panel/cotizaciones/${c.id}`);
   const cobrarDe = (s: { id: number }) => enlaceTrabajo(s.id, "entregado", { ordenes: ve("ordenes"), agenda: ve("agenda") })?.href ?? "/panel/pagos";
   const atender: Pendiente[] = [
     ...unoOVarios(
@@ -150,7 +150,7 @@ async function Contenido() {
         accion: ve("agenda") ? "Reservar" : "Ver",
       }),
       (c) => ({
-        href: ve("agenda") ? "/panel/agenda" : "/panel/cotizaciones?vista=reservar",
+        href: ve("agenda") ? "/panel/reservas" : "/panel/cotizaciones?vista=reservar",
         icono: CalendarClockIcon,
         titulo: `${aceptadas?.length ?? 0} aceptadas sin fecha`,
         detalle: `La que más espera: ${c.cliente}`,
@@ -213,7 +213,7 @@ async function Contenido() {
               </Link>
             )}
             {ve("agenda") && (
-              <Link href={conDesde("/panel/agenda/nueva", INICIO)} className={cn(buttonVariants({ variant: "outline" }), !ve("cotizaciones") && "col-span-2")}>
+              <Link href={conDesde("/panel/reservas/nueva", INICIO)} className={cn(buttonVariants({ variant: "outline" }), !ve("cotizaciones") && "col-span-2")}>
                 <CalendarPlusIcon />
                 Nueva reserva
               </Link>
@@ -247,7 +247,7 @@ async function Contenido() {
         )}
         {ingresos && (
           <TarjetaNumero
-            href="/panel/agenda"
+            href="/panel/reservas"
             icono={CarFrontIcon}
             titulo="Llegan hoy"
             valor={llegaHoy}

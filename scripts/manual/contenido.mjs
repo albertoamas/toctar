@@ -144,7 +144,7 @@ export const CAPITULOS = [
             { en: enlace("Ver PDF", true), lado: "arriba", texto: "El PDF, como lo ve el cliente." },
             { en: boton("Opciones del PDF de la versión 2"), lado: "arriba", texto: "Los tres puntos: compartir el archivo o descargarlo." },
             { en: titulo("Versiones"), texto: "Cada versión, de la más nueva a la más vieja. La reemplazada queda en gris." },
-            { en: enlace("Reservar en Agenda", true), texto: "Aceptada: el paso siguiente es reservarle un día." },
+            { en: enlace("Reservar", true), texto: "Aceptada: el paso siguiente es reservarle un día." },
             { en: boton("Más", true), lado: "arriba", texto: "Nueva versión, Rechazar o Volver a pendiente." },
           ],
         },
@@ -162,7 +162,7 @@ export const CAPITULOS = [
         intro: "La reserva aparta unas fechas para un vehículo. Sale de una cotización aceptada, o directa, sin cotización.",
         captura: {
           id: "12-agenda",
-          ruta: "/panel/agenda?semana=2026-11-09&dia=2026-11-11",
+          ruta: "/panel/reservas?semana=2026-11-09&dia=2026-11-11",
           marcas: [
             { en: enlace("Nueva reserva", true), texto: "Una reserva nueva." },
             { en: titulo("Por reservar (2)"), texto: "Por reservar: las cotizaciones aceptadas que todavía no tienen día." },
@@ -171,9 +171,9 @@ export const CAPITULOS = [
           ],
         },
         pasos: [
-          "Desde una cotización aceptada, <span class='boton rojo'>Reservar en Agenda</span>. O <span class='boton rojo'>Nueva reserva</span> desde Agenda, Inicio o la ficha del cliente.",
+          "Desde una cotización aceptada, <span class='boton rojo'>Reservar</span>. O <span class='boton rojo'>Nueva reserva</span> desde Agenda, Inicio o la ficha del cliente.",
           "Son cinco pasos: cliente, vehículo, servicios (una de sus cotizaciones o <b>Reserva sin cotización</b>), fecha y adelanto.",
-          "Las entregadas no van en la Agenda: están en Taller → Entregadas.",
+          "Las entregadas no van en Reservas: están en Taller → Entregadas.",
           "El adelanto, en su paso: <b>¿Dejó adelanto?</b> Con <b>Sí</b>, el monto que trae el cliente (el sugerido, más o el total), cómo pagó y la foto del comprobante; con <b>No</b>, no se registra nada.",
         ],
       },
@@ -185,7 +185,7 @@ export const CAPITULOS = [
         captura: {
           id: "13-reserva",
           alto: 1100,
-          ruta: "/panel/agenda/10",
+          ruta: "/panel/reservas/10",
           marcas: [
             { en: { css: "a[href*='/recibir']" }, texto: "Recibir vehículo: desde el día de ingreso." },
             { en: boton("Más", true), lado: "arriba", texto: "Reprogramar (otras fechas) o Cancelar reserva, con el motivo." },
@@ -212,7 +212,7 @@ export const CAPITULOS = [
           ver: titulo("Checklist"),
         },
         pasos: [
-          "En Agenda o en Inicio, abre la reserva del día y toca <span class='boton rojo'>Recibir vehículo</span>.",
+          "En Reservas o en Inicio, abre la reserva del día y toca <span class='boton rojo'>Recibir vehículo</span>.",
           "Revisa cada parte: <span class='boton'>Bien</span> o <span class='boton'>Detalle</span>. No se recibe sin revisar todas.",
           "En <b>Observaciones</b> va lo que no está en la lista: lo que deja el cliente, lo que pidió.",
           "El cliente firma con el dedo en <b>Firma del cliente</b>: confirma que el vehículo llega como dice el checklist. Si no puede firmar, marca <b>El cliente no puede firmar</b> y escribe el motivo.",
@@ -461,7 +461,7 @@ export const PERMISOS = {
   columnas: ["Taller", "Atención", "Todo", "Dueño"],
   filas: [
     ["Inicio", "sí", "sí", "sí", "sí"],
-    ["Agenda y Taller (recibir, trabajar, avisar, entregar)", "sí", "sí", "sí", "sí"],
+    ["Reservas y Taller (recibir, trabajar, avisar, entregar)", "sí", "sí", "sí", "sí"],
     ["Clientes", "", "sí", "sí", "sí"],
     ["Cotizaciones (y ver precios)", "", "sí", "sí", "sí"],
     ["Pagos: cobrar y Saldos pendientes", "", "sí", "sí", "sí"],

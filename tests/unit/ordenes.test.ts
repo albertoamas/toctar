@@ -168,20 +168,20 @@ test("entrega y adicionales: entrega el dueño o el encargado con Órdenes; los 
 });
 
 test("un trabajo se abre en su orden si ya se recibió y quien mira ve órdenes; si no, en su reserva (C5 §0)", () => {
-  expect(rutaTrabajo(7, "agendado", true)).toBe("/panel/agenda/7");
-  expect(rutaTrabajo(7, "cancelado", true)).toBe("/panel/agenda/7");
+  expect(rutaTrabajo(7, "agendado", true)).toBe("/panel/reservas/7");
+  expect(rutaTrabajo(7, "cancelado", true)).toBe("/panel/reservas/7");
   for (const estado of ["recibido", "en_proceso", "listo", "entregado"] as const) {
     expect(rutaTrabajo(7, estado, true)).toBe("/panel/ordenes/7");
-    expect(rutaTrabajo(7, estado, false)).toBe("/panel/agenda/7");
+    expect(rutaTrabajo(7, estado, false)).toBe("/panel/reservas/7");
   }
 });
 
 test("el enlace a un trabajo dice a dónde va, y no se ofrece si quien mira no puede abrirlo", () => {
   const todo = { ordenes: true, agenda: true };
   expect(enlaceTrabajo(7, "entregado", todo)).toEqual({ href: "/panel/ordenes/7", texto: "Ver la orden" });
-  expect(enlaceTrabajo(7, "agendado", todo)).toEqual({ href: "/panel/agenda/7", texto: "Ver la reserva" });
+  expect(enlaceTrabajo(7, "agendado", todo)).toEqual({ href: "/panel/reservas/7", texto: "Ver la reserva" });
   // Sin "Órdenes", la recibida se ve como reserva; sin "Agenda" tampoco, no hay enlace
-  expect(enlaceTrabajo(7, "entregado", { ordenes: false, agenda: true })).toEqual({ href: "/panel/agenda/7", texto: "Ver la reserva" });
+  expect(enlaceTrabajo(7, "entregado", { ordenes: false, agenda: true })).toEqual({ href: "/panel/reservas/7", texto: "Ver la reserva" });
   expect(enlaceTrabajo(7, "entregado", { ordenes: false, agenda: false })).toBeNull();
   // Con "Órdenes" y sin "Agenda": la orden sí, la reserva no
   expect(enlaceTrabajo(7, "listo", { ordenes: true, agenda: false })).toEqual({ href: "/panel/ordenes/7", texto: "Ver la orden" });

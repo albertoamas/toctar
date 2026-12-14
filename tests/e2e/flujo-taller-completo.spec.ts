@@ -34,7 +34,7 @@ test("del día de ingreso al próximo mantenimiento agendado", async ({ page }, 
 
   // 1. El dueño recibe el vehículo (el checklist, todo bien); no se asigna a nadie (pedido 32)
   await ingresarComoDueno(page);
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   await page.getByRole("link", { name: "Recibir vehículo" }).click();
   await expect(page.getByRole("heading", { name: "Checklist" })).toBeVisible();
   const recepcion = page.getByRole("form", { name: "Recibir vehículo" });
@@ -100,7 +100,7 @@ test("del día de ingreso al próximo mantenimiento agendado", async ({ page }, 
   await page.getByLabel("Ingresa el").fill(d);
   await sinAdelantoEnReserva(page);
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
   const reservaId = Number(new URL(page.url()).pathname.split("/").at(-1));
 
   const [r] = await consultar<{ estado: string; trabajo: number; cliente: number }>(

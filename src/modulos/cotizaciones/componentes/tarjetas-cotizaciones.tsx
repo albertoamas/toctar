@@ -43,7 +43,7 @@ export function TarjetasCotizaciones({ cotizaciones, umbral, desde, conReservar 
             hoy={hoy}
             ahora={ahora}
             href={conDesde(`/panel/cotizaciones/${c.id}`, desde)}
-            reservar={conReservar && c.sinFecha ? conDesde(`/panel/agenda/nueva?cotizacion=${c.cotizacionId}`, desde) : null}
+            reservar={conReservar && c.sinFecha ? conDesde(`/panel/reservas/nueva?cotizacion=${c.cotizacionId}`, desde) : null}
           />
         </li>
       ))}

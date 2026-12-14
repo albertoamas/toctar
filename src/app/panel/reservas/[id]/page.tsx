@@ -42,17 +42,17 @@ export const metadata: Metadata = { title: "Reserva" };
 // sus modales, y "Registrar pago" sin fondo en la cabecera de Pagos.
 // C6 (sistema-del-panel.md §2, "Principal y datos"): los montos en la columna ancha; los datos y la nota, cada uno con su
 // título arriba de su tarjeta, en la angosta. Sin Pagos no hay montos: los datos toman el lugar y no queda un hueco.
-export default function PaginaReserva({ params, searchParams }: PageProps<"/panel/agenda/[id]">) {
+export default function PaginaReserva({ params, searchParams }: PageProps<"/panel/reservas/[id]">) {
   return (
     <PaginaPanel tipo="ficha">
-      <Suspense fallback={<Cargando volver={{ href: "/panel/agenda", texto: "Reservas" }} />}>
+      <Suspense fallback={<Cargando volver={{ href: "/panel/reservas", texto: "Reservas" }} />}>
         <Detalle params={params} searchParams={searchParams} />
       </Suspense>
     </PaginaPanel>
   );
 }
 
-async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[id]">, "params" | "searchParams">) {
+async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/reservas/[id]">, "params" | "searchParams">) {
   const usuario = await exigirModulo("agenda");
   const [{ id }, parametros] = await Promise.all([params, searchParams]);
   const { agendada } = parametros;
@@ -72,8 +72,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
   const verOrdenes = puedeVerModulo(usuario, "ordenes");
   const orden = esOrden(r.estado);
   // Pedido 43: "Volver" a la pantalla de la que se vino; los enlaces que salen de aquí dicen que vienen de esta reserva
-  const volver = volverDesde(parametros.volver, { href: "/panel/agenda", texto: "Reservas" }, usuario);
-  const desdeAqui = aqui(`/panel/agenda/${r.id}`, parametros);
+  const volver = volverDesde(parametros.volver, { href: "/panel/reservas", texto: "Reservas" }, usuario);
+  const desdeAqui = aqui(`/panel/reservas/${r.id}`, parametros);
 
   const detalle = detalleVehiculo(r);
   // Los días con su nombre (recorrido visual del 20/11): "11/12/2026" obligaba a pensar qué día era

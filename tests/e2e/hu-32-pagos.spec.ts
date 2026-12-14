@@ -35,7 +35,7 @@ test("registrar un pago con comprobante, no pasar el saldo y anular con motivo",
   await ingresar(page, `caja-hu32-${s}`, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
 
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   await expect(saldo(page)).toHaveText("350 Bs");
   await page.getByRole("button", { name: "Registrar pago" }).click();
   const form = page.getByRole("form", { name: "Registrar pago" });
@@ -148,7 +148,7 @@ test("pagada por completo no ofrece más pagos; sin Pagos no se ven montos", asy
   await crearUsuario({ usuario: `caja2-hu32-${s}`, nombre: "Encargado de caja", contrasena: "encargado-123", rol: "encargado", permisos: ["agenda", "pagos"] });
   await ingresar(page, `caja2-hu32-${s}`, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   await expect(page.getByText("Pagado por completo.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Registrar pago" })).toHaveCount(0);
 
@@ -157,7 +157,7 @@ test("pagada por completo no ofrece más pagos; sin Pagos no se ven montos", asy
   await crearUsuario({ usuario: `agenda-hu32-${s}`, nombre: "Encargado de agenda", contrasena: "encargado-123", rol: "encargado", permisos: ["agenda", "clientes"] });
   await ingresar(page, `agenda-hu32-${s}`, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   await expect(page.getByRole("heading", { name: placa })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pagos" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Registrar pago" })).toHaveCount(0);
@@ -182,7 +182,7 @@ test("se cobra el total de una vez: antes de llegar es adelanto; al retirar, sal
   await expect(page).toHaveURL(/\/panel$/);
 
   // La reserva sin adelanto: el cliente paga todo antes de traer el vehículo
-  await page.goto(`/panel/agenda/${reservaId}`);
+  await page.goto(`/panel/reservas/${reservaId}`);
   await page.getByRole("button", { name: "Registrar pago" }).click();
   let form = page.getByRole("form", { name: "Registrar pago" });
   await expect(form.getByLabel("Monto")).toHaveValue("500");

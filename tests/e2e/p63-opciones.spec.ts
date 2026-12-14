@@ -85,7 +85,7 @@ test("con opciones: desde la más barata, no se reserva sin elegir, Aceptó crea
   expect(grupos.map((g) => g.grupo)).toEqual([null, 1, 1, 1]);
 
   // Nueva reserva no la toma sin elegir la opción (R8)
-  await page.goto(`/panel/agenda/nueva?cotizacion=${v1.id}`);
+  await page.goto(`/panel/reservas/nueva?cotizacion=${v1.id}`);
   await expect(page.getByText(/Esa cotización tiene opciones: primero marca en ella qué opción eligió/)).toBeVisible();
 
   // "Aceptó" pregunta qué opción eligió; con 2 años queda la versión 2, aceptada, con el lavado y esa opción
@@ -117,7 +117,7 @@ test("con opciones: desde la más barata, no se reserva sin elegir, Aceptó crea
   expect(respuesta.headers().location).toContain(`/c/${v2.enlace}`);
 
   // Ya se reserva: Nueva reserva la toma con el total de la opción elegida
-  await page.goto(`/panel/agenda/nueva?cotizacion=${v2.id}`);
+  await page.goto(`/panel/reservas/nueva?cotizacion=${v2.id}`);
   await expect(page.getByText("1500 Bs", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
   // Volver a pendiente (sin reserva) regresa a la versión con las opciones (R9)

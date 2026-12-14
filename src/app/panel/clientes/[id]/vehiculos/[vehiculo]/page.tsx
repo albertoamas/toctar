@@ -131,7 +131,7 @@ async function Ficha({ params, searchParams }: Pick<PageProps<"/panel/clientes/[
                   </Link>
                 )}
                 {reservar && (
-                  <Link href={conDesde(`/panel/agenda/nueva?cliente=${v.dueno.id}&vehiculo=${v.id}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }), "max-sm:h-12 max-sm:flex-1")}>
+                  <Link href={conDesde(`/panel/reservas/nueva?cliente=${v.dueno.id}&vehiculo=${v.id}`, desdeAqui)} className={cn(buttonVariants({ variant: "outline" }), "max-sm:h-12 max-sm:flex-1")}>
                     <CalendarPlusIcon />
                     <TextoAccion corto="Reservar">Nueva reserva</TextoAccion>
                   </Link>

@@ -50,6 +50,9 @@ const nextConfig: NextConfig = {
       { source: "/panel/consultas/nueva", destination: "/panel/cotizaciones/nueva", permanent: true },
       { source: "/panel/consultas/:id(\\d+)/cotizar", destination: "/panel/cotizaciones/:id", permanent: true },
       { source: "/panel/consultas/:id(\\d+)", destination: "/panel/cotizaciones/:id", permanent: true },
+      // 14/12: la Agenda se llama Reservas desde el 23/11; la dirección también (la app instalada y los favoritos siguen)
+      { source: "/panel/agenda", destination: "/panel/reservas", permanent: true },
+      { source: "/panel/agenda/:ruta*", destination: "/panel/reservas/:ruta*", permanent: true },
     ];
   },
   async headers() {

@@ -43,7 +43,7 @@ export const esOrden = (estado: EstadoTrabajo) => estaAbierta(estado) || estado 
  * a la reserva, que le dice "Esta reserva ya es una orden". Para cualquier lista que muestre trabajos.
  */
 export function rutaTrabajo(id: number, estado: EstadoTrabajo, verOrdenes: boolean) {
-  return verOrdenes && esOrden(estado) ? (`/panel/ordenes/${id}` as const) : (`/panel/agenda/${id}` as const);
+  return verOrdenes && esOrden(estado) ? (`/panel/ordenes/${id}` as const) : (`/panel/reservas/${id}` as const);
 }
 
 /**

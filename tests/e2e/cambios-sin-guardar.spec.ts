@@ -91,7 +91,7 @@ test("en el menú del celular, salir con cambios pregunta y el menú se cierra",
   await expect(pregunta).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Menú" })).toHaveCount(0);
   await pregunta.getByRole("button", { name: "Salir sin guardar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda$/);
+  await expect(page).toHaveURL(/\/panel\/reservas$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

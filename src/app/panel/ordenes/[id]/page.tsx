@@ -74,7 +74,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   // Todavía es una reserva (o se canceló): se ve en la agenda, si quien entra la ve
   if (!esOrden(o.estado)) {
     if (!verAgenda) notFound();
-    redirect(conDesde(`/panel/agenda/${o.id}`, leerDesde(parametros.volver)));
+    redirect(conDesde(`/panel/reservas/${o.id}`, leerDesde(parametros.volver)));
   }
   const verFicha = puedeVerModulo(usuario, "clientes");
   // Pedido 43: "Volver" a la pantalla de la que se vino; los enlaces que salen de aquí dicen que vienen de esta orden
