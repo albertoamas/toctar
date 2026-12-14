@@ -74,17 +74,20 @@ test("la agenda muestra las reservas que llegan cada día y un día libre lleva 
   void domingo;
 });
 
-test("las reservas arrancan hoy y lo marcan; lo que está en el taller va en Taller", async ({ page }) => {
+test("las reservas arrancan en las próximas y Hoy marca el día; lo que está en el taller va en Taller", async ({ page }) => {
   await ingresarComoDueno(page);
   await page.goto("/panel/reservas");
   await expect(page.getByRole("heading", { level: 1, name: "Reservas" })).toBeVisible();
-  // Hoy, marcado en el calendario y con su lista al costado (o debajo)
-  await expect(page.getByRole("region", { name: /^Hoy, / })).toBeVisible();
-  // Otro mes y "Hoy" vuelve
+  // Al entrar, las próximas: hoy y los 15 días siguientes (14/12, como antes del calendario)
+  await expect(page.getByRole("region", { name: "Próximas" })).toBeVisible();
+  // Otro mes y "Hoy" lleva al día de hoy, con su lista al costado (o debajo)
   await page.getByRole("link", { name: "Mes siguiente" }).click();
   await expect(page).toHaveURL(/\?mes=\d{4}-\d{2}$/);
   await page.getByRole("link", { name: "Hoy", exact: true }).click();
   await expect(page.getByRole("region", { name: /^Hoy, / })).toBeVisible();
+  // "Ver las próximas" vuelve a ellas
+  await page.getByRole("link", { name: "Ver las próximas" }).click();
+  await expect(page.getByRole("region", { name: "Próximas" })).toBeVisible();
   // Lo que está en el taller ya no se resume aquí (30/11): se trabaja en Taller
   await expect(page.getByText(/^En el taller: /)).toHaveCount(0);
   // Las entregadas no se ven (pedido 55): son solo las que vienen
