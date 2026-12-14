@@ -90,6 +90,11 @@ test("las reservas arrancan en las próximas y Hoy marca el día; lo que está e
   await page.getByRole("link", { name: "Ver las próximas" }).click();
   await expect(page).not.toHaveURL(/dia=/);
   await expect(page.getByRole("link", { name: "Ver las próximas" })).toHaveCount(0);
+  // Tocar otra vez el día marcado también vuelve a ellas
+  await page.getByRole("link", { name: "Hoy", exact: true }).click();
+  await expect(page).toHaveURL(/dia=/);
+  await page.getByRole("link", { name: /^\d+, hoy/ }).click();
+  await expect(page).not.toHaveURL(/dia=/);
   // Lo que está en el taller ya no se resume aquí (30/11): se trabaja en Taller
   await expect(page.getByText(/^En el taller: /)).toHaveCount(0);
   // Las entregadas no se ven (pedido 55): son solo las que vienen

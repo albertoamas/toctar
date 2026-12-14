@@ -77,7 +77,8 @@ export function CalendarioMes({ mes, dia, hoy, cuantos, sigue = () => false, cer
           return (
             <Link
               key={d}
-              href={enlace(mes, d)}
+              // El día marcado, otra vez: lo suelta y vuelve a las próximas (14/12)
+              href={elegido ? enlace(mes) : enlace(mes, d)}
               scroll={false}
               aria-current={elegido ? "date" : undefined}
               aria-label={`${Number(d.slice(8))}${esHoy ? ", hoy" : ""}${n ? `, ${nombre(n)}` : sinAbrir ? ", cerrado" : ""}`}

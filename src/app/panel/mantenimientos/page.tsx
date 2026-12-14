@@ -2,7 +2,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { CalendarIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowLeftIcon, CalendarIcon, TriangleAlertIcon } from "lucide-react";
 import { AvisarPorWhatsApp } from "@/componentes/panel/avisar-whatsapp";
 import { CalendarioMes, FranjaCalendario, leerDia, leerMes, ListaDelDia, tituloDelDia } from "@/componentes/panel/calendario-mes";
 import { Cargando } from "@/componentes/panel/cargando";
@@ -134,7 +134,8 @@ async function calendario(o: { mes: string; dia: string | null; verAtrasados: bo
       titulo={tituloDelDia(dia, hoy)}
       vacio="Ningún mantenimiento este día."
       accion={
-        <Link href={enlaceMes(mes)} scroll={false} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+        <Link href={enlaceMes(mes)} scroll={false} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+          <ArrowLeftIcon />
           Ver los próximos
         </Link>
       }

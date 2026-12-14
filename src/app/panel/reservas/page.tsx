@@ -3,7 +3,7 @@ import { TextoAccion } from "@/componentes/panel/texto-accion";
 import Link from "next/link";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { CalendarClockIcon, ClipboardCheckIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowLeftIcon, CalendarClockIcon, ClipboardCheckIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import { BarraLista, ResumenLista } from "@/componentes/panel/barra-lista";
 import { Buscador } from "@/componentes/panel/buscador";
 import { Cargando } from "@/componentes/panel/cargando";
@@ -209,7 +209,8 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
           <span className="flex flex-wrap items-center gap-2">
             {reservar}
             {/* De vuelta a las próximas (14/12) */}
-            <Link href={enlace(mes)} scroll={false} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+            <Link href={enlace(mes)} scroll={false} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              <ArrowLeftIcon />
               Ver las próximas
             </Link>
           </span>
