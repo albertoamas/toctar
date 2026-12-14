@@ -8,7 +8,7 @@ import { exigirModulo } from "@/lib/sesion";
 import { BurbujaMensaje } from "@/modulos/configuracion/componentes/burbuja-mensaje";
 import { EditorPlantilla } from "@/modulos/configuracion/componentes/editor-plantilla";
 import { obtenerDatosPublicos, obtenerPlantillas } from "@/modulos/configuracion/consultas";
-import { CLAVES_PLANTILLA, PLANTILLAS } from "@/modulos/configuracion/plantillas";
+import { PLANTILLAS, type ClavePlantilla } from "@/modulos/configuracion/plantillas";
 import { mensajeDeEjemplo } from "@/modulos/ordenes/mensajes";
 
 export const metadata: Metadata = { title: "Mensajes" };
@@ -16,6 +16,10 @@ export const metadata: Metadata = { title: "Mensajes" };
 // HU-40: los mensajes de WhatsApp que se envían desde la orden, los saldos y los mantenimientos. Solo el dueño.
 // Pulido 13.28: una ficha. Cada mensaje se lee como le llega al cliente (con datos de ejemplo) y se edita en su modal.
 // Antes eran tres editores abiertos (3,5 pantallas en el celular) y un párrafo que explicaba los campos.
+
+// En el orden del trabajo (12/12): se cotiza, queda listo, queda un saldo y vuelve al mantenimiento. Aquí y no en
+// PLANTILLAS: el orden de sus claves arma la restricción de la base, y cambiarlo pediría una migración.
+const ORDEN = ["cotizacion", "listo", "saldo", "mantenimiento"] as const satisfies readonly ClavePlantilla[];
 
 const VOLVER = { href: "/panel/configuracion", texto: "Configuración" } as const;
 
@@ -35,8 +39,9 @@ async function Contenido() {
   return (
     <>
       <EncabezadoPagina titulo="Mensajes" volver={VOLVER} />
-      <PartesIguales enTres>
-        {CLAVES_PLANTILLA.map((c) => (
+      {/* Cuatro: de a dos (12/12; de a tres, quedaba una sola abajo) */}
+      <PartesIguales>
+        {ORDEN.map((c) => (
           <SeccionConEditar
             key={c}
             // Otro prefijo que el del campo del editor ("mensaje-listo"): no se mezclan sus ids

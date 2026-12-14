@@ -152,15 +152,12 @@ export function EditorPlantilla({ clave, guardado: inicial, negocio }: Props) {
             {guardando ? "Guardando…" : "Guardar mensaje"}
           </Button>
           <CancelarModal />
-          <Button
-            type="button"
-            variant="accion"
-            className="ml-auto"
-            disabled={enviando || (texto === original && guardado === original)}
-            onClick={() => setConfirmar(true)}
-          >
-            {restaurando ? "Volviendo…" : "Volver al texto original"}
-          </Button>
+          {/* Solo si el mensaje ya no es el original (12/12): apagado y siempre a la vista, era una fila de más */}
+          {(restaurando || texto !== original || guardado !== original) && (
+            <Button type="button" variant="accion" className="ml-auto" disabled={enviando} onClick={() => setConfirmar(true)}>
+              {restaurando ? "Volviendo…" : "Volver al texto original"}
+            </Button>
+          )}
         </PieModal>
       </form>
       <ModalFormulario titulo="¿Volver al texto original?" abierto={confirmar} alCambiar={setConfirmar}>
