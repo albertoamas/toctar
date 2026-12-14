@@ -119,9 +119,15 @@ async function calendario(o: { mes: string; dia: string | null; verAtrasados: bo
       {atrasados.map((m) => fila(m, true))}
     </ListaDelDia>
   ) : conProximos ? (
-    <ListaDelDia titulo="Próximos" vacio="Ningún mantenimiento vence en los próximos 15 días.">
-      {proximos.map((m) => fila(m, true))}
-    </ListaDelDia>
+    // Una tarjeta por día, la misma que al tocar un día (14/12, como Reservas): hoy siempre, y después los días con algo
+    <div className="flex flex-col gap-4">
+      {[...new Set([hoy, ...proximos.map((m) => m.fechaProgramada)])].sort().map((d) => (
+        <ListaDelDia key={d} titulo={tituloDelDia(d, hoy)} vacio="Ningún mantenimiento vence hoy.">
+          {(porDia.get(d) ?? []).map((m) => fila(m, false))}
+        </ListaDelDia>
+      ))}
+      {proximos.every((m) => m.fechaProgramada === hoy) && <p className="px-1 text-sm text-tinta-suave">Nada más en los próximos 15 días.</p>}
+    </div>
   ) : (
     // Lo del día tocado, y de vuelta a los próximos
     <ListaDelDia

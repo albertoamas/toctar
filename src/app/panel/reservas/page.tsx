@@ -130,9 +130,18 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
   const conAlgo = [...new Set(datos.reservas.map((r) => r.inicio))].filter((d) => d.startsWith(mes)).sort();
   const dia = props.dia?.startsWith(mes) ? props.dia : mes === hoy.slice(0, 7) ? hoy : (conAlgo[0] ?? primero);
   const aquiDia = conProximas ? enlace(mes) : enlace(mes, dia, ver);
-  const fila = (r: ReservaTablero, conFecha: boolean) => (
-    <FilaReserva key={r.id} r={r} hoy={hoy} conFecha={conFecha} conOrdenes={conOrdenes} recibe={recibe} desde={desde} sigue={!conFecha && r.inicio < dia} />
+  const fila = (r: ReservaTablero, conFecha: boolean, delDia = dia) => (
+    <FilaReserva key={r.id} r={r} hoy={hoy} conFecha={conFecha} conOrdenes={conOrdenes} recibe={recibe} desde={desde} sigue={!conFecha && r.inicio < delDia} />
   );
+  // Reservar un día: desde hoy, y si el taller abre
+  const reservarDia = (d: string) =>
+    d >= hoy &&
+    !cerrado(d) && (
+      <Link href={conDesde(`/panel/reservas/nueva?fecha=${d}`, aquiDia)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+        <PlusIcon />
+        Reservar este día
+      </Link>
+    );
   const ahora = new Date();
   const filaPorReservar = (c: FilaCotizacion) => ({
     href: conDesde(`/panel/reservas/nueva?cotizacion=${c.cotizacionId}`, aquiDia),
@@ -177,20 +186,22 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
       </ListaDelDia>
     );
   } else if (conProximas) {
+    // Una tarjeta por día, la misma que al tocar un día (14/12): hoy siempre, y después solo los días con algo. Una reserva
+    // de varios días, solo el día que llega (dice hasta cuándo)
+    const dias = [...new Set([hoy, ...proximas.map((r) => r.inicio)])].sort();
     lista = (
-      <ListaDelDia titulo="Próximas" vacio="Ninguna reserva en los próximos 15 días.">
-        {proximas.map((r) => fila(r, true))}
-      </ListaDelDia>
+      <div className="flex flex-col gap-4">
+        {dias.map((d) => (
+          <ListaDelDia key={d} titulo={tituloDelDia(d, hoy)} accion={reservarDia(d)} vacio={cerrado(d) ? "El taller no abre hoy." : "Ninguna reserva hoy."}>
+            {proximas.filter((r) => r.inicio === d).map((r) => fila(r, false, d))}
+          </ListaDelDia>
+        ))}
+        {dias.length === 1 && <p className="px-1 text-sm text-tinta-suave">Nada más en los próximos 15 días.</p>}
+      </div>
     );
   } else {
     const delDia = [...llegan(dia), ...siguen(dia)];
-    // Reservar ese día: desde hoy, y si el taller abre
-    const reservar = dia >= hoy && !cerrado(dia) && (
-      <Link href={conDesde(`/panel/reservas/nueva?fecha=${dia}`, aquiDia)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-        <PlusIcon />
-        Reservar este día
-      </Link>
-    );
+    const reservar = reservarDia(dia);
     lista = (
       <ListaDelDia
         titulo={tituloDelDia(dia, hoy)}
