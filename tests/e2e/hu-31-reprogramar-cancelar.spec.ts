@@ -40,7 +40,7 @@ test("reprogramar mueve la reserva a otras fechas (sin espacio ni límite por d�
   await reserva(`MV31${s}2`, d10, d10);
 
   await ingresarComoDueno(page);
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   // Desde "Más" (pulido 10.3)
   await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("menuitem", { name: "Reprogramar" }).click();
@@ -89,7 +89,7 @@ test("cancelar pide motivo, deja los pagos, libera su lugar y la consulta pasa a
   await consultar("insert into pago (trabajo_id, monto, metodo, tipo, fecha, created_by) select $1, 150, 'efectivo', 'adelanto', (now() at time zone 'America/La_Paz')::date, created_by from trabajo where id = $1", [id]);
 
   await ingresarComoDueno(page);
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   // Desde "Más" (pulido 10.3)
   await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("menuitem", { name: "Cancelar reserva" }).click();
@@ -123,13 +123,13 @@ test("cancelar pide motivo, deja los pagos, libera su lugar y la consulta pasa a
   await page.getByRole("button", { name: "Sí, volver a pendiente" }).click();
   await expect(page.getByText("La cotización volvió a pendiente.")).toBeVisible();
   await page.getByRole("button", { name: "Aceptó", exact: true }).click();
-  await page.getByRole("link", { name: "Reservar en Agenda" }).click();
+  await page.getByRole("link", { name: "Reservar", exact: true }).click();
   const d30 = await dia(info, 30);
   await page.getByLabel("Ingresa el").fill(d30);
   await page.getByLabel("Entrega aproximada").fill(d30);
   await sinAdelantoEnReserva(page);
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
   const [otra] = await consultar<{ reservas: number; cotizacion: string }>(
     "select count(*)::int as reservas, (select estado from cotizacion where id = $1) as cotizacion from trabajo where cotizacion_id = $1",
     [c.cotizacion],

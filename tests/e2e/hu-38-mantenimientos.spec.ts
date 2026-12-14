@@ -109,13 +109,13 @@ test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la 
   await expect(page.getByRole("list", { name: "Mantenimientos" }).getByRole("listitem")).toContainText("No le interesa");
   // Cerrado, ya no se agenda desde un enlace viejo
   const [{ clienteN, vehiculoN }] = await consultar<{ clienteN: number; vehiculoN: number }>("select cliente_id as \"clienteN\", vehiculo_id as \"vehiculoN\" from recordatorio_mantenimiento where id = $1", [noQuiere]);
-  await page.goto(`/panel/agenda/nueva?cliente=${clienteN}&vehiculo=${vehiculoN}&recordatorio=${noQuiere}`);
+  await page.goto(`/panel/reservas/nueva?cliente=${clienteN}&vehiculo=${vehiculoN}&recordatorio=${noQuiere}`);
   await expect(page.getByText("Ese mantenimiento ya se reservó o se cerró.")).toBeVisible();
 
   // Reservar: una reserva directa del cliente y su vehículo, con el aviso del mantenimiento (ya avisado: en "Avisados")
   await verAtrasados(page);
   await filaV.getByRole("link", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(new RegExp(`/panel/agenda/nueva\\?cliente=${clienteV}&vehiculo=\\d+&recordatorio=${vencido}(?:[?&]volver=[^&#]*)?$`));
+  await expect(page).toHaveURL(new RegExp(`/panel/reservas/nueva\\?cliente=${clienteV}&vehiculo=\\d+&recordatorio=${vencido}(?:[?&]volver=[^&#]*)?$`));
   // El mantenimiento que se agenda, con su vencimiento en una insignia (pulido 10.2)
   // Solo lo visible: Next deja la página de Mantenimientos oculta en el documento, con el mismo texto
   await expect(page.getByText("Mantenimiento de Pulido y nano cerámico", { exact: true }).filter({ visible: true })).toBeVisible();
@@ -136,7 +136,7 @@ test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la 
   await page.getByLabel("Ingresa el").fill(await diaPropio(info));
   await sinAdelantoEnReserva(page);
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
   const reservaId = Number(new URL(page.url()).pathname.split("/").at(-1));
   expect(await estadoDe(vencido)).toMatchObject({ estado: "agendado", trabajo: reservaId });
 
@@ -150,10 +150,10 @@ test("vencidos y próximos; avisar, no le interesa y reservar (y al cancelar la 
   await expect(delCliente).toContainText("Pulido y nano cerámico");
   await expect(delCliente).toContainText("Reservado");
   // La fila entera abre su reserva (26/11)
-  await expect(delCliente.getByRole("link", { name: "Pulido y nano cerámico: ver la reserva" })).toHaveAttribute("href", conVolver(`/panel/agenda/${reservaId}`));
+  await expect(delCliente.getByRole("link", { name: "Pulido y nano cerámico: ver la reserva" })).toHaveAttribute("href", conVolver(`/panel/reservas/${reservaId}`));
 
   // Si la reserva se cancela, el mantenimiento vuelve a la lista como estaba: avisado
-  await page.goto(`/panel/agenda/${reservaId}`);
+  await page.goto(`/panel/reservas/${reservaId}`);
   // Desde "Más" (pulido 10.3)
   await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("menuitem", { name: "Cancelar reserva" }).click();
@@ -191,7 +191,7 @@ test("solo con Mantenimientos se entra; sin Agenda y Pagos no se agenda; el perf
   await expect(page).toHaveURL(/\/panel\/sin-acceso$/);
   // Con un enlace de "Reservar" (de otra persona), se dice por qué no
   const [{ vehiculoId }] = await consultar<{ vehiculoId: number }>('select vehiculo_id as "vehiculoId" from recordatorio_mantenimiento where id = $1', [id]);
-  await page.goto(`/panel/agenda/nueva?cliente=${clienteId}&vehiculo=${vehiculoId}&recordatorio=${id}`);
+  await page.goto(`/panel/reservas/nueva?cliente=${clienteId}&vehiculo=${vehiculoId}&recordatorio=${id}`);
   await expect(page.getByText("Los mantenimientos los reserva el dueño o quien tiene «Mantenimientos».")).toBeVisible();
 
   await page.context().clearCookies();

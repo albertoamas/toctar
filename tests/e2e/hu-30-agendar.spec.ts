@@ -68,7 +68,7 @@ test("desde la cotización: la versión y la cotización quedan aceptadas, las l
   await ingresarComoDueno(page);
   await page.goto(`/panel/cotizaciones/${consultaId}`);
   await expect(page.getByRole("button", { name: "Aceptó", exact: true })).toBeVisible();
-  await page.goto(`/panel/agenda/nueva?cotizacion=${cotizacionId}&fecha=${dia}`);
+  await page.goto(`/panel/reservas/nueva?cotizacion=${cotizacionId}&fecha=${dia}`);
 
   // La entrega sugerida usa la duración del servicio (2 días: sale al día siguiente)
   await expect(page.getByLabel("Ingresa el")).toHaveValue(dia);
@@ -107,7 +107,7 @@ test("desde la cotización: la versión y la cotización quedan aceptadas, las l
   // El adelanto sugerido sale de Configuración (otra prueba lo cambia mientras esta corre): se usa el que trae
   const adelanto = Number(await page.getByLabel("Monto").inputValue());
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
   await expect(page.getByText(/^Reservada para el/)).toBeVisible();
   const saldo = page.locator("dl").filter({ hasText: "Saldo" });
   await expect(saldo).toContainText("800 Bs");
@@ -139,7 +139,7 @@ test("desde la cotización: la versión y la cotización quedan aceptadas, las l
   await page.goto(`/panel/cotizaciones/${consultaId}`);
   await expect(page.getByRole("link", { name: /^Reserva del/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /reservar/i })).toHaveCount(0);
-  await page.goto(`/panel/agenda/nueva?cotizacion=${cotizacionId}`);
+  await page.goto(`/panel/reservas/nueva?cotizacion=${cotizacionId}`);
   await expect(page.getByText("Esa cotización ya tiene una reserva o una versión nueva.")).toBeVisible();
 });
 
@@ -149,7 +149,7 @@ test("reserva directa: cliente y vehículo registrados, servicio del catálogo c
   const clienteId = await crearClienteEnBase({ nombre: `Directa ${s}`, telefono: telefono(info, 6), placa: `DI30${s}6` });
   const dia = await diaPropio(info, 6);
   await ingresarComoDueno(page);
-  await page.goto("/panel/agenda");
+  await page.goto("/panel/reservas");
   await page.getByRole("link", { name: "Nueva reserva" }).click();
   await page.getByLabel("Buscar por nombre, teléfono o placa").fill(`DI30${s}6`);
   // La búsqueda va a la dirección (?q=) un momento después de escribir y la lista se vuelve a armar: un toque antes de
@@ -210,7 +210,7 @@ test("reserva directa: cliente y vehículo registrados, servicio del catálogo c
   await sinAdelantoEnReserva(page);
   await expect(pasoActual(page)).toHaveText("Adelanto");
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
   await expect(page.getByRole("heading", { level: 1, name: `DI30${s}6` })).toBeVisible();
   await expect(page.getByRole("region", { name: "Pagos" })).toContainText("Pagado0 Bs");
   await expect(page.locator("dl").filter({ hasText: "Saldo" })).toContainText("900 Bs");
@@ -225,7 +225,7 @@ test("el encargado con Agenda sin Pagos agenda sin montos ni adelanto; sin Agend
   await expect(page).toHaveURL(/\/panel$/);
   await page.goto(`/panel/cotizaciones/${consultaId}`);
   await page.getByRole("button", { name: "Aceptó", exact: true }).click();
-  await page.getByRole("link", { name: "Reservar en Agenda" }).click();
+  await page.getByRole("link", { name: "Reservar", exact: true }).click();
   await expect(page.getByText(/Total:/)).toHaveCount(0);
   // Sin Pagos, sin paso de adelanto: se reserva desde la fecha
   await expect(page.getByRole("button", { name: "Siguiente: adelanto" })).toHaveCount(0);
@@ -241,14 +241,14 @@ test("el encargado con Agenda sin Pagos agenda sin montos ni adelanto; sin Agend
     "select cliente_id as cliente, vehiculo_id as vehiculo from consulta where id = $1",
     [consultaId],
   );
-  await page.goto(`/panel/agenda/nueva?cliente=${clienteId}&vehiculo=${vehiculoId}`);
+  await page.goto(`/panel/reservas/nueva?cliente=${clienteId}&vehiculo=${vehiculoId}`);
   await expect(page.getByText(/La reserva sin cotización lleva precios/)).toBeVisible();
 
   await page.context().clearCookies();
   await crearUsuario({ usuario: `ordenes-hu30-${s}`, nombre: "Solo órdenes", contrasena: "encargado-123", rol: "encargado", permisos: ["ordenes"] });
   await ingresar(page, `ordenes-hu30-${s}`, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
-  await page.goto("/panel/agenda");
+  await page.goto("/panel/reservas");
   await expect(page).toHaveURL(/\/panel\/sin-acceso$/);
 });
 
@@ -256,9 +256,9 @@ test("«Cambiar» vuelve a elegir el cliente sin perder el día que llegó del t
   const s = sufijo(info);
   const clienteId = await crearClienteEnBase({ nombre: `Cambia cliente ${s}`, telefono: telefono(info, 9), placa: `CC30${s}9` });
   await ingresarComoDueno(page);
-  await page.goto(`/panel/agenda/nueva?fecha=2030-01-02&cliente=${clienteId}`);
+  await page.goto(`/panel/reservas/nueva?fecha=2030-01-02&cliente=${clienteId}`);
   // Tocando "Cliente" en el indicador (20/11)
-  await expect(page.getByRole("navigation", { name: "Pasos de la reserva" }).getByRole("link", { name: "Ir al paso Cliente" })).toHaveAttribute("href", conVolver("/panel/agenda/nueva?fecha=2030-01-02"));
+  await expect(page.getByRole("navigation", { name: "Pasos de la reserva" }).getByRole("link", { name: "Ir al paso Cliente" })).toHaveAttribute("href", conVolver("/panel/reservas/nueva?fecha=2030-01-02"));
 });
 
 test("con varios vehículos se elige uno en su paso, y «Cambiar vehículo» vuelve a él (pedido 41)", async ({ page }, info) => {
@@ -269,15 +269,15 @@ test("con varios vehículos se elige uno en su paso, y «Cambiar vehículo» vue
     [clienteId, `DB30${s}0`],
   );
   await ingresarComoDueno(page);
-  await page.goto("/panel/agenda/nueva");
+  await page.goto("/panel/reservas/nueva");
   await expect(pasoActual(page)).toHaveText("Cliente");
-  await page.goto(`/panel/agenda/nueva?cliente=${clienteId}`);
+  await page.goto(`/panel/reservas/nueva?cliente=${clienteId}`);
   await expect(pasoActual(page)).toHaveText("Vehículo");
   await elegirEnLista(page, "Elegir vehículo", new RegExp(`DB30${s}0`));
   await expect(page).toHaveURL(new RegExp(`vehiculo=${segundo}$`));
   await expect(pasoActual(page)).toHaveText("Servicios");
   await expect(page.getByRole("region", { name: "Reserva para" })).toContainText(`DB30${s}0`);
-  await expect(page.getByRole("navigation", { name: "Pasos de la reserva" }).getByRole("link", { name: "Ir al paso Vehículo" })).toHaveAttribute("href", conVolver(`/panel/agenda/nueva?cliente=${clienteId}`));
+  await expect(page.getByRole("navigation", { name: "Pasos de la reserva" }).getByRole("link", { name: "Ir al paso Vehículo" })).toHaveAttribute("href", conVolver(`/panel/reservas/nueva?cliente=${clienteId}`));
 });
 
 
@@ -287,7 +287,7 @@ test("otro vehículo se escribe en su paso y se registra con la reserva, no ante
   const dia = await diaPropio(info, 11);
   const clienteId = await crearClienteEnBase({ nombre: `Sin auto ${s}`, telefono: telefono(info, 8) });
   await ingresarComoDueno(page);
-  await page.goto(`/panel/agenda/nueva?cliente=${clienteId}`);
+  await page.goto(`/panel/reservas/nueva?cliente=${clienteId}`);
   await expect(pasoActual(page)).toHaveText("Vehículo");
   const vehiculos = page.getByRole("radiogroup", { name: "Elegir vehículo" });
   // Sin vehículos, solo "Otro vehículo": sus datos van en el paso siguiente, como en Nueva cotización
@@ -320,7 +320,7 @@ test("otro vehículo se escribe en su paso y se registra con la reserva, no ante
   expect(antes).toBe(0);
   await sinAdelantoEnReserva(page);
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1/);
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1/);
   await expect(page.getByRole("heading", { level: 1, name: `NV30${s}8` })).toBeVisible();
   const [{ despues }] = await consultar<{ despues: number }>("select count(*)::int as despues from vehiculo where cliente_id = $1", [clienteId]);
   expect(despues).toBe(1);
@@ -331,7 +331,7 @@ test("«Cliente nuevo» se escribe en los pasos de la reserva y se registra con 
   const { nombre } = await servicioDeDosDias(info);
   const dia = await diaPropio(info, 12);
   await ingresarComoDueno(page);
-  await page.goto(`/panel/agenda/nueva?fecha=${dia}`);
+  await page.goto(`/panel/reservas/nueva?fecha=${dia}`);
   await marcarNuevo(page, "Elegir cliente");
   // Ahí mismo, dentro de su tarjeta (24/11), como en Nueva cotización
   await expect(page.getByLabel("Nombre", { exact: true })).toBeVisible();
@@ -364,7 +364,7 @@ test("«Cliente nuevo» se escribe en los pasos de la reserva y se registra con 
   expect(antes).toBe(0);
   await sinAdelantoEnReserva(page);
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1/);
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1/);
   await expect(page.getByRole("heading", { level: 1, name: `CN30${s}7` })).toBeVisible();
   await expect(page.getByRole("main")).toContainText(`Llamó y Reservó ${s}`);
 });

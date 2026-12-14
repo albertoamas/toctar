@@ -52,7 +52,7 @@ export const MODULOS = {
     grupo: "operaciones",
     permisoEncargado: "cotizaciones",
   },
-  agenda: { ruta: "/panel/agenda", nombre: "Reservas", grupo: "operaciones", permisoEncargado: "agenda" },
+  agenda: { ruta: "/panel/reservas", nombre: "Reservas", grupo: "operaciones", permisoEncargado: "agenda" },
   // "Taller" (23/11, antes "Órdenes"): los autos en el taller y los entregados. Cada trabajo sigue siendo una orden
   ordenes: { ruta: "/panel/ordenes", nombre: "Taller", grupo: "operaciones", permisoEncargado: "ordenes" },
   clientes: { ruta: "/panel/clientes", nombre: "Clientes", grupo: "clientes", permisoEncargado: "clientes" },
@@ -168,7 +168,7 @@ export function menuAgrupado(sujeto: SujetoPermisos): GrupoMenu[] {
  */
 const TALLER = ["agenda", "ordenes"] as const satisfies readonly Permiso[];
 export const PERFILES = [
-  { clave: "taller", nombre: "Taller", descripcion: "agenda y órdenes", permisos: TALLER },
+  { clave: "taller", nombre: "Taller", descripcion: "reservas y órdenes", permisos: TALLER },
   { clave: "atencion", nombre: "Atención", descripcion: "taller, clientes, cotizaciones, pagos y mantenimientos", permisos: [...TALLER, "clientes", "cotizaciones", "pagos", "mantenimientos"] },
   { clave: "todo", nombre: "Todo", descripcion: "todos los permisos", permisos: PERMISOS },
 ] as const satisfies readonly { clave: string; nombre: string; descripcion: string; permisos: readonly Permiso[] }[];

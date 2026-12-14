@@ -50,7 +50,7 @@ async function Recepcion({ params, searchParams }: Pick<PageProps<"/panel/ordene
   // Cancelada: no hay nada que recibir; se ve en la agenda, si quien entra la ve
   if (o.estado !== "agendado") {
     if (!verAgenda) notFound();
-    redirect(conDesde(`/panel/agenda/${o.id}`, origen));
+    redirect(conDesde(`/panel/reservas/${o.id}`, origen));
   }
   const hoy = fechaEnBolivia();
   const detalle = detalleVehiculo(o);
@@ -59,12 +59,12 @@ async function Recepcion({ params, searchParams }: Pick<PageProps<"/panel/ordene
   return (
     <>
       {/* Con la foto del vehículo (30/11): se confirma que se recibe el auto correcto */}
-      <EncabezadoPagina titulo={`Recibir ${o.placa}`} imagen={<FotoVehiculo foto={await fotoDeVehiculo(o.vehiculoId)} placa={o.placa} chica />} volver={volverDesde(busqueda.volver, verAgenda ? { href: `/panel/agenda/${o.id}`, texto: "Reserva" } : { href: "/panel/ordenes", texto: "Órdenes" }, usuario)} />
+      <EncabezadoPagina titulo={`Recibir ${o.placa}`} imagen={<FotoVehiculo foto={await fotoDeVehiculo(o.vehiculoId)} placa={o.placa} chica />} volver={volverDesde(busqueda.volver, verAgenda ? { href: `/panel/reservas/${o.id}`, texto: "Reserva" } : { href: "/panel/ordenes", texto: "Órdenes" }, usuario)} />
       {!puedeRecibirse(o, hoy) ? (
         <p className="rounded-sm border border-aviso p-3">
           Esa reserva todavía no llega a su día de ingreso ({formatearFecha(o.fechaInicio)}): reprográmala.{" "}
           {verAgenda && (
-            <Link href={`/panel/agenda/${o.id}`} className="font-semibold underline">
+            <Link href={`/panel/reservas/${o.id}`} className="font-semibold underline">
               Ir a la reserva
             </Link>
           )}

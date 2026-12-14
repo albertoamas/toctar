@@ -33,7 +33,7 @@ function despuesDeCambiar(id: number, clienteId?: number | null) {
   revalidatePath(`/panel/cotizaciones/${id}`);
   if (clienteId) revalidatePath(`/panel/clientes/${clienteId}`, "layout"); // también las fichas de sus vehículos (pedido 51)
   // Una aceptada sin fecha aparece en "Por reservar" de la Agenda y en Inicio (pedido 31)
-  revalidatePath("/panel/agenda");
+  revalidatePath("/panel/reservas");
   revalidatePath("/panel");
 }
 

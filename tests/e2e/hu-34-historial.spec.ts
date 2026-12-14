@@ -95,7 +95,7 @@ test("una entregada no va en la Agenda, que es lo que viene: se ve en Órdenes �
     [id],
   );
   await ingresarComoDueno(page);
-  await page.goto("/panel/agenda");
+  await page.goto("/panel/reservas");
   await expect(page.getByRole("link", { name: new RegExp(`^${placa}`) }).locator("visible=true")).toHaveCount(0);
   await page.goto(`/panel/ordenes?vista=entregadas&q=${placa}`);
   await expect(page.getByRole("list", { name: "Órdenes entregadas" }).getByRole("link").filter({ hasText: placa })).toBeVisible();

@@ -54,7 +54,7 @@ export async function ReservaDirecta({ ctx, clienteId }: { ctx: Contexto; client
     return (
       <>
         <Encabezado volver={volver} />
-        <EstadoVacio>Ese cliente ya no está activo. <Link href={conDesde("/panel/agenda/nueva", origen)} className={enlace}>Elegir otro</Link></EstadoVacio>
+        <EstadoVacio>Ese cliente ya no está activo. <Link href={conDesde("/panel/reservas/nueva", origen)} className={enlace}>Elegir otro</Link></EstadoVacio>
       </>
     );
   }

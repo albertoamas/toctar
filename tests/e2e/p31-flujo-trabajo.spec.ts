@@ -64,7 +64,7 @@ async function reservar(page: Page, dia: string) {
   // Con Pagos, el adelanto va en su paso (20/11): "No, sin adelanto"
   if (await page.getByRole("button", { name: "Siguiente: adelanto" }).count()) await sinAdelantoEnReserva(page);
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1(?:[?&]volver=[^&#]*)?$/);
 }
 
 test("«Aceptó» la deja en Por reservar de la Agenda; desde ahí se reserva y «Volver» lleva a la Agenda", async ({ page }, info) => {
@@ -80,18 +80,18 @@ test("«Aceptó» la deja en Por reservar de la Agenda; desde ahí se reserva y 
 
   await page.getByRole("button", { name: "Aceptó", exact: true }).click();
   await expect(page.getByText("Cotización aceptada. Queda en Por reservar hasta que tenga fecha.")).toBeVisible();
-  // Sin fecha: lo dice el paso siguiente, "Reservar en Agenda" (30/11, sin la alerta en la ficha)
-  await expect(page.getByRole("link", { name: "Reservar en Agenda" })).toBeVisible();
+  // Sin fecha: lo dice el paso siguiente, "Reservar" (30/11, sin la alerta en la ficha)
+  await expect(page.getByRole("link", { name: "Reservar", exact: true })).toBeVisible();
   await expect(pasoActual(page)).toContainText("Aceptada");
   // El atajo, a la reserva de la Agenda
-  await expect(page.getByRole("link", { name: "Reservar en Agenda" })).toHaveAttribute("href", new RegExp(`^/panel/agenda/nueva\\?cotizacion=${c.cotizacionId}&volver=`));
+  await expect(page.getByRole("link", { name: "Reservar", exact: true })).toHaveAttribute("href", new RegExp(`^/panel/reservas/nueva\\?cotizacion=${c.cotizacionId}&volver=`));
   // El aviso no tapa el atajo (pulido 13.23): en la computadora va abajo a la derecha (antes caía encima y, con el mouse
   // sobre él, no se iba); en el celular va arriba, y el atajo, grande debajo de los pasos (C6), tampoco queda debajo
   {
     const toast = page.locator("[data-sonner-toast]").first();
     await expect(toast).toBeVisible();
     const caja = (await toast.boundingBox())!;
-    const atajo = (await page.getByRole("link", { name: "Reservar en Agenda" }).boundingBox())!;
+    const atajo = (await page.getByRole("link", { name: "Reservar", exact: true }).boundingBox())!;
     const sePisan = caja.x < atajo.x + atajo.width && atajo.x < caja.x + caja.width && caja.y < atajo.y + atajo.height && atajo.y < caja.y + caja.height;
     expect(sePisan).toBe(false);
   }
@@ -108,7 +108,7 @@ test("«Aceptó» la deja en Por reservar de la Agenda; desde ahí se reserva y 
   const tarjeta = page.getByRole("list", { name: "Cotizaciones" }).getByRole("listitem").filter({ hasText: c.cliente });
   await expect(tarjeta).toContainText("Aceptada hoy");
   // Sin fecha, se reserva desde la misma tarjeta (23/11)
-  await expect(tarjeta.getByRole("link", { name: "Reservar" })).toHaveAttribute("href", new RegExp(`/panel/agenda/nueva\\?cotizacion=${c.cotizacionId}`));
+  await expect(tarjeta.getByRole("link", { name: "Reservar" })).toHaveAttribute("href", new RegExp(`/panel/reservas/nueva\\?cotizacion=${c.cotizacionId}`));
   // Inicio, una fila por tipo (18/11): con una sola aceptada sin fecha, la fila lleva directo a reservarla; con varias
   // (las que dejan otras pruebas), dice cuántas y lleva a la Agenda, donde están en "Por reservar"
   await page.goto("/panel");
@@ -116,18 +116,18 @@ test("«Aceptó» la deja en Por reservar de la Agenda; desde ahí se reserva y 
   const varias = page.getByRole("link").filter({ hasText: /\d+ aceptadas sin fecha/ });
   await expect(una.or(varias)).toHaveCount(1);
   await expect(una.or(varias)).toContainText("Reservar");
-  if ((await una.count()) > 0) await expect(una).toHaveAttribute("href", conVolver(`/panel/agenda/nueva?cotizacion=${c.cotizacionId}`));
-  else await expect(varias).toHaveAttribute("href", "/panel/agenda");
+  if ((await una.count()) > 0) await expect(una).toHaveAttribute("href", conVolver(`/panel/reservas/nueva?cotizacion=${c.cotizacionId}`));
+  else await expect(varias).toHaveAttribute("href", "/panel/reservas");
 
   // En la Agenda, en "Por reservar", con el total para quien ve montos
-  await page.goto("/panel/agenda");
+  await page.goto("/panel/reservas");
   const porReservar = await verPorReservar(page);
   const fila = porReservar.getByRole("link").filter({ hasText: c.cliente });
   await expect(fila).toContainText("700 Bs");
   await fila.click();
   // "Volver" lleva a Reservas, a la misma vista ("Por reservar", 30/11)
-  await expect(page).toHaveURL(new RegExp(`cotizacion=${c.cotizacionId}&volver=%2Fpanel%2Fagenda%3F.*ver%3Dpor-reservar$`));
-  await expect(page.getByRole("main").getByRole("link", { name: "Volver a Reservas" })).toHaveAttribute("href", /^\/panel\/agenda\?.*ver=por-reservar$/);
+  await expect(page).toHaveURL(new RegExp(`cotizacion=${c.cotizacionId}&volver=%2Fpanel%2Freservas%3F.*ver%3Dpor-reservar$`));
+  await expect(page.getByRole("main").getByRole("link", { name: "Volver a Reservas" })).toHaveAttribute("href", /^\/panel\/reservas\?.*ver=por-reservar$/);
   await reservar(page, dia);
   // El aviso flotante dice qué pasó, y no se repite al recargar
   const aviso = page.getByText(/^Reservada para el /);
@@ -138,7 +138,7 @@ test("«Aceptó» la deja en Por reservar de la Agenda; desde ahí se reserva y 
   await expect(aviso).toHaveCount(0);
 
   // Reservada: sale de "Por reservar" y no se vuelve a reservar ni a cambiar desde la cotización
-  await page.goto("/panel/agenda");
+  await page.goto("/panel/reservas");
   await expect(await enPorReservar(page, c.cliente)).toHaveCount(0);
   await page.goto(`/panel/cotizaciones/${c.consultaId}`);
   await expect(page.getByRole("link", { name: /reservar/i })).toHaveCount(0);
@@ -151,7 +151,7 @@ test("una aceptada sin fecha vuelve a pendiente desde «Más», con su versión 
   await ingresarComoDueno(page);
   await page.goto(`/panel/cotizaciones/${c.consultaId}`);
   await page.getByRole("button", { name: "Aceptó", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Reservar en Agenda" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Reservar", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("menuitem", { name: "Volver a pendiente" }).click();
   await page.getByRole("button", { name: "Sí, volver a pendiente" }).click();
@@ -162,7 +162,7 @@ test("una aceptada sin fecha vuelve a pendiente desde «Más», con su versión 
     [c.consultaId],
   );
   expect(r).toEqual({ con: "cotizado", cot: "enviada" });
-  await page.goto("/panel/agenda");
+  await page.goto("/panel/reservas");
   await expect(await enPorReservar(page, c.cliente)).toHaveCount(0);
 });
 
@@ -170,7 +170,7 @@ test("Nueva reserva ofrece las cotizaciones del vehículo: los precios llegan si
   const c = await cotizacionPendiente(info, 3);
   const dia = await diaPropio(info, 3);
   await ingresarComoDueno(page);
-  await page.goto(`/panel/agenda/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`);
+  await page.goto(`/panel/reservas/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`);
   const suyas = page.getByRole("list", { name: "Sus cotizaciones" });
   await expect(suyas.getByRole("link")).toHaveCount(1);
   await expect(suyas).toContainText("700 Bs");
@@ -194,9 +194,9 @@ test("Nueva reserva ofrece las cotizaciones del vehículo: los precios llegan si
   // Va a la fecha, con "Servicios" en el indicador para volver a elegir (pedido 41; 20/11)
   await expect(page).toHaveURL(new RegExp(`cotizacion=${c.cotizacionId}&cliente=${c.clienteId}&vehiculo=${c.vehiculoId}(?:&volver=[^&#]*)?$`));
   await expect(page.getByRole("navigation", { name: "Pasos de la reserva" }).locator('[aria-current="step"]')).toHaveText("Fecha");
-  await expect(page.getByRole("navigation", { name: "Pasos de la reserva" }).getByRole("link", { name: "Ir al paso Servicios" })).toHaveAttribute("href", conVolver(`/panel/agenda/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`));
+  await expect(page.getByRole("navigation", { name: "Pasos de la reserva" }).getByRole("link", { name: "Ir al paso Servicios" })).toHaveAttribute("href", conVolver(`/panel/reservas/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`));
   // "Atrás" vuelve a ese paso, como en los otros caminos (hallazgo 10)
-  await expect(page.getByRole("link", { name: "Atrás" })).toHaveAttribute("href", conVolver(`/panel/agenda/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`));
+  await expect(page.getByRole("link", { name: "Atrás" })).toHaveAttribute("href", conVolver(`/panel/reservas/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`));
   await reservar(page, dia);
   const [r] = await consultar<{ lineas: number; con: string }>(
     "select (select count(*)::int from trabajo_linea l where l.trabajo_id = t.id) as lineas, q.estado as con from trabajo t join consulta q on q.id = t.consulta_id where t.cotizacion_id = $1",
@@ -204,7 +204,7 @@ test("Nueva reserva ofrece las cotizaciones del vehículo: los precios llegan si
   );
   expect(r).toEqual({ lineas: 1, con: "confirmado" });
   // Reservada, ya no se ofrece
-  await page.goto(`/panel/agenda/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`);
+  await page.goto(`/panel/reservas/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`);
   await expect(page.getByRole("list", { name: "Sus cotizaciones" })).toHaveCount(0);
 });
 
@@ -215,7 +215,7 @@ test("el encargado sin Pagos elige al cliente y reserva su cotización, sin ver 
   await crearUsuario({ usuario, nombre: "Encargado del flujo", contrasena: "encargado-123", rol: "encargado", permisos: ["agenda"] });
   await ingresar(page, usuario, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
-  await page.goto(`/panel/agenda/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`);
+  await page.goto(`/panel/reservas/nueva?cliente=${c.clienteId}&vehiculo=${c.vehiculoId}`);
   const suyas = page.getByRole("list", { name: "Sus cotizaciones" });
   await expect(suyas.getByRole("link")).toHaveCount(1);
   await expect(suyas).not.toContainText("Bs");

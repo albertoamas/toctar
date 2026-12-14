@@ -136,7 +136,7 @@ test("con una reserva activa no se pasa: primero se entrega o se cancela", async
   // Un aviso con el camino para resolverlo: la reserva que lo frena (cambio 4c)
   const aviso = page.getByRole("status").filter({ hasText: `${d.placa} tiene una reserva o está en el taller` });
   await expect(aviso).toBeVisible();
-  await expect(aviso.getByRole("link", { name: "Ver la reserva" })).toHaveAttribute("href", /\/panel\/agenda\/\d+$/);
+  await expect(aviso.getByRole("link", { name: "Ver la reserva" })).toHaveAttribute("href", /\/panel\/reservas\/\d+$/);
   await expect(page.getByRole("button", { name: "Cambiar de dueño" })).toHaveCount(0);
   const [{ cliente }] = await consultar<{ cliente: number }>("select cliente_id as cliente from vehiculo where id = $1", [d.vehiculoId]);
   expect(cliente).toBe(d.anteriorId);

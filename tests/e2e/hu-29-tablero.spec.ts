@@ -55,7 +55,7 @@ test("la agenda muestra las reservas que llegan cada día y un día libre lleva 
   };
   await ingresarComoDueno(page);
   // Un calendario por mes desde el 30/11 (antes, la semana en columnas y una lista por semanas): se abre cada día
-  const verDia = (fecha: string) => page.goto(`/panel/agenda?mes=${fecha.slice(0, 7)}&dia=${fecha}`);
+  const verDia = (fecha: string) => page.goto(`/panel/reservas?mes=${fecha.slice(0, 7)}&dia=${fecha}`);
   const lista = (fecha: string) => page.getByRole("region", { name: nombreDia(fecha) });
 
   // El martes: su reserva, con cuántos días dura; en el calendario, el día cuenta una
@@ -70,13 +70,13 @@ test("la agenda muestra las reservas que llegan cada día y un día libre lleva 
   await verDia(jueves);
   await expect(lista(jueves)).toContainText("Ninguna reserva este día.");
   await lista(jueves).getByRole("link", { name: "Reservar este día" }).click();
-  await expect(page).toHaveURL(new RegExp(`/panel/agenda/nueva\\?fecha=${jueves}(?:[?&]volver=[^&#]*)?$`));
+  await expect(page).toHaveURL(new RegExp(`/panel/reservas/nueva\\?fecha=${jueves}(?:[?&]volver=[^&#]*)?$`));
   void domingo;
 });
 
 test("las reservas arrancan hoy y lo marcan; lo que está en el taller va en Taller", async ({ page }) => {
   await ingresarComoDueno(page);
-  await page.goto("/panel/agenda");
+  await page.goto("/panel/reservas");
   await expect(page.getByRole("heading", { level: 1, name: "Reservas" })).toBeVisible();
   // Hoy, marcado en el calendario y con su lista al costado (o debajo)
   await expect(page.getByRole("region", { name: /^Hoy, / })).toBeVisible();
@@ -100,7 +100,7 @@ test("el buscador encuentra una reserva de otra semana por su placa y la abre; v
   // El viernes: el martes y el miércoles son de la primera prueba y el jueves queda libre para ella
   await reserva(placa, lunes, 4, 4);
   await ingresarComoDueno(page);
-  await page.goto("/panel/agenda");
+  await page.goto("/panel/reservas");
 
   await page.getByRole("searchbox", { name: "Buscar reservas por placa, cliente o teléfono" }).fill(placa.toLowerCase());
   const fila = page.getByRole("link", { name: new RegExp(`^${placa}`) });
@@ -111,7 +111,7 @@ test("el buscador encuentra una reserva de otra semana por su placa y la abre; v
   await fila.click();
   await expect(page.getByRole("heading", { level: 1, name: placa })).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Volver a Reservas" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\?q=/);
+  await expect(page).toHaveURL(/\/panel\/reservas\?q=/);
   await expect(page.getByRole("link", { name: new RegExp(`^${placa}`) })).toBeVisible();
 
   // Sin coincidencias, lo dice

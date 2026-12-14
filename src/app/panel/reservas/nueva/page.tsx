@@ -31,13 +31,13 @@ export const metadata: Metadata = { title: "Nueva reserva" };
 // dirección, Servicios y Fecha y adelanto en el formulario (FormularioReserva). Con un solo vehículo se pasa directo a
 // Servicios; desde una cotización o un mantenimiento con su precio, directo a la fecha. Lo ya elegido va arriba, con
 // "Cambiar" para volver a su paso.
-export default function PaginaNuevaReserva({ searchParams }: PageProps<"/panel/agenda/nueva">) {
+export default function PaginaNuevaReserva({ searchParams }: PageProps<"/panel/reservas/nueva">) {
   return (
     <PaginaPanel tipo="formulario">
       <Suspense
         fallback={
           <>
-            <EncabezadoPagina titulo="Nueva reserva" volver={{ href: "/panel/agenda", texto: "Reservas" }} />
+            <EncabezadoPagina titulo="Nueva reserva" volver={{ href: "/panel/reservas", texto: "Reservas" }} />
             <Cargando />
           </>
         }
@@ -48,12 +48,12 @@ export default function PaginaNuevaReserva({ searchParams }: PageProps<"/panel/a
   );
 }
 
-async function Contenido({ searchParams }: Pick<PageProps<"/panel/agenda/nueva">, "searchParams">) {
+async function Contenido({ searchParams }: Pick<PageProps<"/panel/reservas/nueva">, "searchParams">) {
   const usuario = await exigirModulo("agenda");
   const conPagos = puedeVerModulo(usuario, "pagos");
   const parametros = await searchParams;
   const texto = (clave: string) => (typeof parametros[clave] === "string" ? (parametros[clave] as string) : "");
-  const volver = volverDesde(parametros.volver, { href: "/panel/agenda", texto: "Reservas" }, usuario);
+  const volver = volverDesde(parametros.volver, { href: "/panel/reservas", texto: "Reservas" }, usuario);
   // El origen va en cada paso y en el formulario: la reserva creada vuelve ahí (pedido 43)
   const origen = leerDesde(parametros.volver);
   const numero = (clave: string) => (/^\d+$/.test(texto(clave)) ? Number(texto(clave)) : null);
@@ -70,7 +70,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/agenda/nueva">
     const p = new URLSearchParams(Object.entries(datos).map(([k, v]) => [k, String(v)]));
     if (texto("fecha")) p.set("fecha", texto("fecha"));
     if (origen) p.set(PARAMETRO_VOLVER, origen);
-    return `/panel/agenda/nueva${p.size ? `?${p.toString()}` : ""}` as Route;
+    return `/panel/reservas/nueva${p.size ? `?${p.toString()}` : ""}` as Route;
   };
   const cotizacionId = numero("cotizacion");
   // Lo que se reserva (hallazgo 9 de la prueba en celulares, 15/11). La misma pantalla sirve a los tres caminos y solo

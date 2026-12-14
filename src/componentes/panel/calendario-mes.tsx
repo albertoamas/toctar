@@ -123,20 +123,22 @@ export function CalendarioMes({ mes, dia, hoy, cuantos, sigue = () => false, cer
 }
 
 /** La lista del día marcado (o de otra vista), en su tarjeta, con una acción opcional en la cabecera. */
-export function ListaDelDia({ titulo, rojo = false, accion, vacio, children }: { titulo: string; rojo?: boolean; accion?: React.ReactNode; vacio?: string; children: React.ReactNode[] }) {
+export function ListaDelDia({ titulo, rojo = false, aviso = false, accion, vacio, pie, children }: { titulo: string; rojo?: boolean; aviso?: boolean; accion?: React.ReactNode; vacio?: string; pie?: React.ReactNode; children: React.ReactNode[] }) {
   return (
     <section aria-label={titulo} className="tt-tarjeta-panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-        <h2 className={cn("tt-titulo-sub py-0.5", rojo && "text-peligro")}>{titulo}</h2>
+        <h2 className={cn("tt-titulo-sub py-0.5", rojo && "text-peligro", aviso && "text-aviso")}>{titulo}</h2>
         {accion}
       </div>
       {children.length === 0 ? (
         <p className="px-4 py-3 text-tinta-suave">{vacio}</p>
       ) : (
-        <ul aria-label={titulo} className="flex flex-col divide-y divide-border">
+        // @container: las filas de ListaFilas acomodan sus datos según el ancho de la tarjeta
+        <ul aria-label={titulo} className="@container flex flex-col divide-y divide-border">
           {children}
         </ul>
       )}
+      {pie && <div className="border-t border-border px-4 py-3">{pie}</div>}
     </section>
   );
 }

@@ -81,7 +81,8 @@ export function FilaConAcciones({ children }: { children: React.ReactNode }) {
   return <li className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:gap-6">{children}</li>;
 }
 
-function FilaLista(props: DatosFila) {
+/** Una fila de ListaFilas, para ponerla en otra lista (Por reservar, en la tarjeta de Reservas). */
+export function FilaLista(props: DatosFila) {
   const { href, titulo, tituloGrande, dato, detalles = [], lineas = [], aviso, tipoAviso, avisoGrave, estado, tonoEstado, atenuada, miniatura, accion, insigniasDebajo } = props;
   return (
     <Link href={href} className={cn("flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-superficie/60 focus-visible:-outline-offset-2", atenuada && "text-tinta-suave")}>

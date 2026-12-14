@@ -44,7 +44,7 @@ export const metadata: Metadata = { title: "Cotización" };
 
 // Pedido 23 (P23-cotizacion-directa.md §5): una cotización con sus versiones y su PDF. Dueño o encargado con
 // "Cotizaciones" (pedido 24, RN-12). Pedido 31 (P31-flujo-de-un-trabajo.md §5): arriba, los pasos del trabajo; el paso
-// siguiente de una pendiente es "Aceptó"; el de una aceptada sin fecha, "Reservar en Agenda" (Cotizaciones cotiza y la
+// siguiente de una pendiente es "Aceptó"; el de una aceptada sin fecha, "Reservar" (Cotizaciones cotiza y la
 // Agenda reserva; el botón es un atajo a su formulario, solo para quien ve la Agenda). "Nueva versión", "Rechazar" y
 // "Volver a pendiente" van en "Más". C6: una ficha de 1024 px; el paso siguiente, grande debajo de los pasos (como en
 // Reserva y Orden, PasoSiguiente) y los datos en bloques (`datos-en-bloques.tsx`), como en la orden.
@@ -126,9 +126,9 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
   // El paso siguiente, uno solo: en una pendiente, "Aceptó" (y al lado, enviarla); en una aceptada sin fecha, el atajo a la Agenda
   const paso =
     aReservar && puedeAgendar ? (
-      <Link href={conDesde(`/panel/agenda/nueva?cotizacion=${aReservar.id}`, desdeAqui)} className={cn(buttonVariants({ size: "paso" }), BOTON_PASO)}>
+      <Link href={conDesde(`/panel/reservas/nueva?cotizacion=${aReservar.id}`, desdeAqui)} className={cn(buttonVariants({ size: "paso" }), BOTON_PASO)}>
         <CalendarIcon />
-        Reservar en Agenda
+        Reservar
       </Link>
     ) : pendiente && vigente ? (
       <>
@@ -143,7 +143,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
       </>
     ) : null;
   // El estado (30/11, como la orden y la reserva): lo dicen los pasos; solo una rechazada, que no tiene pasos, lleva su
-  // insignia a la vista. Para el lector, siempre (y "sin fecha", que a la vista lo dice "Reservar en Agenda")
+  // insignia a la vista. Para el lector, siempre (y "sin fecha", que a la vista lo dice "Reservar")
   const marca = rechazada ? (
     <Insignia tono={TONO_ESTADO[c.estado]}>{NOMBRE_ESTADO[c.estado]}</Insignia>
   ) : (
