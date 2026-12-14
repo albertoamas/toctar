@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { MenuIcon } from "lucide-react";
+import { useHidratado } from "./hidratado";
 import { BOTON_MENU, type PropsMenu } from "./menu-desplegable-comun";
 
 // Menú desplegable del celular, compartido por el sitio y el panel.
@@ -31,6 +32,8 @@ export function MenuDesplegable(props: PropsMenu) {
   const dibujada = useRef(false);
   const vigente = useRef(true);
   const boton = useRef<HTMLButtonElement>(null);
+  // Habilitado al hidratar (14/12): antes, un toque no hacía nada y se perdía (la mitad de las veces que menu-celular fallaba)
+  const hidratado = useHidratado();
 
   /** Descarga la hoja y la monta cerrada. Si la descarga falla (sin señal, o un despliegue cambió los archivos), no la
    *  monta: el próximo toque lo vuelve a intentar, sin romper la página. */
@@ -96,6 +99,7 @@ export function MenuDesplegable(props: PropsMenu) {
         className={BOTON_MENU}
         aria-haspopup="dialog"
         aria-expanded={abierto}
+        disabled={!hidratado}
         onPointerEnter={() => void montar()}
         onFocus={() => void montar()}
         onClick={() => void abrir()}
