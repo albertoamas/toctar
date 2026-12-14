@@ -157,7 +157,7 @@ export function FranjaCalendario({ href, abierta, tono, icono, children }: { hre
         {icono}
         {children}
       </span>
-      <span className="shrink-0 text-sm whitespace-nowrap">{abierta ? "Ver el día" : "Ver ›"}</span>
+      <span className="shrink-0 text-sm whitespace-nowrap">{abierta ? "Cerrar" : "Ver"}</span>
     </Link>
   );
 }

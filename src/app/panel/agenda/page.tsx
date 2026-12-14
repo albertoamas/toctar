@@ -187,10 +187,13 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
       )}
       {porReservar.length > 0 && (
         <FranjaCalendario href={enlace(mes, dia, ver === "por-reservar" ? null : "por-reservar")} abierta={ver === "por-reservar"} tono="aviso" icono={<CalendarClockIcon className="size-4" aria-hidden />}>
-          Por reservar: {cantidad(porReservar.length, "cotización aceptada", "cotizaciones aceptadas")}
+          Por reservar: {cantidad(porReservar.length, "cotización", "cotizaciones")}
         </FranjaCalendario>
       )}
       <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_24rem] @4xl:gap-6">
+        {/* Una franja abierta: su lista primero, justo debajo de la franja (12/12: en el celular quedaba bajo todo el mes y
+            parecía que no pasaba nada). En la computadora, al costado, en su columna */}
+        {ver && <div className="@4xl:sticky @4xl:top-4 @4xl:col-start-2 @4xl:row-start-1">{lista}</div>}
         <CalendarioMes
           mes={mes}
           dia={ver ? null : dia}
@@ -201,7 +204,7 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
           enlace={(m2, d2) => enlace(m2, d2 ?? null)}
           nombre={(n) => cantidad(n, "reserva", "reservas")}
         />
-        <div className="@4xl:sticky @4xl:top-4">{lista}</div>
+        {!ver && <div className="@4xl:sticky @4xl:top-4">{lista}</div>}
       </div>
     </>
   );

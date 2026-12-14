@@ -127,6 +127,8 @@ async function calendario(o: { mes: string; dia: string | null; verAtrasados: bo
         </FranjaCalendario>
       )}
       <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_24rem] @4xl:gap-6">
+        {/* Los atrasados abiertos, primero: justo debajo de su franja (12/12, como en Reservas) */}
+        {verAtrasados && <div className="@4xl:sticky @4xl:top-4 @4xl:col-start-2 @4xl:row-start-1">{lista}</div>}
         {/* El calendario común (30/11, el mismo de Reservas) */}
         <CalendarioMes
           mes={mes}
@@ -136,7 +138,7 @@ async function calendario(o: { mes: string; dia: string | null; verAtrasados: bo
           enlace={(m2, d2) => enlaceMes(m2, d2)}
           nombre={cantidad}
         />
-        <div className="@4xl:sticky @4xl:top-4">{lista}</div>
+        {!verAtrasados && <div className="@4xl:sticky @4xl:top-4">{lista}</div>}
       </div>
     </>
   );
