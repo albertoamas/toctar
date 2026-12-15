@@ -254,7 +254,7 @@
     .ancho { max-width: 1280px; }
     .seguir { max-width: 1280px; }
     .captura { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: start; gap: 28px; }
-    .captura figure.tablet { width: min(100%, calc((100dvh - 330px) * var(--proporcion))); justify-self: center; }
+    .captura figure.tablet { width: min(100%, calc((100dvh - 420px) * var(--proporcion))); justify-self: center; }
     .captura ol.leyenda { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   }
   @media print { .captura { display: block; } .captura ol.leyenda { margin-top: 8px; } }
