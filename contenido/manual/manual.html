@@ -214,6 +214,8 @@
   .libro-activo .pagina--portada.actual { display: grid; align-content: center; }
   .libro-activo footer { display: none; }
   .libro-cabeza { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 10px max(16px, env(safe-area-inset-left, 0px)); padding-top: max(10px, env(safe-area-inset-top, 0px)); background: var(--fondo); border-bottom: 1px solid var(--borde); font-size: 14px; }
+  .libro-panel { flex: none; display: inline-flex; align-items: center; gap: 2px; font-weight: 700; color: var(--tinta); text-decoration: none; padding: 8px 12px 8px 6px; border-radius: 999px; }
+  .libro-panel:hover { background: var(--fondo-panel); }
   .libro-indice { flex: none; font-weight: 700; color: var(--tinta); text-decoration: none; padding: 8px 14px; border: 1px solid var(--borde); border-radius: 999px; }
   .libro-indice:hover { border-color: var(--tinta-suave); }
   .libro-capitulo { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -226,7 +228,8 @@
   .libro-avance { height: 6px; border-radius: 999px; background: var(--borde); overflow: hidden; }
   .libro-avance span { display: block; height: 100%; width: 0; background: var(--negro); transition: width 200ms ease; }
   @media (max-width: 480px) { .libro-pie { gap: 10px; } .libro-pie button { padding: 0 14px; } }
-  .seguir { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 7; width: min(560px, calc(100% - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border-radius: 14px; background: var(--negro); color: #fff; box-shadow: 0 12px 30px rgb(0 0 0 / 0.3); }
+  /* Debajo de la barra de arriba, en su lugar: flotando sobre la página tapaba lo que se leía (14/12) */
+  .seguir { position: relative; z-index: 5; max-width: 1120px; margin: 12px auto 0; width: calc(100% - 32px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border-radius: 14px; background: var(--negro); color: #fff; }
   .seguir span { flex: 1 1 220px; }
   .seguir button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgb(255 255 255 / 0.4); background: transparent; color: #fff; font: 700 14px/1 var(--texto); cursor: pointer; }
   .seguir .seguir-si { background: var(--rojo); border-color: var(--rojo); }
@@ -254,21 +257,45 @@
     .libro-activo footer, footer { display: block !important; }
   }
 
+  /* En una pantalla ancha, la captura y lo que señala cada número lado a lado (14/12): la tablet ocupaba toda la altura y
+     la leyenda quedaba abajo, fuera de la vista. La captura, además, nunca más alta que la ventana */
+  .captura { display: grid; gap: 18px; }
+  @media (min-width: 1100px) {
+    .ancho { max-width: 1280px; }
+    .seguir { max-width: 1280px; }
+    .captura { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: start; gap: 28px; }
+    .captura figure.tablet { width: min(100%, calc((100dvh - 420px) * var(--proporcion))); justify-self: center; }
+    .captura ol.leyenda { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  }
+  @media print { .captura { display: block; } .captura ol.leyenda { margin-top: 8px; } }
+  /* Las barras de arriba y abajo, alineadas con la página y no pegadas a los bordes de una pantalla ancha */
+  @media (min-width: 1100px) {
+    .libro-cabeza, .libro-pie { padding-inline: max(16px, calc((100% - 1248px) / 2)); }
+    .seguir { max-width: 1248px; }
+  }
+
 </style>
 </head>
 <body>
 <!-- Generado por scripts/manual-armar.mjs: no se edita a mano (el contenido está en scripts/manual/contenido.mjs) -->
 <div class="libro-cabeza" hidden>
+  <a class="libro-panel" href="/panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Panel</a>
   <a class="libro-indice" href="#indice">Índice</a>
   <span class="libro-capitulo" aria-live="polite"></span>
   <span class="libro-numero"></span>
+</div>
+
+<div class="seguir" role="status" hidden>
+  <span></span>
+  <button type="button" class="seguir-si">Seguir</button>
+  <button type="button" class="seguir-no">Desde el principio</button>
 </div>
 
 <main class="libro">
 <section class="pagina pagina--portada" id="portada" data-capitulo="Manual del panel" data-numero="1" aria-label="Página 1 de 34">
   <div class="ancho">
 <header class="portada">
-    <div class="portada-arriba"><img class="logo" src="/marca/toctar-horizontal-sin-lema-sobre-oscuro.svg" alt="TocTar Detailing"><a class="volver-panel" href="/panel">Volver al panel</a></div>
+    <img class="logo" src="/marca/toctar-horizontal-sin-lema-sobre-oscuro.svg" alt="TocTar Detailing">
     <h1>Manual del panel</h1>
     <p>Para el dueño y los encargados de TocTar Detailing: cada pantalla, en una tablet, con números que señalan qué tocar.</p>
     <div class="portada-acciones">
@@ -326,6 +353,7 @@
       </div>
 <p class="intro">El panel se abre en el navegador del celular, de la tablet o de la computadora. Instalado, queda con su ícono, como una app.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/01-ingresar.jpg" alt="" width="1180" height="820" loading="lazy">
@@ -334,6 +362,7 @@
           </button>
         </figure>
         <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Tu usuario, el que te dio el dueño.</span></li><li><span class="n" aria-hidden="true">2</span><span>Tu contraseña. El ojo la muestra para revisar lo escrito.</span></li><li><span class="n" aria-hidden="true">3</span><span>Entra al panel.</span></li></ol>
+      </div>
 <div class="bloque"><h4>Paso a paso</h4><ol class="pasos"><li><span>Abre la dirección del panel en el navegador.</span></li><li><span>Para instalarla: en Android, abre el menú del navegador y elige <b>Agregar a la pantalla de inicio</b>. En el iPhone o el iPad, toca <b>Compartir</b> y elige <b>Agregar a inicio</b>.</span></li><li><span>Ingresa con tu usuario y tu contraseña.</span></li></ol></div>
 <div class="bloque falla"><h4>Si algo sale mal</h4><dl><div><dt>“Demasiados intentos”</dt><dd>Te equivocaste varias veces seguidas: espera unos minutos y vuelve a intentar.</dd></div><div><dt>Olvidé mi contraseña</dt><dd>El dueño te pone una nueva desde Usuarios.</dd></div></dl></div></article>
   </div>
@@ -348,14 +377,16 @@
       </div>
 <p class="intro">Al entrar, Inicio muestra lo que pide atención hoy. Cada tarjeta y cada fila se tocan para abrir su pantalla.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/02-inicio.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:1.19%;top:12.7%" aria-hidden="true">1</span><span class="marca" style="left:68.66%;top:7.32%" aria-hidden="true">2</span><span class="marca" style="left:22.03%;top:16.59%" aria-hidden="true">3</span><span class="marca" style="left:22.03%;top:67.2%" aria-hidden="true">4</span><span class="marca" style="left:13.05%;top:90%" aria-hidden="true">5</span><span class="marca" style="left:16.78%;top:90%" aria-hidden="true">6</span>
+            <span class="marca" style="left:1.19%;top:11.46%" aria-hidden="true">1</span><span class="marca" style="left:68.66%;top:7.32%" aria-hidden="true">2</span><span class="marca" style="left:22.03%;top:16.59%" aria-hidden="true">3</span><span class="marca" style="left:23.47%;top:64.72%" aria-hidden="true">4</span><span class="marca" style="left:10.51%;top:90.73%" aria-hidden="true">5</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>El menú: cada persona ve solo lo que le toca.</span></li><li><span class="n" aria-hidden="true">2</span><span>Lo que más se hace, a un toque: cotizar y reservar.</span></li><li><span class="n" aria-hidden="true">3</span><span>El resumen: por cobrar, en el taller, los que llegan hoy, cotizaciones y mantenimientos.</span></li><li><span class="n" aria-hidden="true">4</span><span>Para hoy: cada vehículo con lo que le toca (recibir, marcar listo, avisar).</span></li><li><span class="n" aria-hidden="true">5</span><span>Este manual, siempre a mano.</span></li><li><span class="n" aria-hidden="true">6</span><span>Cerrar sesión, al terminar en un equipo compartido.</span></li></ol></article>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>El menú: cada persona ve solo lo que le toca.</span></li><li><span class="n" aria-hidden="true">2</span><span>Lo que más se hace, a un toque: cotizar y reservar.</span></li><li><span class="n" aria-hidden="true">3</span><span>El resumen: por cobrar, en el taller, los que llegan hoy, cotizaciones y mantenimientos.</span></li><li><span class="n" aria-hidden="true">4</span><span>Para hoy: cada vehículo con lo que le toca (recibir, marcar listo, avisar).</span></li><li><span class="n" aria-hidden="true">5</span><span>Tu cuenta: este manual, tu contraseña y Cerrar sesión, al terminar en un equipo compartido.</span></li></ol>
+      </div></article>
   </div>
 </section>
 <section class="pagina pagina--tema" id="empezar-como-leer-una-pantalla" data-capitulo="1. Empezar" data-numero="6" aria-label="Página 6 de 34">
@@ -368,14 +399,16 @@
       </div>
 <p class="intro">Todas las fichas (una cotización, una reserva, una orden) se ordenan igual. Sabiendo leer una, se leen todas.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/03-pantalla.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:22.03%;top:6.59%" aria-hidden="true">1</span><span class="marca" style="left:33.14%;top:1.71%" aria-hidden="true">2</span><span class="marca" style="left:22.03%;top:15.37%" aria-hidden="true">3</span><span class="marca" style="left:22.03%;top:24.39%" aria-hidden="true">4</span><span class="marca" style="left:94.2%;top:1.95%" aria-hidden="true">5</span><span class="marca" style="left:22.03%;top:34.39%" aria-hidden="true">6</span>
+            <span class="marca" style="left:21.19%;top:8.54%" aria-hidden="true">1</span><span class="marca" style="left:42.8%;top:2.68%" aria-hidden="true">2</span><span class="marca" style="left:36.44%;top:10.98%" aria-hidden="true">3</span><span class="marca" style="left:22.03%;top:20.98%" aria-hidden="true">4</span><span class="marca" style="left:94.2%;top:3.9%" aria-hidden="true">5</span><span class="marca" style="left:23.47%;top:31.83%" aria-hidden="true">6</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
         <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Volver: a la pantalla de la que viniste. Debajo del título dice cuál.</span></li><li><span class="n" aria-hidden="true">2</span><span>Qué es (la placa, el número) y su estado.</span></li><li><span class="n" aria-hidden="true">3</span><span>En qué paso va el trabajo.</span></li><li><span class="n" aria-hidden="true">4</span><span>El paso siguiente: el botón grande y rojo. Siempre hay uno solo.</span></li><li><span class="n" aria-hidden="true">5</span><span>Lo que se usa poco: extender la entrega, volver un paso.</span></li><li><span class="n" aria-hidden="true">6</span><span>Los datos. Las filas con una flechita al final llevan a otra pantalla (la ficha del cliente, la cotización).</span></li></ol>
+      </div>
 <dl class="claves"><div><dt>Botón rojo</dt><dd>Lo principal de la pantalla: guardar, crear o el paso siguiente.</dd></div><div><dt>Botón con borde</dt><dd>Otra acción a la vista, como “Escribir por WhatsApp”.</dd></div><div><dt>Editar y Agregar</dt><dd>Junto al título de una sección: cambian esa sección, en una ventana.</dd></div><div><dt>Tres puntos</dt><dd>Las opciones de una fila: un pago, un PDF.</dd></div></dl></article>
   </div>
 </section>
@@ -414,14 +447,16 @@
       </div>
 <p class="intro">Una cotización se arma en tres pasos: cliente, vehículo y servicios. El precio sale del catálogo, para el tamaño del vehículo.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/10-nueva-cotizacion.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:65.76%;top:15.12%" aria-hidden="true">1</span><span class="marca" style="left:77.49%;top:29.15%" aria-hidden="true">2</span><span class="marca" style="left:23.81%;top:46.95%" aria-hidden="true">3</span><span class="marca" style="left:22.03%;top:68.29%" aria-hidden="true">4</span>
+            <span class="marca" style="left:71.41%;top:14.39%" aria-hidden="true">1</span><span class="marca" style="left:22.03%;top:13.66%" aria-hidden="true">2</span><span class="marca" style="left:22.12%;top:34.63%" aria-hidden="true">3</span><span class="marca" style="left:27.67%;top:61.95%" aria-hidden="true">4</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Los tres pasos: cliente, vehículo y servicios. Se vuelve atrás sin perder lo escrito.</span></li><li><span class="n" aria-hidden="true">2</span><span>Para quién es. “Cambiar” vuelve a elegir el cliente.</span></li><li><span class="n" aria-hidden="true">3</span><span>Su vehículo, u “Otro vehículo” para registrar uno nuevo.</span></li><li><span class="n" aria-hidden="true">4</span><span>Sigue a los servicios; al final, “Crear cotización”.</span></li></ol>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Los tres pasos: cliente, vehículo y servicios. Se vuelve atrás sin perder lo escrito.</span></li><li><span class="n" aria-hidden="true">2</span><span>Para quién es: tocar “Cliente” vuelve a elegirlo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Su vehículo, u “Otro vehículo” para registrar uno nuevo.</span></li><li><span class="n" aria-hidden="true">4</span><span>Sigue a los servicios; al final, “Crear cotización”.</span></li></ol>
+      </div>
 <div class="bloque"><h4>Paso a paso</h4><ol class="pasos"><li><span><span class='boton rojo'>Nueva cotización</span> desde Inicio, Cotizaciones o la ficha del cliente.</span></li><li><span>Elige el cliente y el vehículo (o regístralos ahí mismo).</span></li><li><span>Elige los servicios. Si un servicio tiene opciones (por ejemplo, 1 año o 2 años), elige cuál. Ajusta el precio o suma un descuento si hace falta.</span></li><li><span>Revisa la validez y el adelanto sugerido, y <span class='boton rojo'>Crear cotización</span>. Queda su PDF.</span></li></ol></div></article>
   </div>
 </section>
@@ -435,14 +470,16 @@
       </div>
 <p class="intro">La cotización enviada no cambia: si hay que cambiar algo, se hace una versión nueva y la anterior queda como se mandó.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.0926">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/11-cotizacion.jpg" alt="" width="1180" height="1080" loading="lazy">
-            <span class="marca" style="left:23.47%;top:76.94%" aria-hidden="true">1</span><span class="marca" style="left:46.76%;top:73.43%" aria-hidden="true">2</span><span class="marca" style="left:53.62%;top:73.43%" aria-hidden="true">3</span><span class="marca" style="left:22.03%;top:48.98%" aria-hidden="true">4</span><span class="marca" style="left:22.03%;top:18.52%" aria-hidden="true">5</span><span class="marca" style="left:94.2%;top:1.48%" aria-hidden="true">6</span>
+            <span class="marca" style="left:87.47%;top:43.98%" aria-hidden="true">1</span><span class="marca" style="left:93.98%;top:43.98%" aria-hidden="true">2</span><span class="marca" style="left:23.47%;top:47.5%" aria-hidden="true">3</span><span class="marca" style="left:22.03%;top:15.93%" aria-hidden="true">4</span><span class="marca" style="left:94.2%;top:2.96%" aria-hidden="true">5</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Abre el chat del cliente con el mensaje y el enlace al PDF: solo toca Enviar.</span></li><li><span class="n" aria-hidden="true">2</span><span>El PDF, como lo ve el cliente.</span></li><li><span class="n" aria-hidden="true">3</span><span>Los tres puntos: compartir el archivo o descargarlo.</span></li><li><span class="n" aria-hidden="true">4</span><span>Cada versión, de la más nueva a la más vieja. La reemplazada queda en gris.</span></li><li><span class="n" aria-hidden="true">5</span><span>Aceptada: el paso siguiente es reservarle un día.</span></li><li><span class="n" aria-hidden="true">6</span><span>Nueva versión, Rechazar o Volver a pendiente.</span></li></ol>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>El PDF, como lo ve el cliente.</span></li><li><span class="n" aria-hidden="true">2</span><span>Los tres puntos: compartir el archivo o descargarlo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Cada versión, de la más nueva a la más vieja. La reemplazada queda en gris.</span></li><li><span class="n" aria-hidden="true">4</span><span>Aceptada: el paso siguiente es reservarle un día.</span></li><li><span class="n" aria-hidden="true">5</span><span>Nueva versión, Rechazar o Volver a pendiente.</span></li></ol>
+      </div>
 <div class="bloque"><h4>Paso a paso</h4><ol class="pasos"><li><span><span class='boton'>Enviar por WhatsApp</span>: el cliente recibe el mensaje con un enlace y ve la cotización sin cuenta.</span></li><li><span>Cuando responde que sí: <span class='boton rojo'>Aceptó</span>. Si dice que no: <b>Rechazar</b> en “Más”, con el motivo.</span></li><li><span>Para cambiar un precio o un servicio: <b>Nueva versión</b> en “Más”. Se manda la nueva; el enlace de la vieja ya no la muestra.</span></li></ol></div>
 <p class="nota">El enlace del PDF vale mientras la cotización vale: hasta su fecha de validez (una aceptada, siempre). Vencida, reemplazada o rechazada, el cliente ve una página que lo dice, sin precios.</p></article>
   </div>
@@ -455,17 +492,19 @@
         <h3>Reservar</h3>
         <span class="chips"><span class="quien quien--atencion">Atención</span><span class="quien quien--dueno">Dueño</span></span>
       </div>
-<p class="intro">La reserva aparta un espacio del taller en unas fechas. Sale de una cotización aceptada, o directa, sin cotización.</p>
+<p class="intro">La reserva aparta unas fechas para un vehículo. Sale de una cotización aceptada, o directa, sin cotización.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/12-agenda.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:83.35%;top:6.1%" aria-hidden="true">1</span><span class="marca" style="left:22.03%;top:14.39%" aria-hidden="true">2</span><span class="marca" style="left:59.91%;top:49.02%" aria-hidden="true">3</span><span class="marca" style="left:23.14%;top:58.05%" aria-hidden="true">4</span>
+            <span class="marca" style="left:83.35%;top:6.1%" aria-hidden="true">1</span><span class="marca" style="left:22.03%;top:23.05%" aria-hidden="true">2</span><span class="marca" style="left:86.04%;top:28.17%" aria-hidden="true">3</span><span class="marca" style="left:22.03%;top:32.68%" aria-hidden="true">4</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Una reserva nueva.</span></li><li><span class="n" aria-hidden="true">2</span><span>Por reservar: las cotizaciones aceptadas que todavía no tienen día.</span></li><li><span class="n" aria-hidden="true">3</span><span>Los días de la semana: se toca uno para verlo. Las flechas pasan de semana.</span></li><li><span class="n" aria-hidden="true">4</span><span>Cada espacio del taller con sus reservas. Un día libre se toca para reservar ahí.</span></li></ol>
-<div class="bloque"><h4>Paso a paso</h4><ol class="pasos"><li><span>Desde una cotización aceptada, <span class='boton rojo'>Reservar en Agenda</span>. O <span class='boton rojo'>Nueva reserva</span> desde Agenda, Inicio o la ficha del cliente.</span></li><li><span>Son cuatro pasos: cliente, vehículo, servicios (una de sus cotizaciones o <b>Reserva sin cotización</b>) y fecha y adelanto.</span></li><li><span>El sistema solo ofrece los espacios libres en esas fechas: no hay dos reservas en el mismo espacio a la vez.</span></li><li><span>El adelanto: el monto que trae el cliente (el sugerido, más o el total), cómo pagó y la foto del comprobante. O <b>Sin adelanto</b>.</span></li></ol></div></article>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Una reserva nueva.</span></li><li><span class="n" aria-hidden="true">2</span><span>Por reservar: las cotizaciones aceptadas que todavía no tienen día.</span></li><li><span class="n" aria-hidden="true">3</span><span>Los días de la semana: se toca uno para verlo. Las flechas pasan de semana.</span></li><li><span class="n" aria-hidden="true">4</span><span>Cada día muestra las reservas que llegan. «+ Reservar» abre una reserva para ese día; los autos en el taller se ven en el Taller.</span></li></ol>
+      </div>
+<div class="bloque"><h4>Paso a paso</h4><ol class="pasos"><li><span>Desde una cotización aceptada, <span class='boton rojo'>Reservar</span>. O <span class='boton rojo'>Nueva reserva</span> desde Reservas, Inicio o la ficha del cliente.</span></li><li><span>Son cinco pasos: cliente, vehículo, servicios (una de sus cotizaciones o <b>Reserva sin cotización</b>), fecha y adelanto.</span></li><li><span>Las entregadas no van en Reservas: están en Taller → Entregadas.</span></li><li><span>El adelanto, en su paso: <b>¿Dejó adelanto?</b> Con <b>Sí</b>, el monto que trae el cliente (el sugerido, más o el total), cómo pagó y la foto del comprobante; con <b>No</b>, no se registra nada.</span></li></ol></div></article>
   </div>
 </section>
 <section class="pagina pagina--tema" id="ciclo-la-reserva" data-capitulo="2. El ciclo de un trabajo" data-numero="12" aria-label="Página 12 de 34">
@@ -478,14 +517,16 @@
       </div>
 <p class="intro">Mientras el vehículo no llega, la reserva es su ficha: desde aquí se recibe, se cobra el adelanto, se reprograma o se cancela.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.0727">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/13-reserva.jpg" alt="" width="1180" height="1100" loading="lazy">
-            <span class="marca" style="left:22.03%;top:18.18%" aria-hidden="true">1</span><span class="marca" style="left:94.2%;top:1.45%" aria-hidden="true">2</span><span class="marca" style="left:22.03%;top:25.64%" aria-hidden="true">3</span><span class="marca" style="left:83.01%;top:90.55%" aria-hidden="true">4</span>
+            <span class="marca" style="left:22.03%;top:15.64%" aria-hidden="true">1</span><span class="marca" style="left:94.2%;top:2.91%" aria-hidden="true">2</span><span class="marca" style="left:23.47%;top:23.73%" aria-hidden="true">3</span><span class="marca" style="left:81.57%;top:72.18%" aria-hidden="true">4</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Recibir vehículo: desde el día de ingreso.</span></li><li><span class="n" aria-hidden="true">2</span><span>Reprogramar (otras fechas u otro espacio) o Cancelar reserva, con el motivo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Cuándo, dónde, el cliente y su vehículo. Al pie, quién la reservó y su cotización.</span></li><li><span class="n" aria-hidden="true">4</span><span>Cobrar el adelanto o lo que traiga el cliente.</span></li></ol>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Recibir vehículo: desde el día de ingreso.</span></li><li><span class="n" aria-hidden="true">2</span><span>Reprogramar (otras fechas) o Cancelar reserva, con el motivo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Cuándo, dónde, el cliente y su vehículo. Al pie, quién la reservó y su cotización.</span></li><li><span class="n" aria-hidden="true">4</span><span>Cobrar el adelanto o lo que traiga el cliente.</span></li></ol>
+      </div>
 <p class="nota">Si se cancela, el adelanto no se devuelve: queda como ingreso.</p></article>
   </div>
 </section>
@@ -499,15 +540,17 @@
       </div>
 <p class="intro">Al llegar el vehículo se revisa parte por parte, con foto de cada detalle. Así queda constancia de cómo llegó.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:0.9077">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/14-recibir.jpg" alt="" width="1180" height="1300" loading="lazy">
-            <span class="marca" style="left:23.47%;top:12.85%" aria-hidden="true">1</span><span class="marca" style="left:75.11%;top:15.31%" aria-hidden="true">2</span><span class="marca" style="left:82.96%;top:15.31%" aria-hidden="true">3</span>
+            <span class="marca" style="left:84.14%;top:7.62%" aria-hidden="true">1</span><span class="marca" style="left:83.24%;top:11.15%" aria-hidden="true">2</span><span class="marca" style="left:91.09%;top:11.15%" aria-hidden="true">3</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
         <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Si todo está bien, de un toque.</span></li><li><span class="n" aria-hidden="true">2</span><span>“Bien”: la parte no tiene nada.</span></li><li><span class="n" aria-hidden="true">3</span><span>“Detalle”: un rayón, un golpe u otra cosa, con su nota y su foto.</span></li></ol>
-<div class="bloque"><h4>Paso a paso</h4><ol class="pasos"><li><span>En Agenda o en Inicio, abre la reserva del día y toca <span class='boton rojo'>Recibir vehículo</span>.</span></li><li><span>Revisa cada parte: <span class='boton'>Bien</span> o <span class='boton'>Detalle</span>. No se recibe sin revisar todas.</span></li><li><span>En <b>Observaciones</b> va lo que no está en la lista: lo que deja el cliente, lo que pidió.</span></li><li><span><span class='boton rojo'>Recibir vehículo</span>. Se abre la orden.</span></li></ol></div></article>
+      </div>
+<div class="bloque"><h4>Paso a paso</h4><ol class="pasos"><li><span>En Reservas o en Inicio, abre la reserva del día y toca <span class='boton rojo'>Recibir vehículo</span>.</span></li><li><span>Revisa cada parte: <span class='boton'>Bien</span> o <span class='boton'>Detalle</span>. No se recibe sin revisar todas.</span></li><li><span>En <b>Observaciones</b> va lo que no está en la lista: lo que deja el cliente, lo que pidió.</span></li><li><span>El cliente firma con el dedo en <b>Firma del cliente</b>: confirma que el vehículo llega como dice el checklist. Si no puede firmar, marca <b>El cliente no puede firmar</b> y escribe el motivo.</span></li><li><span><span class='boton rojo'>Recibir vehículo</span>. Se abre la orden.</span></li></ol></div></article>
   </div>
 </section>
 <section class="pagina pagina--tema" id="ciclo-trabajar-la-orden" data-capitulo="2. El ciclo de un trabajo" data-numero="14" aria-label="Página 14 de 34">
@@ -520,14 +563,16 @@
       </div>
 <p class="intro">La orden es la ficha del trabajo en el taller. Arriba, siempre el paso siguiente.</p>
 
-        <figure class="tablet" style="--proporcion:1.4390">
+      <div class="captura">
+        <figure class="tablet" style="--proporcion:0.8429">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
-            <img src="/panel/manual/capturas/15-orden.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:22.03%;top:4.39%" aria-hidden="true">1</span><span class="marca" style="left:23.47%;top:57.8%" aria-hidden="true">2</span><span class="marca" style="left:22.03%;top:81.1%" aria-hidden="true">3</span>
+            <img src="/panel/manual/capturas/15-orden.jpg" alt="" width="1180" height="1400" loading="lazy">
+            <span class="marca" style="left:23.47%;top:2.57%" aria-hidden="true">1</span><span class="marca" style="left:23.81%;top:34.36%" aria-hidden="true">2</span><span class="marca" style="left:23.81%;top:80.93%" aria-hidden="true">3</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
         <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Cómo llegó: el checklist de la recepción, con los detalles y sus fotos.</span></li><li><span class="n" aria-hidden="true">2</span><span>Las fotos del inicio y del final del trabajo.</span></li><li><span class="n" aria-hidden="true">3</span><span>El historial: lo escribe el sistema (reservada, recibido, en proceso, lista y entregada).</span></li></ol>
+      </div>
 <div class="bloque"><h4>Paso a paso</h4><ol class="pasos"><li><span><span class='boton rojo'>Empezar trabajo</span> y, al terminar, <span class='boton rojo'>Marcar listo</span>.</span></li><li><span>Toma las fotos del inicio y las del final: sirven para la galería del sitio.</span></li><li><span>Si se atrasa: <b>Extender entrega</b> en “Más”. Si se marcó algo por error: volver un paso, en “Más”.</span></li></ol></div>
 <p class="nota">Si el trabajo vino de una reserva con nota (“trae llaves de repuesto”), la nota está en la orden.</p></article>
   </div>
@@ -541,14 +586,16 @@
         <span class="chips"><span class="quien quien--taller">Taller</span><span class="quien quien--atencion">Atención</span><span class="quien quien--dueno">Dueño</span></span>
       </div>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/16-orden-lista.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:22.03%;top:24.39%" aria-hidden="true">1</span><span class="marca" style="left:50.17%;top:24.39%" aria-hidden="true">2</span><span class="marca" style="left:22.12%;top:70.24%" aria-hidden="true">3</span>
+            <span class="marca" style="left:22.03%;top:20.98%" aria-hidden="true">1</span><span class="marca" style="left:50.17%;top:20.98%" aria-hidden="true">2</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Abre el WhatsApp con el mensaje armado: “tu vehículo está listo”. Queda quién avisó y cuándo.</span></li><li><span class="n" aria-hidden="true">2</span><span>Cuando viene el cliente.</span></li><li><span class="n" aria-hidden="true">3</span><span>La cotización de la que salió.</span></li></ol>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Abre el WhatsApp con el mensaje armado: “tu vehículo está listo”. Queda quién avisó y cuándo.</span></li><li><span class="n" aria-hidden="true">2</span><span>Cuando viene el cliente.</span></li></ol>
+      </div>
 <p class="nota">Inicio muestra las listas que todavía no se avisaron.</p></article>
   </div>
 </section>
@@ -562,14 +609,16 @@
       </div>
 <p class="intro">Al entregar se cobra lo que falta y el cliente firma. El vehículo sale y, si tiene mantenimiento, se programa el próximo.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:0.7867">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/17-entregar.jpg" alt="" width="1180" height="1500" loading="lazy">
-            <span class="marca" style="left:22.03%;top:34.4%" aria-hidden="true">1</span><span class="marca" style="left:22.03%;top:46.47%" aria-hidden="true">2</span><span class="marca" style="left:22.03%;top:85%" aria-hidden="true">3</span>
+            <span class="marca" style="left:81.57%;top:22.73%" aria-hidden="true">1</span><span class="marca" style="left:23.81%;top:32.53%" aria-hidden="true">2</span><span class="marca" style="left:22.03%;top:65.6%" aria-hidden="true">3</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Lo que falta cobrar, y Registrar pago (quien tiene Pagos).</span></li><li><span class="n" aria-hidden="true">2</span><span>El cliente firma con el dedo. Si no puede, “Entregar sin firma” con el motivo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Entrega el vehículo.</span></li></ol>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Lo que falta cobrar, y Registrar pago (quien tiene Pagos). “Ver la cuenta” muestra el detalle.</span></li><li><span class="n" aria-hidden="true">2</span><span>El cliente firma con el dedo. Si no puede, “Entregar sin firma” con el motivo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Entrega el vehículo.</span></li></ol>
+      </div>
 <p class="nota">Si el cliente se lleva el vehículo debiendo, solo lo autoriza quien tiene el permiso “Entrega con saldo”. El saldo se sigue cobrando después, desde Saldos pendientes.</p></article>
   </div>
 </section>
@@ -597,14 +646,16 @@
       </div>
 <p class="intro">Se cobra lo que traiga el cliente, desde el adelanto hasta el total. Nunca más que lo que debe.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/20-registrar-pago.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:27.97%;top:35.43%" aria-hidden="true">1</span><span class="marca" style="left:27.97%;top:51.52%" aria-hidden="true">2</span><span class="marca" style="left:31.1%;top:61.52%" aria-hidden="true">3</span><span class="marca" style="left:27.97%;top:72.62%" aria-hidden="true">4</span>
+            <span class="marca" style="left:29.32%;top:41.04%" aria-hidden="true">1</span><span class="marca" style="left:29.32%;top:53.72%" aria-hidden="true">2</span><span class="marca" style="left:32.46%;top:63.72%" aria-hidden="true">3</span><span class="marca" style="left:56.57%;top:74.82%" aria-hidden="true">4</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
         <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>El monto: viene con todo lo que falta. Se cambia si paga una parte.</span></li><li><span class="n" aria-hidden="true">2</span><span>Cómo pagó: efectivo, QR o transferencia. Con QR o transferencia, la foto del comprobante.</span></li><li><span class="n" aria-hidden="true">3</span><span>Solo si se pagó otro día.</span></li><li><span class="n" aria-hidden="true">4</span><span>Registra el pago.</span></li></ol>
+      </div>
 <dl class="claves"><div><dt>Adelanto</dt><dd>Lo que se paga antes de que llegue el vehículo. Si cancela, no se devuelve.</dd></div><div><dt>Saldo</dt><dd>Lo que se paga desde que llega el vehículo, también al retirarlo.</dd></div><div><dt>¿Quién decide cuál es?</dt><dd>El sistema, por la fecha del pago. No hay que elegirlo.</dd></div></dl>
 <p class="nota">Un pago mal cargado no se borra: toca los tres puntos del pago y elige <b>Anular pago</b>, con el motivo. Queda tachado y deja de contar.</p></article>
   </div>
@@ -619,14 +670,16 @@
       </div>
 <p class="intro">Quién se llevó el vehículo debiendo, cuánto y desde cuándo.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.1800">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/21-saldos.jpg" alt="" width="1180" height="1000" loading="lazy">
-            <span class="marca" style="left:78.06%;top:10.6%" aria-hidden="true">1</span><span class="marca" style="left:73.92%;top:20.9%" aria-hidden="true">2</span><span class="marca" style="left:89.55%;top:20.9%" aria-hidden="true">3</span>
+            <span class="marca" style="left:50.17%;top:10.6%" aria-hidden="true">1</span><span class="marca" style="left:80.72%;top:27.45%" aria-hidden="true">2</span><span class="marca" style="left:89.55%;top:27.45%" aria-hidden="true">3</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Ordenar: las más antiguas primero, o las de más monto.</span></li><li><span class="n" aria-hidden="true">2</span><span>Le escribe con el mensaje del saldo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Cobra desde la misma fila.</span></li></ol></article>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Ordenar: las más antiguas primero, o las de más monto.</span></li><li><span class="n" aria-hidden="true">2</span><span>Le escribe con el mensaje del saldo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Cobra desde la misma fila.</span></li></ol>
+      </div></article>
   </div>
 </section>
 <section class="pagina pagina--capitulo" id="clientes" data-capitulo="4. Clientes y mantenimientos" data-numero="20" aria-label="Página 20 de 34">
@@ -652,14 +705,16 @@
         <span class="chips"><span class="quien quien--atencion">Atención</span><span class="quien quien--dueno">Dueño</span></span>
       </div>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/30-clientes.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:82.59%;top:6.1%" aria-hidden="true">1</span><span class="marca" style="left:22.03%;top:14.39%" aria-hidden="true">2</span><span class="marca" style="left:22.12%;top:27.32%" aria-hidden="true">3</span>
+            <span class="marca" style="left:83.6%;top:6.1%" aria-hidden="true">1</span><span class="marca" style="left:22.03%;top:14.39%" aria-hidden="true">2</span><span class="marca" style="left:22.12%;top:23.78%" aria-hidden="true">3</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
         <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Nombre, WhatsApp y su vehículo (placa y tamaño). El correo, el NIT y las notas son opcionales.</span></li><li><span class="n" aria-hidden="true">2</span><span>Buscar por nombre, teléfono o placa.</span></li><li><span class="n" aria-hidden="true">3</span><span>Cada cliente: toca para abrir su ficha.</span></li></ol>
+      </div>
 <p class="nota">Si el teléfono o la placa ya existen, el sistema lo avisa y ofrece abrir la ficha que ya está: así no hay un cliente dos veces.</p></article>
   </div>
 </section>
@@ -673,14 +728,16 @@
       </div>
 <p class="intro">Todo lo del cliente en un lugar: sus vehículos, sus reservas, sus cotizaciones y sus mantenimientos.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/31-ficha-cliente.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:22.03%;top:16.34%" aria-hidden="true">1</span><span class="marca" style="left:22.03%;top:49.27%" aria-hidden="true">2</span><span class="marca" style="left:22.03%;top:76.83%" aria-hidden="true">3</span><span class="marca" style="left:81.58%;top:76.83%" aria-hidden="true">4</span>
+            <span class="marca" style="left:23.47%;top:16.22%" aria-hidden="true">1</span><span class="marca" style="left:22.12%;top:23.41%" aria-hidden="true">2</span><span class="marca" style="left:23.81%;top:41.95%" aria-hidden="true">3</span><span class="marca" style="left:61.81%;top:6.1%" aria-hidden="true">4</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Sus vehículos. En “Editar” de cada uno: cambiar de dueño o desactivarlo.</span></li><li><span class="n" aria-hidden="true">2</span><span>Sus reservas y órdenes, con su saldo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Sus cotizaciones.</span></li><li><span class="n" aria-hidden="true">4</span><span>Cotizar o reservar para este cliente, sin volver a elegirlo.</span></li></ol></article>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Sus vehículos. En “Editar” de cada uno: cambiar de dueño o desactivarlo.</span></li><li><span class="n" aria-hidden="true">2</span><span>Cada vehículo abre su ficha: sus reservas, órdenes y cotizaciones, con su saldo.</span></li><li><span class="n" aria-hidden="true">3</span><span>Sus datos y el botón para escribirle por WhatsApp.</span></li><li><span class="n" aria-hidden="true">4</span><span>Cotizar o reservar para este cliente, sin volver a elegirlo.</span></li></ol>
+      </div></article>
   </div>
 </section>
 <section class="pagina pagina--tema" id="clientes-mantenimientos" data-capitulo="4. Clientes y mantenimientos" data-numero="23" aria-label="Página 23 de 34">
@@ -693,14 +750,16 @@
       </div>
 <p class="intro">Los servicios con mantenimiento (por ejemplo, el nano cerámico) programan el próximo al entregar el vehículo.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/32-mantenimientos.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:22.03%;top:13.05%" aria-hidden="true">1</span><span class="marca" style="left:77.97%;top:25.73%" aria-hidden="true">2</span><span class="marca" style="left:91.36%;top:25.73%" aria-hidden="true">3</span><span class="marca" style="left:84.04%;top:36.22%" aria-hidden="true">4</span>
+            <span class="marca" style="left:22.03%;top:13.29%" aria-hidden="true">1</span><span class="marca" style="left:33.49%;top:92.56%" aria-hidden="true">2</span><span class="marca" style="left:46.97%;top:92.56%" aria-hidden="true">3</span><span class="marca" style="left:54%;top:92.56%" aria-hidden="true">4</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Por avisar: los que vencen en los próximos 15 días.</span></li><li><span class="n" aria-hidden="true">2</span><span>Le escribe con el mensaje del mantenimiento.</span></li><li><span class="n" aria-hidden="true">3</span><span>Le arma la reserva.</span></li><li><span class="n" aria-hidden="true">4</span><span>Lo cierra, con el motivo.</span></li></ol></article>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Atrasados: los que vencieron sin avisar. Debajo, los de los próximos 15 días, por día.</span></li><li><span class="n" aria-hidden="true">2</span><span>Le escribe con el mensaje del mantenimiento.</span></li><li><span class="n" aria-hidden="true">3</span><span>Le arma la reserva.</span></li><li><span class="n" aria-hidden="true">4</span><span>En “Más”: No le interesa, para cerrarlo con el motivo.</span></li></ol>
+      </div></article>
   </div>
 </section>
 <section class="pagina pagina--capitulo" id="dueno" data-capitulo="5. Solo el dueño" data-numero="24" aria-label="Página 24 de 34">
@@ -727,14 +786,16 @@
       </div>
 <p class="intro">Cada servicio, sus opciones y un precio por tamaño de vehículo. Los precios nunca salen en el sitio web.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/40-servicio-catalogo.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:26.78%;top:5.37%" aria-hidden="true">1</span><span class="marca" style="left:22.03%;top:16.34%" aria-hidden="true">2</span><span class="marca" style="left:82.49%;top:37.56%" aria-hidden="true">3</span><span class="marca" style="left:23.47%;top:46.46%" aria-hidden="true">4</span>
+            <span class="marca" style="left:25.93%;top:6.1%" aria-hidden="true">1</span><span class="marca" style="left:23.47%;top:16.22%" aria-hidden="true">2</span><span class="marca" style="left:23.47%;top:22.68%" aria-hidden="true">3</span><span class="marca" style="left:23.47%;top:79.88%" aria-hidden="true">4</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>El servicio y si se muestra en el sitio.</span></li><li><span class="n" aria-hidden="true">2</span><span>Cuántos días dura y su mantenimiento (cada cuánto vuelve).</span></li><li><span class="n" aria-hidden="true">3</span><span>Sus opciones: 1 año, 2 años, Básico o Premium.</span></li><li><span class="n" aria-hidden="true">4</span><span>Cada opción con un precio por tamaño. “Editar” los cambia; uno vacío dice “Según evaluación”.</span></li></ol>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>El servicio y si se muestra en el sitio.</span></li><li><span class="n" aria-hidden="true">2</span><span>Sus opciones (1 año, 2 años, Básico o Premium), cada una con un precio por tamaño y sus días.</span></li><li><span class="n" aria-hidden="true">3</span><span>Toca una opción para cambiar su nombre, sus precios o sus días. Un precio vacío dice “Según evaluación”.</span></li><li><span class="n" aria-hidden="true">4</span><span>Qué mantenimiento programa al entregarlo y cada cuánto.</span></li></ol>
+      </div>
 <p class="nota">Cambiar un precio no cambia las cotizaciones ya enviadas, y cada precio guarda su historial.</p></article>
   </div>
 </section>
@@ -747,14 +808,16 @@
         <span class="chips"><span class="quien quien--dueno">Dueño</span></span>
       </div>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/41-sitio.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:22.03%;top:17.8%" aria-hidden="true">1</span><span class="marca" style="left:59.32%;top:17.8%" aria-hidden="true">2</span><span class="marca" style="left:59.32%;top:42.68%" aria-hidden="true">3</span>
+            <span class="marca" style="left:22.03%;top:19.27%" aria-hidden="true">1</span><span class="marca" style="left:59.32%;top:19.27%" aria-hidden="true">2</span><span class="marca" style="left:22.03%;top:32.93%" aria-hidden="true">3</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
         <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>La portada: el título, la frase y la foto.</span></li><li><span class="n" aria-hidden="true">2</span><span>La página de cada servicio: textos, beneficios, pasos y foto, y si se muestra.</span></li><li><span class="n" aria-hidden="true">3</span><span>Las fotos de antes y después. Desde una orden entregada, “Publicar en la galería”.</span></li></ol>
+      </div>
 <ul class="puntos"><li>Los <b>reclamos</b> llegan desde la página “Garantía y reclamos” del sitio. La lista abre en <b>Pendientes</b>.</li><li>En cada reclamo: <span class='boton'>Escribir por WhatsApp</span> y, al resolverlo, <span class='boton rojo'>Marcar como atendido</span> con lo que se hizo.</li></ul></article>
   </div>
 </section>
@@ -768,14 +831,16 @@
       </div>
 <p class="intro">A cada encargado se le dan sus permisos con un perfil y, si hace falta, se ajusta cada casilla.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/42-usuario.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:27.97%;top:16.83%" aria-hidden="true">1</span><span class="marca" style="left:39.1%;top:40.98%" aria-hidden="true">2</span><span class="marca" style="left:27.97%;top:93.41%" aria-hidden="true">3</span>
+            <span class="marca" style="left:40.45%;top:10.73%" aria-hidden="true">1</span><span class="marca" style="left:23.81%;top:54.27%" aria-hidden="true">2</span><span class="marca" style="left:54.66%;top:93.41%" aria-hidden="true">3</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>El rol: dueño o encargado.</span></li><li><span class="n" aria-hidden="true">2</span><span>Los perfiles: Taller, Atención o Todo marcan las casillas de un toque.</span></li><li><span class="n" aria-hidden="true">3</span><span>Guarda el rol y los permisos.</span></li></ol>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Los perfiles: Taller, Atención o Todo marcan las casillas de un toque.</span></li><li><span class="n" aria-hidden="true">2</span><span>Cada casilla, un permiso. Sin Pagos ni Cotizaciones no ve precios.</span></li><li><span class="n" aria-hidden="true">3</span><span>Guarda los permisos.</span></li></ol>
+      </div>
 <p class="nota">Un usuario que ya no trabaja se <b>desactiva</b>: no se borra y no puede entrar.</p></article>
   </div>
 </section>
@@ -787,16 +852,18 @@
         <h3>Configuración: los mensajes</h3>
         <span class="chips"><span class="quien quien--dueno">Dueño</span></span>
       </div>
-<p class="intro">Negocio (datos y logo), Taller (espacios, tamaños y checklist), Parámetros (adelanto, validez) y los mensajes de WhatsApp.</p>
+<p class="intro">Negocio (datos y logo), Taller (tamaños, checklist y marcas), Parámetros (adelanto, validez) y los mensajes de WhatsApp.</p>
 
+      <div class="captura">
         <figure class="tablet" style="--proporcion:1.4390">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="/panel/manual/capturas/43-mensajes.jpg" alt="" width="1180" height="820" loading="lazy">
-            <span class="marca" style="left:22.03%;top:17.32%" aria-hidden="true">1</span><span class="marca" style="left:88.28%;top:89.6%" aria-hidden="true">2</span>
+            <span class="marca" style="left:59.49%;top:16.34%" aria-hidden="true">1</span><span class="marca" style="left:49.04%;top:16.22%" aria-hidden="true">2</span>
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Cada mensaje, como le llega al cliente.</span></li><li><span class="n" aria-hidden="true">2</span><span>Cambia el texto. Los campos entre llaves ({nombre}, {enlace}) los completa el sistema.</span></li></ol></article>
+        <ol class="leyenda" aria-label="Qué señala cada número"><li><span class="n" aria-hidden="true">1</span><span>Cada mensaje, como le llega al cliente.</span></li><li><span class="n" aria-hidden="true">2</span><span>Cambia el texto. Los campos entre llaves ({nombre}, {enlace}) los completa el sistema.</span></li></ol>
+      </div></article>
   </div>
 </section>
 <section class="pagina pagina--capitulo" id="referencia" data-capitulo="6. Para consultar" data-numero="29" aria-label="Página 29 de 34">
@@ -824,7 +891,7 @@
 <p class="intro">El dueño ve todo. A cada encargado se le da un perfil en Usuarios; se puede ajustar cada casilla.</p>
 <div class="tabla"><table>
         <thead><tr><th scope="col">Lo que se puede hacer</th><th scope="col">Taller</th><th scope="col">Atención</th><th scope="col">Todo</th><th scope="col">Dueño</th></tr></thead>
-        <tbody><tr><th scope="row">Inicio</th><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Agenda y Órdenes (recibir, trabajar, avisar, entregar)</th><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Clientes</th><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Cotizaciones (y ver precios)</th><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Pagos: cobrar y Saldos pendientes</th><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Mantenimientos</th><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Reclamos y Sitio web</th><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Entregar con saldo pendiente</th><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Sumar un servicio a una orden, publicar en la galería</th><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Catálogo y precios, Usuarios, Configuración</th><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="si">Sí</span></td></tr></tbody>
+        <tbody><tr><th scope="row">Inicio</th><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Reservas y Taller (recibir, trabajar, avisar, entregar)</th><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Clientes</th><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Cotizaciones (y ver precios)</th><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Pagos: cobrar y Saldos pendientes</th><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Mantenimientos</th><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Reclamos y Sitio web</th><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Entregar con saldo pendiente</th><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="si">Sí</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Sumar un servicio a una orden, publicar en la galería</th><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="si">Sí</span></td></tr><tr><th scope="row">Catálogo y precios, Usuarios, Configuración</th><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="si">Sí</span></td></tr></tbody>
       </table></div></article>
   </div>
 </section>
@@ -836,7 +903,7 @@
         <h3>Qué dice cada estado</h3>
         
       </div>
-<div class="estados-grid"><div class="estados"><h4>Cotización</h4><dl><div><dt><span class="estado">Pendiente</span></dt><dd>Enviada, sin respuesta del cliente.</dd></div><div><dt><span class="estado">Aceptada</span></dt><dd>El cliente dijo que sí.</dd></div><div><dt><span class="estado">Sin fecha</span></dt><dd>Aceptada, pero todavía sin reserva: está en “Por reservar”.</dd></div><div><dt><span class="estado">Rechazada</span></dt><dd>El cliente dijo que no (con su motivo).</dd></div><div><dt><span class="estado">Reemplazada</span></dt><dd>Una versión vieja: vale la más nueva.</dd></div></dl></div><div class="estados"><h4>Trabajo</h4><dl><div><dt><span class="estado">Reservada</span></dt><dd>Tiene día y espacio; el vehículo todavía no llegó.</dd></div><div><dt><span class="estado">Recibida</span></dt><dd>El vehículo está en el taller, revisado.</dd></div><div><dt><span class="estado">En proceso</span></dt><dd>Se está trabajando.</dd></div><div><dt><span class="estado">Lista</span></dt><dd>Terminada: hay que avisar al cliente.</dd></div><div><dt><span class="estado">Entregada</span></dt><dd>El cliente se la llevó.</dd></div><div><dt><span class="estado">Atrasada</span></dt><dd>Pasó la entrega aproximada y no está lista.</dd></div><div><dt><span class="estado">Cancelada</span></dt><dd>No se hizo (con su motivo).</dd></div></dl></div></div></article>
+<div class="estados-grid"><div class="estados"><h4>Cotización</h4><dl><div><dt><span class="estado">Pendiente</span></dt><dd>Enviada, sin respuesta del cliente.</dd></div><div><dt><span class="estado">Aceptada</span></dt><dd>El cliente dijo que sí.</dd></div><div><dt><span class="estado">Sin fecha</span></dt><dd>Aceptada, pero todavía sin reserva: está en “Por reservar”.</dd></div><div><dt><span class="estado">Rechazada</span></dt><dd>El cliente dijo que no (con su motivo).</dd></div><div><dt><span class="estado">Reemplazada</span></dt><dd>Una versión vieja: vale la más nueva.</dd></div></dl></div><div class="estados"><h4>Trabajo</h4><dl><div><dt><span class="estado">Reservada</span></dt><dd>Tiene su día; el vehículo todavía no llegó.</dd></div><div><dt><span class="estado">Recibida</span></dt><dd>El vehículo está en el taller, revisado.</dd></div><div><dt><span class="estado">En proceso</span></dt><dd>Se está trabajando.</dd></div><div><dt><span class="estado">Lista</span></dt><dd>Terminada: hay que avisar al cliente.</dd></div><div><dt><span class="estado">Entregada</span></dt><dd>El cliente se la llevó.</dd></div><div><dt><span class="estado">Atrasada</span></dt><dd>Pasó la entrega aproximada y no está lista.</dd></div><div><dt><span class="estado">Cancelada</span></dt><dd>No se hizo (con su motivo).</dd></div></dl></div></div></article>
   </div>
 </section>
 <section class="pagina pagina--tema" id="referencia-un-dia-cualquiera" data-capitulo="6. Para consultar" data-numero="32" aria-label="Página 32 de 34">
@@ -858,7 +925,7 @@
         <h3>Problemas frecuentes</h3>
         
       </div>
-<dl class="problemas"><div><dt>No veo un módulo en el menú</dt><dd>No tienes ese permiso. El dueño lo da en Usuarios.</dd></div><div><dt>No veo los precios</dt><dd>Ver precios va con el permiso de Cotizaciones o de Pagos.</dd></div><div><dt>“Recibir vehículo” no aparece</dt><dd>Aparece desde el día de ingreso de la reserva. Si llegó antes, reprograma la reserva.</dd></div><div><dt>No me deja reservar en un espacio</dt><dd>Ya está ocupado en esas fechas: el sistema solo ofrece los libres.</dd></div><div><dt>Me equivoqué en un pago</dt><dd>Toca los tres puntos del pago y elige Anular pago, con el motivo. Después regístralo bien.</dd></div><div><dt>Hay que cambiar una cotización ya enviada</dt><dd>En “Más”, elige Nueva versión. La anterior queda como se mandó.</dd></div><div><dt>El cliente no puede abrir el enlace</dt><dd>Puede que haya vencido o tenga una versión nueva: mándale la vigente con “Enviar por WhatsApp”.</dd></div><div><dt>Sale “Sin conexión”</dt><dd>No se guarda sin internet: espera a que vuelva la señal.</dd></div><div><dt>Otra duda o un error</dt><dd>Una captura de pantalla por WhatsApp a YankoSoft, con lo que estabas haciendo.</dd></div></dl></article>
+<dl class="problemas"><div><dt>No veo un módulo en el menú</dt><dd>No tienes ese permiso. El dueño lo da en Usuarios.</dd></div><div><dt>No veo los precios</dt><dd>Ver precios va con el permiso de Cotizaciones o de Pagos.</dd></div><div><dt>“Recibir vehículo” no aparece</dt><dd>Aparece desde el día de ingreso de la reserva. Si llegó antes, reprograma la reserva.</dd></div><div><dt>Me equivoqué en un pago</dt><dd>Toca los tres puntos del pago y elige Anular pago, con el motivo. Después regístralo bien.</dd></div><div><dt>Hay que cambiar una cotización ya enviada</dt><dd>En “Más”, elige Nueva versión. La anterior queda como se mandó.</dd></div><div><dt>El cliente no puede abrir el enlace</dt><dd>Puede que haya vencido o tenga una versión nueva: mándale la vigente con “Enviar por WhatsApp”.</dd></div><div><dt>Sale “Sin conexión”</dt><dd>No se guarda sin internet: espera a que vuelva la señal.</dd></div><div><dt>Otra duda o un error</dt><dd>Una captura de pantalla por WhatsApp a YankoSoft, con lo que estabas haciendo.</dd></div></dl></article>
   </div>
 </section>
 <section class="pagina pagina--tema" id="referencia-palabras-del-panel" data-capitulo="6. Para consultar" data-numero="34" aria-label="Página 34 de 34">
@@ -869,7 +936,7 @@
         <h3>Palabras del panel</h3>
         
       </div>
-<dl class="glosario"><div><dt>Orden</dt><dd>El trabajo de un vehículo desde que se recibe hasta que se entrega.</dd></div><div><dt>Reserva</dt><dd>El día y el espacio apartados para un vehículo, antes de que llegue.</dd></div><div><dt>Espacio</dt><dd>Un lugar de trabajo del taller. Se configuran en Configuración, en la parte Taller.</dd></div><div><dt>Variante u opción</dt><dd>Una forma del mismo servicio: 1 año, 2 años, Básico o Premium.</dd></div><div><dt>Tamaño</dt><dd>El tamaño del vehículo: define el precio de cada servicio.</dd></div><div><dt>Checklist</dt><dd>La revisión parte por parte al recibir.</dd></div><div><dt>Adelanto / Saldo</dt><dd>Lo que se paga antes de que llegue el vehículo / después.</dd></div><div><dt>Perfil</dt><dd>Un atajo para marcar los permisos de un encargado: Taller, Atención o Todo.</dd></div></dl></article>
+<dl class="glosario"><div><dt>Orden</dt><dd>El trabajo de un vehículo desde que se recibe hasta que se entrega.</dd></div><div><dt>Reserva</dt><dd>El día apartado para un vehículo, antes de que llegue.</dd></div><div><dt>Lugares</dt><dd>Cuántos autos entran a la vez en el taller. Se cambia en Configuración, en la parte Taller.</dd></div><div><dt>Variante u opción</dt><dd>Una forma del mismo servicio: 1 año, 2 años, Básico o Premium.</dd></div><div><dt>Tamaño</dt><dd>El tamaño del vehículo: define el precio de cada servicio.</dd></div><div><dt>Checklist</dt><dd>La revisión parte por parte al recibir.</dd></div><div><dt>Adelanto / Saldo</dt><dd>Lo que se paga antes de que llegue el vehículo / después.</dd></div><div><dt>Perfil</dt><dd>Un atajo para marcar los permisos de un encargado: Taller, Atención o Todo.</dd></div></dl></article>
   </div>
 </section>
 </main>
@@ -880,11 +947,6 @@
   <button type="button" class="libro-siguiente">Siguiente<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
 </nav>
 
-<div class="seguir" role="status" hidden>
-  <span></span>
-  <button type="button" class="seguir-si">Seguir</button>
-  <button type="button" class="seguir-no">Desde el principio</button>
-</div>
 
 <dialog class="visor" aria-label="Captura en grande">
   <button type="button" class="visor-cerrar">Cerrar</button>
@@ -894,7 +956,7 @@
 <footer>
   <div class="ancho">
     <img src="/marca/toctar-horizontal-sin-lema-sobre-oscuro.svg" alt="TocTar Detailing">
-    <span>Manual del panel, noviembre de 2026. Hecho por YankoSoft.</span>
+    <span>Manual del panel, diciembre de 2026. Hecho por YankoSoft.</span>
   </div>
 </footer>
 <script>

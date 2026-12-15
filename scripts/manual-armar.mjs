@@ -33,6 +33,7 @@ function figura(c) {
     .join("");
   const leyenda = c.marcas.map((marca, i) => `<li${m.puntos[i] ? "" : ' class="sin-punto"'}><span class="n" aria-hidden="true">${i + 1}</span><span>${marca.texto}</span></li>`).join("");
   return `
+      <div class="captura">
         <figure class="tablet" style="--proporcion:${(m.ancho / m.alto).toFixed(4)}">
           <button type="button" class="pantalla" aria-label="Ver la captura en grande">
             <img src="${RUTA}/capturas/${c.id}.jpg" alt="" width="${m.ancho}" height="${m.alto}" loading="lazy">
@@ -40,7 +41,8 @@ function figura(c) {
             <span class="agrandar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Ver en grande</span>
           </button>
         </figure>
-        <ol class="leyenda" aria-label="Qué señala cada número">${leyenda}</ol>`;
+        <ol class="leyenda" aria-label="Qué señala cada número">${leyenda}</ol>
+      </div>`;
 }
 
 function cuerpoTema(t) {
@@ -105,7 +107,7 @@ pagina(
   "Manual del panel",
   "pagina--portada",
   `<header class="portada">
-    <div class="portada-arriba"><img class="logo" src="/marca/toctar-horizontal-sin-lema-sobre-oscuro.svg" alt="TocTar Detailing"><a class="volver-panel" href="/panel">Volver al panel</a></div>
+    <img class="logo" src="/marca/toctar-horizontal-sin-lema-sobre-oscuro.svg" alt="TocTar Detailing">
     <h1>Manual del panel</h1>
     <p>Para el dueño y los encargados de TocTar Detailing: cada pantalla, en una tablet, con números que señalan qué tocar.</p>
     <div class="portada-acciones">
@@ -153,6 +155,8 @@ if (new Set(ids).size !== ids.length) throw new Error("Dos páginas con la misma
 const estilo = readFileSync(path.join(process.cwd(), "scripts", "manual", "estilo.css"), "utf8");
 const libro = readFileSync(path.join(process.cwd(), "scripts", "manual", "libro.js"), "utf8");
 const total = paginas.length;
+/** El mes en que se armó, en hora de Bolivia: "diciembre de 2026". */
+const FECHA = new Date().toLocaleDateString("es-BO", { month: "long", year: "numeric", timeZone: "America/La_Paz" });
 
 const html = `<!doctype html>
 <html lang="es">
@@ -170,9 +174,16 @@ ${estilo}
 <body>
 <!-- Generado por scripts/manual-armar.mjs: no se edita a mano (el contenido está en scripts/manual/contenido.mjs) -->
 <div class="libro-cabeza" hidden>
+  <a class="libro-panel" href="/panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Panel</a>
   <a class="libro-indice" href="#indice">Índice</a>
   <span class="libro-capitulo" aria-live="polite"></span>
   <span class="libro-numero"></span>
+</div>
+
+<div class="seguir" role="status" hidden>
+  <span></span>
+  <button type="button" class="seguir-si">Seguir</button>
+  <button type="button" class="seguir-no">Desde el principio</button>
 </div>
 
 <main class="libro">
@@ -193,11 +204,6 @@ ${p.contenido}
   <button type="button" class="libro-siguiente">Siguiente<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
 </nav>
 
-<div class="seguir" role="status" hidden>
-  <span></span>
-  <button type="button" class="seguir-si">Seguir</button>
-  <button type="button" class="seguir-no">Desde el principio</button>
-</div>
 
 <dialog class="visor" aria-label="Captura en grande">
   <button type="button" class="visor-cerrar">Cerrar</button>
@@ -207,7 +213,7 @@ ${p.contenido}
 <footer>
   <div class="ancho">
     <img src="/marca/toctar-horizontal-sin-lema-sobre-oscuro.svg" alt="TocTar Detailing">
-    <span>Manual del panel, noviembre de 2026. Hecho por YankoSoft.</span>
+    <span>Manual del panel, ${FECHA}. Hecho por YankoSoft.</span>
   </div>
 </footer>
 <script>
