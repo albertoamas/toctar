@@ -1,7 +1,7 @@
 # P66 Corregir los servicios de una reserva o una orden — especificación
 
 - **Fase y semana:** después de la Entrega 2 (garantía) · 17/12/2026
-- **Estado:** en curso
+- **Estado:** hecha (17/12/2026, PR #397)
 - **Historias:** pedido 66 (`03-cierre-comercial/registro-de-cambios.md`); amplía HU-30 (reserva directa) y HU-36 (servicios adicionales)
 - **Base:** RN-02, RN-12, RN-13; RF-43; D-4; `P67-cotizacion-de-reserva-directa.md`
 
