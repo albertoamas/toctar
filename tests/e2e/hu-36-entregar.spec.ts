@@ -20,16 +20,17 @@ test("pagada: el dueño suma un adicional, se cobra y se entrega; queda programa
   await page.goto(`/panel/ordenes/${id}`);
   // El cliente es una fila que lleva a su ficha (pulido 13.49)
   await expect(page.getByRole("link", { name: new RegExp(`^Ver ficha del cliente: Entrega ${s}`) })).toHaveAttribute("href", /^\/panel\/clientes\/\d+\?volver=/);
-  // Un adicional: sube el precio final (RF-43)
-  await page.getByRole("button", { name: "Agregar servicio" }).click();
-  const form = page.getByRole("form", { name: "Agregar servicio" });
-  await form.getByLabel("Servicio", { exact: true }).selectOption({ index: 1 });
+  // Un adicional, desde «Editar» en Servicios (pedido 66): sube el precio final (RF-43)
+  await page.getByRole("button", { name: "Editar servicios" }).click();
+  const form = page.getByRole("form", { name: "Editar servicios" });
+  await form.getByRole("button", { name: "Agregar servicio" }).click();
+  await form.getByLabel("Servicio 2", { exact: true }).selectOption({ index: 1 });
   // Si el servicio tiene opciones (1 año, 2 años…), aparece su menú (pulido 9.4)
-  const opcion = form.getByLabel("Opción del servicio");
+  const opcion = form.getByLabel("Opción del servicio 2");
   if (await opcion.count()) await opcion.selectOption({ index: 1 });
-  await form.getByLabel("Precio").fill("200");
-  await form.getByRole("button", { name: "Agregar" }).click();
-  await expect(page.getByText("Servicio agregado. Precio final: 1200 Bs.")).toBeVisible();
+  await form.getByLabel("Precio del servicio 2").fill("200");
+  await form.getByRole("button", { name: "Guardar servicios" }).click();
+  await expect(page.getByText("Servicios guardados. Total: 1200 Bs.")).toBeVisible();
   await expect(page.getByText("Precio cotizado")).toBeVisible();
   await expect(page.getByText("Adicional", { exact: true })).toBeVisible();
 
@@ -113,8 +114,8 @@ test("con saldo: el encargado sin el permiso no entrega; con el permiso sí, y q
   await ingresar(page, `sinperm-hu36-${s}`, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
   await page.goto(`/panel/ordenes/${id}`);
-  // El encargado no suma adicionales: pone precio
-  await expect(page.getByRole("button", { name: "Agregar servicio" })).toHaveCount(0);
+  // Con Pagos, corrige los servicios (pedido 66)
+  await expect(page.getByRole("button", { name: "Editar servicios" })).toBeVisible();
   await page.goto(`/panel/ordenes/${id}/entregar`);
   // En el mismo aviso: cuánto falta y quién autoriza la entrega con saldo (recorrido visual, 21/11)
   await expect(page.getByText("Falta cobrar 300 Bs")).toBeVisible();

@@ -30,7 +30,9 @@ import { obtenerReserva } from "@/modulos/agenda/consultas/reserva";
 import { pasoDelTrabajo } from "@/modulos/agenda/pasos";
 import { NOMBRE_ESTADO_TRABAJO, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
 import { detalleVehiculo } from "@/modulos/clientes/reglas";
-import { esOrden, puedeRecibirse } from "@/modulos/ordenes/reglas";
+import { esOrden, firmaServicios, puedeRecibirse, serviciosEditables } from "@/modulos/ordenes/reglas";
+import { EditarServicios } from "@/modulos/ordenes/componentes/editar-servicios";
+import { opcionesDeServicio } from "@/modulos/cotizaciones/consultas/servicios";
 import { MontosTrabajo } from "@/modulos/pagos/componentes/montos-trabajo";
 import { valorVehiculo } from "@/modulos/clientes/componentes/datos-vehiculo";
 import { aqui, conDesde, sinElTrabajo, volverDesde } from "@/lib/volver";
@@ -100,9 +102,13 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/reservas
   // Sin Cotizaciones, ni se nombra la cotización
   const cotizacion = verCotizacion && r.consultaId !== null ? r.cotizacion : null;
   // P67: la de una reserva directa, para mandarle el PDF al cliente; la crea quien cotiza
+  // Corregir servicios, precios y descuento (pedido 66): quien ve los montos, mientras no se entregó ni se canceló
+  const editar = r.montos && serviciosEditables(r.estado) ? await opcionesDeServicio(r.tamanoId) : null;
   const crearCotizacion = !cancelada && r.consultaId === null && puede(usuario, "cotizar");
-  // Y su cotización, por WhatsApp desde aquí (pedido 67), como en la ficha de la cotización
-  const conEnvio = !cancelada && !!cotizacion?.tienePdf && puede(usuario, "cotizar");
+  // Y su cotización, por WhatsApp desde aquí (pedido 67), como en la ficha de la cotización. Si los servicios se
+  // corrigieron después (pedido 66), primero se actualiza: no se manda la de antes
+  const actualizarCotizacion = !cancelada && !!cotizacion && !cotizacion.alDia && puede(usuario, "cotizar");
+  const conEnvio = !cancelada && !!cotizacion?.tienePdf && cotizacion.alDia && puede(usuario, "cotizar");
   const [negocio, plantillas] = conEnvio ? await Promise.all([obtenerDatosPublicos(), obtenerPlantillas()]) : [null, null];
   const enviarCotizacion =
     cotizacion && negocio && plantillas
@@ -148,6 +154,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/reservas
         </p>
         {cotizacion && <FilaCotizacion href={conDesde(`/panel/cotizaciones/${r.consultaId}`, desdeAqui)} numero={cotizacion.numero} version={cotizacion.version} />}
         {enviarCotizacion && <FilaEnviarCotizacion href={enviarCotizacion} />}
+        {actualizarCotizacion && <CrearCotizacionDeTrabajo trabajoId={r.id} actualizar />}
         {crearCotizacion && <CrearCotizacionDeTrabajo trabajoId={r.id} />}
       </div>
     </Seccion>
@@ -209,7 +216,13 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/reservas
           </div>
           <div className="flex flex-col gap-8 @4xl:col-start-1 @4xl:row-start-1">
             {/* Solo una cancelada queda sin acciones: una entregada con saldo se sigue cobrando (RN-13) */}
-            <MontosTrabajo trabajoId={r.id} montos={r.montos} cerrado={cancelada} hoy={hoy} />
+            <MontosTrabajo
+              trabajoId={r.id}
+              montos={r.montos}
+              cerrado={cancelada}
+              hoy={hoy}
+              editar={editar && <EditarServicios id={r.id} opciones={editar} lineas={r.montos.lineas} descuento={r.montos.descuento} firma={firmaServicios(r.montos.lineas, r.montos.descuento)} />}
+            />
           </div>
         </div>
       ) : (

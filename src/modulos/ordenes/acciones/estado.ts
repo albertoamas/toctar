@@ -2,23 +2,19 @@
 
 import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { auditoria, trabajo, trabajoAvance, trabajoLinea, vehiculo as tablaVehiculo } from "@/db/esquema";
+import { auditoria, trabajo, trabajoAvance } from "@/db/esquema";
 import { fechaEnBolivia, formatearFecha, sumarDias } from "@/lib/fechas";
 import { erroresDe, type EstadoFormulario } from "@/lib/formularios";
 import { puede } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
 import type { EstadoTrabajo } from "@/db/esquema/trabajos";
 import { DIAS_MAXIMOS_TRABAJO, NOMBRE_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
-import { mostrarMonto } from "@/modulos/catalogo/reglas";
-import { opcionesDeServicio } from "@/modulos/cotizaciones/consultas/servicios";
-import { descripcionLinea } from "@/modulos/cotizaciones/reglas";
-import { precioCotizadoYFinal } from "@/modulos/pagos/reglas";
-import { esquemaAdicional, esquemaAvisoListo, esquemaEstadoOrden, esquemaExtender } from "../esquemas";
-import { estaAbierta, puedeExtenderse, transicionOrden } from "../reglas";
+import { esquemaAvisoListo, esquemaEstadoOrden, esquemaExtender } from "../esquemas";
+import { puedeExtenderse, transicionOrden } from "../reglas";
 import { CAMBIO, Conflicto, RECARGA, despuesDeCambiar } from "./comun";
 
-// Órdenes (C4): El estado de la orden: avanzar o volver un paso, extender la entrega, avisar que está lista y agregar un
-// servicio adicional (HU-34).
+// Órdenes (C4): El estado de la orden: avanzar o volver un paso, extender la entrega y avisar que está lista (HU-34). Los
+// servicios se corrigen en servicios.ts (pedido 66).
 // Entra el dueño o el encargado con "Órdenes" (pedido 32). Especificación: docs/08-desarrollo/etapas/C4-taller-entrega.md.
 
 const MENSAJE_ESTADO: Partial<Record<EstadoTrabajo, string>> = {
@@ -167,54 +163,4 @@ export async function registrarAvisoListo(datos: { id: number }): Promise<Estado
 
   despuesDeCambiar(id, clienteId);
   return { ok: true };
-}
-
-/**
- * Suma un servicio a la orden (HU-36, RF-43): solo el dueño, que es quien pone precios (RN-01). Del catálogo, con el
- * precio vigente del tamaño o el que él escriba. También sirve para cobrar lo que el cliente deja de más. No en una
- * orden entregada.
- */
-export async function agregarAdicional(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
-  const usuario = await exigirModulo("ordenes");
-  if (!puede(usuario, "agregar_adicional")) return { mensaje: "Los servicios adicionales los suma el dueño." };
-  const valores = { servicioId: String(datos.get("servicioId") ?? ""), varianteId: String(datos.get("varianteId") ?? ""), precio: String(datos.get("precio") ?? "") };
-  const r = esquemaAdicional.safeParse({ id: datos.get("id"), ...valores });
-  if (!r.success) {
-    const errores = erroresDe(r.error);
-    return errores.id ? { mensaje: RECARGA } : { errores, valores };
-  }
-  const { id, varianteId, precio } = r.data;
-
-  const [t] = await db
-    .select({ estado: trabajo.estado, clienteId: trabajo.clienteId, tamanoId: tablaVehiculo.tamanoId })
-    .from(trabajo)
-    .innerJoin(tablaVehiculo, eq(trabajo.vehiculoId, tablaVehiculo.id))
-    .where(eq(trabajo.id, id));
-  if (!t) return { mensaje: "Esa orden ya no existe." };
-  if (!estaAbierta(t.estado)) return { mensaje: "Solo se suman servicios a una orden abierta (recibida, en proceso o lista)." };
-  // Solo esa variante, con su precio vigente para el tamaño: no hace falta el catálogo entero
-  const [opcion] = await opcionesDeServicio(t.tamanoId, varianteId);
-  if (!opcion) return { errores: { varianteId: "Ese servicio ya no se ofrece: elige otro." }, valores };
-  const descripcion = descripcionLinea(opcion.servicio, opcion.variante);
-  const autorId = Number(usuario.id);
-
-  let final: string;
-  try {
-    final = await db.transaction(async (tx) => {
-      const [actual] = await tx.select({ estado: trabajo.estado, descuento: trabajo.descuento }).from(trabajo).where(eq(trabajo.id, id)).for("update");
-      if (!actual || !estaAbierta(actual.estado)) throw new Conflicto(CAMBIO);
-      const lineas = await tx.select({ precio: trabajoLinea.precio, esAdicional: trabajoLinea.esAdicional, orden: trabajoLinea.orden }).from(trabajoLinea).where(eq(trabajoLinea.trabajoId, id));
-      await tx.insert(trabajoLinea).values({ trabajoId: id, varianteId, descripcion, precio, esAdicional: true, orden: Math.max(-1, ...lineas.map((l) => l.orden)) + 1 });
-      // En la historia sin el precio: la ve también quien no tiene Pagos (RN-12)
-      await tx.insert(trabajoAvance).values({ trabajoId: id, usuarioId: autorId, nota: `Se sumó un servicio: ${descripcion}.` });
-      await tx.insert(auditoria).values({ usuarioId: autorId, entidad: "trabajo", entidadId: id, accion: "adicional", datos: { varianteId, descripcion, precio } });
-      return precioCotizadoYFinal([...lineas, { precio, esAdicional: true }], actual.descuento).final;
-    });
-  } catch (error) {
-    if (error instanceof Conflicto) return { mensaje: error.message, valores };
-    throw error;
-  }
-
-  despuesDeCambiar(id, t.clienteId);
-  return { ok: true, mensaje: `Servicio agregado. Precio final: ${mostrarMonto(final)} Bs.` };
 }

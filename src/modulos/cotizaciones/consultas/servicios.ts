@@ -24,7 +24,7 @@ export type OpcionServicio = {
 };
 
 /** Las variantes activas, en el orden del catálogo, con sus precios vigentes por tamaño. */
-async function variantesConPrecios(soloVariante?: number) {
+async function variantesConPrecios() {
   const variantes = await db
     .select({
       varianteId: variante.id,
@@ -36,7 +36,7 @@ async function variantesConPrecios(soloVariante?: number) {
     })
     .from(variante)
     .innerJoin(servicio, eq(variante.servicioId, servicio.id))
-    .where(and(eq(variante.activo, true), eq(servicio.activo, true), soloVariante === undefined ? undefined : eq(variante.id, soloVariante)))
+    .where(and(eq(variante.activo, true), eq(servicio.activo, true)))
     .orderBy(asc(servicio.orden), asc(servicio.id), asc(variante.orden), asc(variante.id));
   const vigentes = await preciosVigentes(variantes.map((v) => v.varianteId));
   const porVariante = new Map<number, Map<number, Monto>>();
@@ -55,10 +55,10 @@ async function variantesConPrecios(soloVariante?: number) {
 
 /**
  * Los servicios activos, por variante, con el precio vigente para ese tamaño de vehículo (RF-31). Los usan la
- * cotización, la reserva directa (C3) y los adicionales de la orden (C4, con `soloVariante`: una sola).
+ * cotización, la reserva directa (C3) y la corrección de los servicios de un trabajo (pedido 66).
  */
-export async function opcionesDeServicio(tamanoId: number, soloVariante?: number): Promise<OpcionServicio[]> {
-  return (await variantesConPrecios(soloVariante))(tamanoId);
+export async function opcionesDeServicio(tamanoId: number): Promise<OpcionServicio[]> {
+  return (await variantesConPrecios())(tamanoId);
 }
 
 /**

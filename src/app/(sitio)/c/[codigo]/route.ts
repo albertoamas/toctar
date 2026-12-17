@@ -24,15 +24,16 @@ export async function GET(_peticion: Request, { params }: RouteContext<"/c/[codi
       validaHasta: cotizacion.validaHasta,
       rechazada: sql<boolean>`${consulta.estado} = 'perdido'`,
       clave: archivo.clave,
-      // P63: la aceptada que salió de elegir una opción de esta versión (la de las opciones queda reemplazada)
-      elegida: sql<string | null>`(select e.enlace from cotizacion e where e.consulta_id = ${cotizacion.consultaId} and e.estado = 'aceptada' and e.desde_version = ${cotizacion.version})`,
+      // La aceptada que reemplazó a esta versión: la que salió de elegir una de sus opciones (P63) o la que se actualizó
+      // con los servicios corregidos del trabajo (pedido 66)
+      elegida: sql<string | null>`(select e.enlace from cotizacion e where e.consulta_id = ${cotizacion.consultaId} and e.estado = 'aceptada' and e.version > ${cotizacion.version})`,
     })
     .from(cotizacion)
     .innerJoin(consulta, eq(cotizacion.consultaId, consulta.id))
     .leftJoin(archivo, eq(cotizacion.pdfArchivoId, archivo.id))
     .where(eq(cotizacion.enlace, codigo));
   if (!c) notFound();
-  // P63: el cliente abre el enlace de la de opciones y ve la aceptada, con la que eligió
+  // El cliente abre un enlace viejo y ve la aceptada: con la opción que eligió (P63) o con los servicios de ahora (pedido 66)
   if (c.estado === "reemplazada" && c.elegida && !c.rechazada) redirect(rutaEnlace(c.elegida));
   if (estadoEnlace(c, fechaEnBolivia()) !== "vale") redirect(`${rutaEnlace(codigo)}/no-vigente`);
   // Sin PDF todavía (se está generando) o sin el archivo en el almacenamiento: no se encuentra

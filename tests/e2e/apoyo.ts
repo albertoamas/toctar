@@ -85,6 +85,28 @@ export async function crearOrdenLista(datos: { placa: string; dias: number; prec
   return id;
 }
 
+/**
+ * Una reserva directa (sin cotización) del vehículo con esa placa, directo en la base: un pulido de 450 y otro servicio
+ * de 100, con 50 de descuento. `dias`, como en `crearOrdenLista`. Devuelve su id.
+ */
+export async function crearReservaDirecta(datos: { placa: string; dias: number }): Promise<number> {
+  const [{ id }] = await consultar<{ id: number }>(
+    `insert into trabajo (sucursal_id, cliente_id, vehiculo_id, fecha_inicio, fecha_fin, estado, descuento, created_by)
+     select s.id, v.cliente_id, v.id, (now() at time zone 'America/La_Paz')::date + $2::int, (now() at time zone 'America/La_Paz')::date + $2::int, 'agendado', 50, v.created_by
+     from vehiculo v, (select id from sucursal order by id limit 1) s where v.placa = $1 returning id`,
+    [datos.placa, datos.dias],
+  );
+  const linea = (precio: number, orden: number, condicion: string) =>
+    consultar(
+      `insert into trabajo_linea (trabajo_id, variante_id, descripcion, precio, orden)
+       select $1, v.id, s.nombre, $2, $3 from variante v join servicio s on s.id = v.servicio_id where ${condicion} order by v.id limit 1`,
+      [id, precio, orden],
+    );
+  await linea(450, 0, "s.slug = 'pulido-y-nano-ceramico'");
+  await linea(100, 1, "s.slug <> 'pulido-y-nano-ceramico'");
+  return id;
+}
+
 /** Toca el botón que abre WhatsApp y devuelve la dirección que abrió, ya decodificada. WhatsApp lo responde la prueba. */
 export async function abrirWhatsApp(page: Page, boton: Locator): Promise<string> {
   await page.context().route("https://wa.me/**", (ruta) => ruta.fulfill({ body: "WhatsApp" }));
