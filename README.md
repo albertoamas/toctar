@@ -19,7 +19,7 @@ desplegada con Coolify.
 
 ## Empezar
 
-Hace falta Node 24 y Docker.
+Hace falta Node 26 y Docker.
 
 ```bash
 cp .env.example .env            # completar BETTER_AUTH_SECRET y DUENO_INICIAL_CONTRASENA
