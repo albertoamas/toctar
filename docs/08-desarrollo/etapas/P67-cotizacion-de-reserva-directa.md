@@ -1,7 +1,7 @@
 # P67 La cotización en PDF de una reserva directa — especificación
 
 - **Fase y semana:** después de la Entrega 2 (garantía) · 17/12/2026
-- **Estado:** en curso
+- **Estado:** hecha (17/12/2026, PR #396)
 - **Historias:** pedido 67 (`03-cierre-comercial/registro-de-cambios.md`); se apoya en HU-26 (PDF) y el pedido 47 (enviar por WhatsApp)
 - **Base:** RN-01, RN-02, RN-12; D-4 (lo cotizado se copia); `P23-cotizacion-directa.md`, `P47-enviar-cotizacion.md`
 
