@@ -177,3 +177,61 @@ export function resumenServicios(servicios: readonly string[]): string {
   return `${servicios[0]} + ${servicios.length - 1} más`;
 }
 
+
+// Pedido 66 (etapas/P66-editar-servicios-del-trabajo.md): corregir los servicios, los precios y el descuento del trabajo.
+
+/** Sus servicios se corrigen mientras no se entregó ni se canceló: reservada o con la orden abierta. */
+export const serviciosEditables = (estado: EstadoTrabajo) => (ESTADOS_RESERVA_ACTIVA as readonly EstadoTrabajo[]).includes(estado);
+
+/**
+ * Lo que vio quien edita: si al guardar los servicios o el descuento ya no son estos, alguien los cambió recién y no se
+ * pisa su cambio.
+ */
+export const firmaServicios = (lineas: readonly { varianteId: number; precio: string }[], descuento: string) =>
+  `${lineas.map((l) => `${l.varianteId}:${l.precio}`).join("|")}#${descuento}`;
+
+type LineaTrabajo = { varianteId: number; descripcion: string; precio: string; esAdicional: boolean };
+
+/**
+ * Las líneas nuevas del trabajo y qué cambió. Un servicio que sigue (la misma variante, en el orden en que aparece)
+ * conserva su descripción y si era adicional (D-4); uno nuevo o cambiado toma la descripción vigente (`vigentes`, de los
+ * activos) y es adicional si la orden ya se recibió, como «Agregar servicio». `faltan`: los índices de los nuevos que ya
+ * no se ofrecen. `cambios`: para la historia, sin precios (RN-12); vacío si nada cambió.
+ */
+export function lineasEditadas(
+  antes: readonly LineaTrabajo[],
+  nuevas: readonly { varianteId: number; precio: string }[],
+  vigentes: ReadonlyMap<number, string>,
+  recibida: boolean,
+  descuento: { antes: string; despues: string },
+): { lineas: LineaTrabajo[]; faltan: number[]; cambios: string[] } {
+  const usadas = new Set<number>();
+  const faltan: number[] = [];
+  const agregadas: string[] = [];
+  const otroPrecio: string[] = [];
+  const lineas = nuevas.map((n, i) => {
+    const j = antes.findIndex((a, k) => !usadas.has(k) && a.varianteId === n.varianteId);
+    if (j >= 0) {
+      usadas.add(j);
+      if (antes[j].precio !== n.precio) otroPrecio.push(antes[j].descripcion);
+      return { ...antes[j], precio: n.precio };
+    }
+    const descripcion = vigentes.get(n.varianteId);
+    if (descripcion === undefined) faltan.push(i);
+    else agregadas.push(descripcion);
+    return { varianteId: n.varianteId, descripcion: descripcion ?? "", precio: n.precio, esAdicional: recibida };
+  });
+  const quitadas = antes.filter((_, k) => !usadas.has(k)).map((a) => a.descripcion);
+  const cambios = [
+    ...quitadas.map((d) => `se quitó ${d}`),
+    ...agregadas.map((d) => `se agregó ${d}`),
+    ...otroPrecio.map((d) => `cambió el precio de ${d}`),
+    ...(descuento.antes !== descuento.despues ? ["cambió el descuento"] : []),
+  ];
+  // Los mismos servicios en otro orden también es un cambio
+  if (cambios.length === 0 && lineas.some((l, i) => l.varianteId !== antes[i]?.varianteId)) cambios.push("cambió el orden de los servicios");
+  return { lineas, faltan, cambios };
+}
+
+/** La nota de la historia: «Se corrigieron los servicios: se quitó…; se agregó…». */
+export const notaServicios = (cambios: readonly string[]) => `Se corrigieron los servicios: ${cambios.join("; ")}.`;

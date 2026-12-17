@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { nombrePropio } from "@/lib/mayusculas";
 import { fechaExiste } from "@/lib/fechas";
-import { leerMonto } from "@/modulos/catalogo/reglas";
+import { lineas } from "@/modulos/agenda/esquemas";
+import { calcularTotales, leerMontoOCero, montoNoMayor } from "@/modulos/cotizaciones/reglas";
 import { esquemaGaleria } from "@/modulos/sitio/esquemas";
 import { ETAPAS_CON_SUBIDA, TIPOS_DE_DETALLE } from "./reglas";
 
@@ -71,28 +72,6 @@ export const esquemaExtender = z.object({
   fechaFin: z.string().refine(fechaExiste, "Elige la nueva fecha de entrega."),
 });
 
-/** Un servicio adicional (RF-43): del catálogo, con su precio (el vigente del tamaño o el que ponga el dueño). */
-export const esquemaAdicional = z.object({
-  id,
-  // Se elige el servicio y, si tiene varias, su opción: con el servicio elegido, lo que falta es la opción
-  servicioId: z.coerce.number().int().optional(),
-  varianteId: z.coerce.number({ message: "Elige el servicio." }).int(),
-  precio: z.string().transform((v, ctx) => {
-    const m = leerMonto(v);
-    if (!m) {
-      ctx.addIssue({ code: "custom", message: v.trim() ? "Revisa el precio: un número mayor a cero, como 450 o 450,50." : "Escribe el precio." });
-      return z.NEVER;
-    }
-    return m;
-  }),
-})
-  // Aunque el precio también falte (sin opción no llega el sugerido): cada error va en su campo
-  .refine((d) => d.varianteId > 0, {
-    path: ["varianteId"],
-    when: () => true,
-    error: (iss) => ((iss.input as { servicioId?: number } | undefined)?.servicioId ? "Elige la opción." : "Elige el servicio."),
-  });
-
 /**
  * Entregar el vehículo (HU-36): con saldo pendiente, la casilla que lo confirma (RN-13). Pedido 13: la firma del cliente
  * (`conFirma`: llegó la imagen) con el nombre de quien recibe, o "El cliente no puede firmar" con el motivo.
@@ -152,3 +131,29 @@ export const esquemaMarcarBien = z.object({ trabajoId: id, parteId: id });
 /** Pulido de Recibir (09/11): las partes que faltan, todas bien de un toque. Las que se veían en pantalla: una parte
  * agregada en Configuración mientras tanto no queda "bien" sin que nadie la mire. */
 export const esquemaMarcarRestoBien = z.object({ trabajoId: id, parteIds: z.array(id).min(1).max(200) });
+
+/**
+ * Corregir los servicios del trabajo (pedido 66): los servicios con su precio, como en la reserva directa, y el descuento
+ * (vacío es cero), que no pasa del subtotal. `firma`: lo que se vio al abrir (`firmaServicios`).
+ */
+export const esquemaEditarServicios = z
+  .object({
+    id,
+    firma: z.string().max(4000),
+    lineas,
+    descuento: z.string().transform((v, ctx) => {
+      const monto = leerMontoOCero(v);
+      if (monto === undefined) {
+        ctx.addIssue({ code: "custom", message: "Revisa el descuento: un número, como 50 o 50,50." });
+        return z.NEVER;
+      }
+      return monto;
+    }),
+  })
+  .superRefine((d, ctx) => {
+    const { subtotal } = calcularTotales(
+      d.lineas.map((l) => l.precio),
+      "0",
+    );
+    if (!montoNoMayor(d.descuento, subtotal)) ctx.addIssue({ code: "custom", path: ["descuento"], message: "El descuento no puede ser mayor que el subtotal." });
+  });

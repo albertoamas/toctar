@@ -1,5 +1,5 @@
 import { expect, test, type TestInfo } from "@playwright/test";
-import { consultar, crearClienteEnBase, crearOrdenLista, crearUsuario, ingresar, ingresarComoDueno, PERFIL_TALLER } from "./apoyo";
+import { consultar, crearClienteEnBase, crearOrdenLista, crearReservaDirecta, crearUsuario, ingresar, ingresarComoDueno, PERFIL_TALLER } from "./apoyo";
 
 // P67 La cotización en PDF de una reserva directa. Especificación: docs/08-desarrollo/etapas/P67-cotizacion-de-reserva-directa.md §9.
 // En serie: las del dueño entran con el mismo usuario (límite de intentos, RNF-04).
@@ -8,29 +8,11 @@ test.describe.configure({ mode: "serial" });
 const sufijo = (info: TestInfo) => (info.project.name === "celular" ? "C" : "E") + (info.retry ? `R${info.retry}` : "");
 const telefono = (info: TestInfo, n: number) => `5917${info.project.name === "celular" ? 5 : 6}6700${n}${info.retry}`;
 
-/**
- * Una reserva directa (sin cotización) de un cliente nuevo, directo en la base: dos servicios del catálogo (450 y 100) y
- * 50 de descuento. Lejos de hoy, en días propios, para no cruzarse con otras pruebas. Devuelve su id y su placa.
- */
+/** Una reserva directa de un cliente nuevo (`crearReservaDirecta`), en días propios de cada prueba y proyecto. */
 async function reservaDirecta(info: TestInfo, n: number): Promise<{ id: number; placa: string }> {
   const placa = `P67${sufijo(info)}${n}`;
   await crearClienteEnBase({ nombre: `Cliente P67 ${n} ${sufijo(info)}`, telefono: telefono(info, n), placa });
-  const dias = (info.project.name === "celular" ? 1300 : 1400) + n + info.retry * 20;
-  const [{ id }] = await consultar<{ id: number }>(
-    `insert into trabajo (sucursal_id, cliente_id, vehiculo_id, fecha_inicio, fecha_fin, estado, descuento, created_by)
-     select s.id, v.cliente_id, v.id, (now() at time zone 'America/La_Paz')::date + $2::int, (now() at time zone 'America/La_Paz')::date + $2::int, 'agendado', 50, v.created_by
-     from vehiculo v, (select id from sucursal order by id limit 1) s where v.placa = $1 returning id`,
-    [placa, dias],
-  );
-  // Un pulido de 450 y, después, otro servicio de 100
-  const linea = (precio: number, orden: number, condicion: string) =>
-    consultar(
-      `insert into trabajo_linea (trabajo_id, variante_id, descripcion, precio, orden)
-       select $1, v.id, s.nombre, $2, $3 from variante v join servicio s on s.id = v.servicio_id where ${condicion} order by v.id limit 1`,
-      [id, precio, orden],
-    );
-  await linea(450, 0, "s.slug = 'pulido-y-nano-ceramico'");
-  await linea(100, 1, "s.slug <> 'pulido-y-nano-ceramico'");
+  const id = await crearReservaDirecta({ placa, dias: (info.project.name === "celular" ? 1300 : 1400) + n + info.retry * 20 });
   return { id, placa };
 }
 

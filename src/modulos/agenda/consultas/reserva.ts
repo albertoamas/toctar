@@ -63,7 +63,7 @@ export type DetalleReserva = {
   vehiculoId: number;
   /** Solo para quien ve pagos (RN-01 y RN-12). */
   /** Cada línea con su servicio y, aparte, su opción (para mostrarla en gris debajo, pulido 13.49). */
-  montos: { lineas: { descripcion: string; servicio: string; opcion: string | null; precio: string; esAdicional: boolean }[]; descuento: string; saldo: Saldo; pagos: PagoReserva[] } | null;
+  montos: { lineas: { varianteId: number; descripcion: string; servicio: string; opcion: string | null; precio: string; esAdicional: boolean }[]; descuento: string; saldo: Saldo; pagos: PagoReserva[] } | null;
 };
 
 const registrador = alias(usuario, "registrador");
@@ -133,7 +133,7 @@ export async function obtenerReserva(id: number, conMontos: boolean): Promise<De
   if (conMontos) {
     const [lineas, filas] = await Promise.all([
       db
-        .select({ descripcion: trabajoLinea.descripcion, variante: variante.nombre, precio: trabajoLinea.precio, esAdicional: trabajoLinea.esAdicional })
+        .select({ varianteId: trabajoLinea.varianteId, descripcion: trabajoLinea.descripcion, variante: variante.nombre, precio: trabajoLinea.precio, esAdicional: trabajoLinea.esAdicional })
         .from(trabajoLinea)
         .leftJoin(variante, eq(variante.id, trabajoLinea.varianteId))
         .where(eq(trabajoLinea.trabajoId, id))

@@ -157,11 +157,9 @@ test("precio cotizado, adicionales y final: el descuento de la cotización una s
   expect(precioCotizadoYFinal([lineas[0]], "0")).toEqual({ cotizado: "1000.00", adicionales: "0.00", final: "1000.00" });
 });
 
-test("entrega y adicionales: entrega el dueño o el encargado con Órdenes; los adicionales, solo el dueño", () => {
+test("entrega: el dueño o el encargado con Órdenes", () => {
   expect(puede({ rol: "encargado", permisos: ["ordenes"] }, "entregar_vehiculo")).toBe(true);
   expect(puede({ rol: "encargado", permisos: ["agenda"] }, "entregar_vehiculo")).toBe(false);
-  expect(puede({ rol: "dueno", permisos: [] }, "agregar_adicional")).toBe(true);
-  expect(puede({ rol: "encargado", permisos: ["ordenes", "pagos", "entrega_con_saldo"] }, "agregar_adicional")).toBe(false);
   // RN-13
   expect(puede({ rol: "encargado", permisos: ["ordenes"] }, "entrega_con_saldo")).toBe(false);
   expect(puede({ rol: "encargado", permisos: ["ordenes", "entrega_con_saldo"] }, "entrega_con_saldo")).toBe(true);

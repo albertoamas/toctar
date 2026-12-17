@@ -106,11 +106,10 @@ export type Accion =
   | "extender_entrega"
   | "avisar_cliente"
   | "entregar_vehiculo"
-  | "agregar_adicional"
   | "publicar_en_galeria";
 
-/** Las acciones que ponen precio o publican en el sitio desde una orden: solo el dueño. */
-const SOLO_DUENO: readonly Accion[] = ["agregar_adicional", "publicar_en_galeria"];
+/** Lo que publica en el sitio desde una orden: solo el dueño. */
+const SOLO_DUENO: readonly Accion[] = ["publicar_en_galeria"];
 
 /** El permiso del encargado que habilita cada acción; las demás van con "Órdenes". */
 const PERMISO_DE_ACCION: Partial<Record<Accion, Permiso>> = { cotizar: "cotizaciones", entrega_con_saldo: "entrega_con_saldo" };
@@ -118,8 +117,8 @@ const PERMISO_DE_ACCION: Partial<Record<Accion, Permiso>> = { cotizar: "cotizaci
 /**
  * Acciones que no son un módulo entero:
  * - cotizar (pedidos 23 y 24, RN-01): el dueño o el encargado con "Cotizaciones";
- * - sumar un adicional a la orden (RF-43) pone precio en un trabajo ya acordado, y publicar en la galería las fotos de
- *   una orden (HU-41, RF-44) decide qué muestra el sitio: solo el dueño;
+ * - publicar en la galería las fotos de una orden (HU-41, RF-44) decide qué muestra el sitio: solo el dueño (sumar un
+ *   servicio a la orden, RF-43, es parte de «Editar» en Servicios desde el pedido 66: el dueño o quien tiene Pagos);
  * - autorizar entrega con saldo (RN-13, S-2): el dueño o el encargado con ese permiso;
  * - recibir el vehículo, extender su entrega, avisarle al cliente y entregarlo (C4): el dueño o el encargado con
  *   "Órdenes" (pedido 32: los mismos que trabajan la orden).

@@ -33,7 +33,7 @@ import { detalleVehiculo } from "@/modulos/clientes/reglas";
 import { obtenerDatosPublicos, obtenerPlantillas } from "@/modulos/configuracion/consultas";
 import { opcionesDeServicio } from "@/modulos/cotizaciones/consultas/servicios";
 import { ExtenderDesdeAviso, MasOrden } from "@/modulos/ordenes/componentes/acciones-orden";
-import { AgregarAdicional } from "@/modulos/ordenes/componentes/agregar-adicional";
+import { EditarServicios } from "@/modulos/ordenes/componentes/editar-servicios";
 import { HistorialOrden } from "@/modulos/ordenes/componentes/historial-orden";
 import { EstadoOrden } from "@/modulos/ordenes/componentes/estado-orden";
 import { ComoLlego } from "@/modulos/ordenes/componentes/como-llego";
@@ -42,7 +42,7 @@ import { FotosOrden } from "@/modulos/ordenes/componentes/fotos-orden";
 import { registrarAvisoListo } from "@/modulos/ordenes/acciones/estado";
 import { avancesDeTrabajo, firmaDeTrabajo, revisionDeTrabajo, fotosDeTrabajo, obtenerOrden, publicadaDeOrden } from "@/modulos/ordenes/consultas";
 import { mensajeListo } from "@/modulos/ordenes/mensajes";
-import { puedeQuitarFoto, esOrden, estaAbierta, estaAtrasada, pasosDeOrden, puedeExtenderse, puedePublicarse } from "@/modulos/ordenes/reglas";
+import { firmaServicios, puedeQuitarFoto, esOrden, estaAbierta, estaAtrasada, pasosDeOrden, puedeExtenderse, puedePublicarse } from "@/modulos/ordenes/reglas";
 import { MontosTrabajo } from "@/modulos/pagos/componentes/montos-trabajo";
 import { valorVehiculo } from "@/modulos/clientes/componentes/datos-vehiculo";
 import { aqui, conDesde, leerDesde, volverDesde } from "@/lib/volver";
@@ -87,8 +87,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   const yo = Number(usuario.id);
   // Recién ahora, con el acceso verificado, se firman los enlaces de las fotos
   const conAviso = o.estado === "listo" && puede(usuario, "avisar_cliente");
-  // Sumar servicios: solo el dueño, mientras la orden está abierta (RF-43)
-  const conAdicional = abierta && puede(usuario, "agregar_adicional");
+  // Corregir, quitar o sumar servicios y el descuento (pedido 66; RF-43): quien ve los montos, con la orden abierta
+  const conEditar = abierta && o.montos !== null;
   // Publicar sus fotos en la galería del sitio: solo el dueño, ya entregada (HU-41)
   const conGaleria = o.estado === "entregado" && puede(usuario, "publicar_en_galeria");
   // Pedido 67: su cotización, por WhatsApp desde aquí, para quien cotiza (como en la ficha de la cotización)
@@ -98,7 +98,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
     avancesDeTrabajo(o.id),
     conAviso || conEnvio ? obtenerDatosPublicos() : null,
     conAviso || conEnvio ? obtenerPlantillas() : null,
-    conAdicional ? opcionesDeServicio(o.tamanoId) : [],
+    conEditar ? opcionesDeServicio(o.tamanoId) : [],
     conGaleria ? publicadaDeOrden(o.id) : null,
     revisionDeTrabajo(o.id),
     firmaDeTrabajo(o.id, "recepcion"),
@@ -315,7 +315,17 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
             celular, después de los montos y antes del historial */}
         {(o.montos || firmaLlegada || firma) && (
           <div className="flex flex-col gap-8 @4xl:col-start-2 @4xl:row-start-2">
-            {o.montos && <MontosTrabajo trabajoId={o.id} montos={o.montos} cerrado={false} hoy={hoy} agregar={conAdicional && <AgregarAdicional id={o.id} opciones={opciones} />} />}
+            {o.montos && (
+              <MontosTrabajo
+                trabajoId={o.id}
+                montos={o.montos}
+                cerrado={false}
+                hoy={hoy}
+                editar={
+                  conEditar && <EditarServicios id={o.id} opciones={opciones} lineas={o.montos.lineas} descuento={o.montos.descuento} firma={firmaServicios(o.montos.lineas, o.montos.descuento)} />
+                }
+              />
+            )}
             <FirmasDelCliente llegada={firmaLlegada} entrega={firma} hoy={hoy} />
           </div>
         )}
