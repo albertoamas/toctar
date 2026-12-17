@@ -218,6 +218,13 @@
   html:has([data-fondo="panel"]:not([style*="display: none"], [style*="display: none"] *)) body {
     background-color: var(--fondo-panel);
   }
+  /* Y al estirarla desde arriba, en negro como la barra de arriba del celular (FondoAlEstirar marca la mitad de arriba
+     de la página). Solo el documento: el body y la página siguen en gris y lo tapan, así el negro solo se ve en ese hueco */
+  @media (max-width: 1023px) {
+    html[data-estirar-arriba]:has([data-fondo="panel"]:not([style*="display: none"], [style*="display: none"] *)) {
+      background-color: var(--negro);
+    }
+  }
   /* Un fieldset no se achica por debajo del ancho de su contenido (min-inline-size: min-content): en el celular empujaba
      el formulario fuera de la pantalla cuando algo de adentro medía un poco más (las horas en el Chromium de Linux; lo
      encontró el CI, 25/10). Así se comporta como cualquier contenedor. */
