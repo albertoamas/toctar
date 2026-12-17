@@ -28,9 +28,9 @@ concurrency:
 permissions:
   contents: read
 
-# La misma versión de Node que la imagen de producción (Dockerfile: node:24.x-alpine)
+# La misma versión de Node que la imagen de producción (Dockerfile: node:26.x-alpine)
 env:
-  NODE_VERSION: "24"
+  NODE_VERSION: "26"
 
 jobs:
   verificar:
