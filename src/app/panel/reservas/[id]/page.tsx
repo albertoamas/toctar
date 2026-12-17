@@ -13,7 +13,10 @@ import { EspacioPie, PieFormulario } from "@/componentes/panel/pie-formulario";
 import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
 import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
 import { Insignia } from "@/componentes/panel/insignia";
-import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { FilaCliente, FilaCotizacion, FilaDato, FilaEnviarCotizacion, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { obtenerDatosPublicos, obtenerPlantillas } from "@/modulos/configuracion/consultas";
+import { enviarCotizacionPorWhatsApp } from "@/modulos/cotizaciones/enviar";
+import { CrearCotizacionDeTrabajo } from "@/modulos/cotizaciones/componentes/crear-cotizacion-de-trabajo";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
 import { PaginaPanel, PartesIguales } from "@/componentes/panel/pagina-panel";
 import { BOTON_PASO, PasoSiguiente } from "@/componentes/panel/paso-siguiente";
@@ -96,6 +99,23 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/reservas
   // y su cotización como otra fila
   // Sin Cotizaciones, ni se nombra la cotización
   const cotizacion = verCotizacion && r.consultaId !== null ? r.cotizacion : null;
+  // P67: la de una reserva directa, para mandarle el PDF al cliente; la crea quien cotiza
+  const crearCotizacion = !cancelada && r.consultaId === null && puede(usuario, "cotizar");
+  // Y su cotización, por WhatsApp desde aquí (pedido 67), como en la ficha de la cotización
+  const conEnvio = !cancelada && !!cotizacion?.tienePdf && puede(usuario, "cotizar");
+  const [negocio, plantillas] = conEnvio ? await Promise.all([obtenerDatosPublicos(), obtenerPlantillas()]) : [null, null];
+  const enviarCotizacion =
+    cotizacion && negocio && plantillas
+      ? enviarCotizacionPorWhatsApp({
+          telefono: r.telefono,
+          plantilla: plantillas.cotizacion,
+          negocio: negocio.nombre,
+          cliente: r.cliente,
+          vehiculo: r,
+          numero: cotizacion.numero,
+          codigo: cotizacion.enlace,
+        })
+      : null;
   const datos = (
     <Seccion id="datos" titulo="Datos" sinRelleno>
       <div role="group" aria-label="Datos de la reserva" className="flex flex-col divide-y divide-border">
@@ -127,6 +147,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/reservas
           Reservada el {fechaConMes(fechaEnBolivia(r.createdAt), hoy)} por {r.agendadaPor}
         </p>
         {cotizacion && <FilaCotizacion href={conDesde(`/panel/cotizaciones/${r.consultaId}`, desdeAqui)} numero={cotizacion.numero} version={cotizacion.version} />}
+        {enviarCotizacion && <FilaEnviarCotizacion href={enviarCotizacion} />}
+        {crearCotizacion && <CrearCotizacionDeTrabajo trabajoId={r.id} />}
       </div>
     </Seccion>
   );

@@ -266,3 +266,35 @@ export function estadoEnlace(v: { estado: EstadoCotizacion; validaHasta: string;
   if (v.estado === "aceptada") return "vale";
   return v.validaHasta < hoy ? "vencida" : "vale";
 }
+
+/**
+ * P67: la cotización de un trabajo que no salió de una (una reserva directa), con lo que el trabajo ya tiene: sus líneas
+ * en su orden, también las sumadas en la orden, sin opciones (cada una se cobra); el precio sugerido vigente para el
+ * tamaño del vehículo, si hay (`sugeridos`, por variante); el descuento, como mucho el subtotal; y el adelanto de
+ * Configuración, como mucho el total (lo exige la base).
+ */
+export function cotizacionDeTrabajo(
+  lineas: readonly { varianteId: number; descripcion: string; precio: string }[],
+  tamanoId: number,
+  sugeridos: ReadonlyMap<number, string | null>,
+  descuento: string,
+  adelanto: string,
+) {
+  const precios = lineas.map((l) => l.precio);
+  const { subtotal } = calcularTotales(precios, "0");
+  const rebaja = montoNoMayor(descuento, subtotal) ? descuento : subtotal;
+  const { total } = calcularTotales(precios, rebaja);
+  return {
+    lineas: lineas.map((l, orden) => ({
+      varianteId: l.varianteId,
+      tamanoId,
+      descripcion: l.descripcion,
+      precioSugerido: sugeridos.get(l.varianteId) ?? null,
+      precio: l.precio,
+      orden,
+      grupoOpcion: null,
+    })),
+    descuento: rebaja,
+    adelanto: montoNoMayor(adelanto, total) ? adelanto : total,
+  };
+}

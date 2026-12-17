@@ -39,7 +39,8 @@ export type DetalleReserva = {
   nota: string | null;
   motivoCancelacion: string | null;
   consultaId: number | null;
-  cotizacion: { numero: string; version: number } | null;
+  /** Su cotización; `enlace`, el código para el cliente, y `tienePdf`, para mandarla por WhatsApp desde aquí (pedido 67). */
+  cotizacion: { numero: string; version: number; enlace: string; tienePdf: boolean } | null;
   createdAt: Date;
   agendadaPor: string;
   marca: string | null;
@@ -93,6 +94,8 @@ export async function obtenerReserva(id: number, conMontos: boolean): Promise<De
       consultaId: trabajo.consultaId,
       numero: cotizacion.numero,
       version: cotizacion.version,
+      enlace: cotizacion.enlace,
+      pdf: cotizacion.pdfArchivoId,
       descuento: trabajo.descuento,
       createdAt: trabajo.createdAt,
       agendadaPor: registrador.name,
@@ -124,7 +127,7 @@ export async function obtenerReserva(id: number, conMontos: boolean): Promise<De
     .leftJoin(cotizacion, eq(trabajo.cotizacionId, cotizacion.id))
     .where(eq(trabajo.id, id));
   if (!r) return null;
-  const { numero, version, descuento, ...resto } = r;
+  const { numero, version, enlace, pdf, descuento, ...resto } = r;
 
   let montos: DetalleReserva["montos"] = null;
   if (conMontos) {
@@ -174,5 +177,5 @@ export async function obtenerReserva(id: number, conMontos: boolean): Promise<De
       pagos,
     };
   }
-  return { ...resto, cotizacion: numero && version ? { numero, version } : null, montos };
+  return { ...resto, cotizacion: numero && version && enlace ? { numero, version, enlace, tienePdf: pdf !== null } : null, montos };
 }

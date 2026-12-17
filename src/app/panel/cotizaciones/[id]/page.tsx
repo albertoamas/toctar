@@ -31,13 +31,12 @@ import { NOMBRE_ESTADO_TRABAJO, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reg
 import { BotonAcepto, MasCotizacion } from "@/modulos/cotizaciones/componentes/estado-cotizacion";
 import { AccionesCotizacion, VersionesCotizacion } from "@/modulos/cotizaciones/componentes/versiones-cotizacion";
 import { obtenerCotizacion } from "@/modulos/cotizaciones/consultas/ficha";
-import { diasDesde, estadoEnlace, NOMBRE_ESTADO, NOMBRE_MOTIVO, rutaEnlace, sinRespuesta, TONO_ESTADO } from "@/modulos/cotizaciones/reglas";
+import { diasDesde, estadoEnlace, NOMBRE_ESTADO, NOMBRE_MOTIVO, sinRespuesta, TONO_ESTADO } from "@/modulos/cotizaciones/reglas";
 import { cantidad } from "@/lib/cantidad";
 import { rutaTrabajo } from "@/modulos/ordenes/reglas";
 import { aqui, conDesde, volverDesde } from "@/lib/volver";
-import { urlSitio } from "@/lib/sitio";
 import { obtenerDatosPublicos, obtenerParametros, obtenerPlantillas } from "@/modulos/configuracion/consultas";
-import { mensajeCotizacion } from "@/modulos/ordenes/mensajes";
+import { enviarCotizacionPorWhatsApp } from "@/modulos/cotizaciones/enviar";
 import { mostrarMonto } from "@/modulos/catalogo/reglas";
 
 export const metadata: Metadata = { title: "Cotización" };
@@ -104,17 +103,15 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
     plantillas && negocio
       ? aEnviar.map((v) => [
           v.id,
-          enlaceWhatsApp(
-            c.telefono,
-            mensajeCotizacion({
-              plantilla: plantillas.cotizacion,
-              negocio: negocio.nombre,
-              cliente: c.cliente,
-              vehiculo: { marca: c.marca, modelo: c.modelo, placa: c.placa },
-              numero: v.numero,
-              enlace: `${urlSitio()}${rutaEnlace(v.enlace)}`,
-            }),
-          ),
+          enviarCotizacionPorWhatsApp({
+            telefono: c.telefono,
+            plantilla: plantillas.cotizacion,
+            negocio: negocio.nombre,
+            cliente: c.cliente,
+            vehiculo: { marca: c.marca, modelo: c.modelo, placa: c.placa },
+            numero: v.numero,
+            codigo: v.enlace,
+          }),
         ])
       : [],
   );

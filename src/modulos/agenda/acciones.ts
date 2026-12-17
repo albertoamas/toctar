@@ -221,7 +221,7 @@ export async function agendarReserva(_previo: EstadoCliente, datos: FormData): P
     resultado = await db.transaction(async (tx) => {
       if (cotizacionId && consultaId) {
         // Solo la vigente de una consulta "cotizado": si otra persona la agendó o la corrigió recién, no se toca.
-        // Primero la consulta y después la cotización, en el mismo orden que una versión nueva (cotizaciones/acciones.ts):
+        // Primero la consulta y después la cotización, en el mismo orden que una versión nueva (cotizaciones/acciones/versiones.ts):
         // con el orden al revés, agendar y corregir a la vez se esperaban entre sí y la base cortaba uno (auditoría QA-10)
         // Pedido 31: también la aceptada sin fecha. Con la consulta bloqueada se mira que no tenga ya una reserva: dos
         // personas que reservan la misma cotización a la vez no crean dos

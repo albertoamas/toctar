@@ -7,7 +7,7 @@ import { AvisoAlSalir } from "@/componentes/panel/cambios-sin-guardar";
 import { PieFormulario } from "@/componentes/panel/pie-formulario";
 import { Button } from "@/componentes/ui/button";
 import type { EstadoFormulario } from "@/lib/formularios";
-import { guardarVersion } from "../acciones";
+import { guardarVersion } from "../acciones/versiones";
 import type { DatosNuevaVersion } from "../consultas/versiones";
 import { modoDe } from "../reglas";
 import { CamposPrecio, ResumenPrecios, TotalEnPie, usePrecios } from "./campos-precio";
