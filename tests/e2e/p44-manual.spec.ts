@@ -42,8 +42,8 @@ test("el dueño lo abre desde el menú, con sus capturas y el PDF", async ({ pag
   expect(captura.headers()["cache-control"]).toBe("private, no-cache");
   const igual = await page.request.get("/panel/manual/capturas/15-orden.jpg", { headers: { "if-none-match": captura.headers()["etag"] } });
   expect(igual.status()).toBe(304);
-  // "Volver al panel", también en la portada
-  await page.getByRole("link", { name: "Volver al panel" }).click();
+  // "‹ Panel" en la barra de arriba, en todas las páginas (también en la portada)
+  await page.getByRole("link", { name: "Panel", exact: true }).click();
   await expect(page).toHaveURL(/\/panel$/);
 });
 

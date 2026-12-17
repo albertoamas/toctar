@@ -104,7 +104,11 @@ async function Contenido() {
                 )}
                 {/* El pin sale de las coordenadas: sin ellas ni mapa cargado, la página no muestra mapa */}
                 <span>
-                  {c.mapaInsertado ? "El mapa de la página está cargado." : c.coordenadas ? "La página muestra un pin en la ubicación." : "La página no muestra mapa."}
+                  {c.mapaInsertado
+                    ? "La página de Contacto muestra este mapa."
+                    : c.coordenadas
+                      ? "La página de Contacto muestra un pin en la ubicación."
+                      : "La página de Contacto no muestra mapa."}
                 </span>
               </p>
             </div>

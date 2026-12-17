@@ -16,7 +16,7 @@ import { BOTON_PASO } from "@/componentes/panel/paso-siguiente";
 import { Button } from "@/componentes/ui/button";
 import { Textarea } from "@/componentes/ui/textarea";
 import type { EstadoFormulario } from "@/lib/formularios";
-import { cambiarEstadoCotizacion } from "../acciones";
+import { cambiarEstadoCotizacion } from "../acciones/estado";
 import type { FilaVersion } from "../consultas/ficha";
 import { bs, MOTIVOS, NOMBRE_MOTIVO, totalesConOpciones } from "../reglas";
 import { DatoClave } from "@/componentes/panel/dato-clave";

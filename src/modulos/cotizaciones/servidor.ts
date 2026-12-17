@@ -83,6 +83,7 @@ export async function numeroNuevo(tx: Transaccion): Promise<string> {
 /**
  * Escribe una versión con sus líneas y su auditoría (RNF-10). Los totales se recalculan con el descuento; las
  * condiciones de Configuración y los datos del documento se copian (D-4): el PDF sale de acá aunque después cambien.
+ * Enviada, salvo la de un trabajo ya reservado (P67), que nace aceptada.
  */
 export async function escribirVersion(
   tx: Transaccion,
@@ -94,6 +95,7 @@ export async function escribirVersion(
     lineas: LineaLista[];
     parametros: Awaited<ReturnType<typeof obtenerParametros>>;
     autorId: number;
+    estado?: "aceptada";
   },
 ): Promise<number> {
   // P63: con opciones, el más bajo ("Desde"); sin opciones, la suma de siempre
@@ -116,6 +118,7 @@ export async function escribirVersion(
       garantia: v.parametros.garantia_cotizacion,
       formasPago: v.parametros.formas_pago_cotizacion,
       datosDocumento: await datosDocumento(v.consultaId, tx),
+      estado: v.estado ?? "enviada",
       createdBy: v.autorId,
     })
     .returning({ id: cotizacion.id });

@@ -3,13 +3,12 @@ import { TextoAccion } from "@/componentes/panel/texto-accion";
 import Link from "next/link";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { CalendarClockIcon, ClipboardCheckIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowLeftIcon, CalendarClockIcon, ClipboardCheckIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import { BarraLista, ResumenLista } from "@/componentes/panel/barra-lista";
 import { Buscador } from "@/componentes/panel/buscador";
 import { Cargando } from "@/componentes/panel/cargando";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
-import { ListaFilas } from "@/componentes/panel/fila-lista";
 import { Insignia } from "@/componentes/panel/insignia";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { CeldaDoble, TablaLista, type ColumnaTabla } from "@/componentes/panel/tabla-lista";
@@ -19,7 +18,8 @@ import { fechaConMes, fechaEnBolivia } from "@/lib/fechas";
 import { puede, puedeVerModulo } from "@/lib/permisos";
 import { exigirModulo } from "@/lib/sesion";
 import { CalendarioMes, FranjaCalendario, leerDia, leerMes, ListaDelDia, tituloDelDia } from "@/componentes/panel/calendario-mes";
-import { DatosDeFila } from "@/componentes/panel/fila-lista";
+import { DatosDeFila, FilaLista } from "@/componentes/panel/fila-lista";
+import { hastaProximos } from "@/modulos/mantenimientos/reglas";
 import { Miniatura } from "@/componentes/panel/miniatura";
 import { textoIngresoAtrasado } from "@/modulos/inicio/reglas";
 import { buscarReservas, datosAgenda, type ReservaTablero } from "@/modulos/agenda/consultas/tablero";
@@ -35,14 +35,14 @@ export const metadata: Metadata = { title: "Reservas" };
 // Taller). Dueño o encargado con "Agenda" (en el menú, "Reservas" desde el 30/11). 30/11: en un calendario como
 // Mantenimientos (`?mes=`, `?dia=` y `?ver=` en la dirección), con "No llegaron" y "Por reservar" en franjas arriba y un
 // buscador de reservas de cualquier mes (`?q=`); antes, la semana en columnas y una lista por semanas en el celular.
-export default function PaginaAgenda({ searchParams }: PageProps<"/panel/agenda">) {
+export default function PaginaAgenda({ searchParams }: PageProps<"/panel/reservas">) {
   return (
     <PaginaPanel tipo="lista">
       <EncabezadoPagina
         titulo="Reservas"
         accion={
           // Enlace con forma de botón: lleva a otra pantalla
-          <Link href="/panel/agenda/nueva" className={cn(buttonVariants())}>
+          <Link href="/panel/reservas/nueva" className={cn(buttonVariants())}>
             <PlusIcon />
             <TextoAccion corto="Nueva">Nueva reserva</TextoAccion>
           </Link>
@@ -55,7 +55,7 @@ export default function PaginaAgenda({ searchParams }: PageProps<"/panel/agenda"
   );
 }
 
-const RUTA = "/panel/agenda";
+const RUTA = "/panel/reservas";
 /** Cuántas de "Por reservar" se ven antes de "Ver las N". */
 const PRIMERAS = 10;
 type Ver = "no-llegaron" | "por-reservar" | null;
@@ -66,7 +66,7 @@ const enlace = (mes: string, dia?: string | null, ver?: Ver) => {
   return `${RUTA}?${q.toString()}` as Route;
 };
 
-async function Tablero({ searchParams }: Pick<PageProps<"/panel/agenda">, "searchParams">) {
+async function Tablero({ searchParams }: Pick<PageProps<"/panel/reservas">, "searchParams">) {
   const usuario = await exigirModulo("agenda");
   const conOrdenes = puedeVerModulo(usuario, "ordenes");
   const parametros = await searchParams;
@@ -113,7 +113,15 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
   const [a, m] = mes.split("-").map(Number);
   const ultimo = `${mes}-${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, "0")}`;
   // Con la foto de cada una (04/12): la del vehículo o, de alguien sin registrar, la de la cotización
-  const [datos, porReservar] = await Promise.all([datosAgenda(primero, ultimo), cotizacionesPorReservar().then(conFotos)]);
+  // Sin un día tocado, la lista muestra las próximas (14/12, como antes del calendario): hoy y los 15 días siguientes,
+  // aunque pasen al mes que viene. Los mismos 15 días de Mantenimientos
+  const conProximas = !ver && !props.dia;
+  const hasta = hastaProximos(hoy);
+  const [datos, porReservar, proximas] = await Promise.all([
+    datosAgenda(primero, ultimo),
+    cotizacionesPorReservar().then(conFotos),
+    conProximas ? datosAgenda(hoy, hasta).then((d) => d.reservas.filter((r) => r.inicio >= hoy && r.inicio <= hasta)) : [],
+  ]);
   const noLlegaron = datos.reservas.filter((r) => r.inicio < hoy);
   const llegan = (d: string) => datos.reservas.filter((r) => r.inicio === d);
   const siguen = (d: string) => datos.reservas.filter((r) => r.inicio < d && d <= r.fin && r.inicio >= hoy);
@@ -121,13 +129,22 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
   // El día marcado: el de la dirección; si no, hoy (en el mes de hoy) o el primero del mes con algo
   const conAlgo = [...new Set(datos.reservas.map((r) => r.inicio))].filter((d) => d.startsWith(mes)).sort();
   const dia = props.dia?.startsWith(mes) ? props.dia : mes === hoy.slice(0, 7) ? hoy : (conAlgo[0] ?? primero);
-  const aquiDia = enlace(mes, dia, ver);
-  const fila = (r: ReservaTablero, conFecha: boolean) => (
-    <FilaReserva key={r.id} r={r} hoy={hoy} conFecha={conFecha} conOrdenes={conOrdenes} recibe={recibe} desde={desde} sigue={!conFecha && r.inicio < dia} />
+  const aquiDia = conProximas ? enlace(mes) : enlace(mes, dia, ver);
+  const fila = (r: ReservaTablero, conFecha: boolean, delDia = dia) => (
+    <FilaReserva key={r.id} r={r} hoy={hoy} conFecha={conFecha} conOrdenes={conOrdenes} recibe={recibe} desde={desde} sigue={!conFecha && r.inicio < delDia} />
   );
+  // Reservar un día: desde hoy, y si el taller abre
+  const reservarDia = (d: string) =>
+    d >= hoy &&
+    !cerrado(d) && (
+      <Link href={conDesde(`/panel/reservas/nueva?fecha=${d}`, aquiDia)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+        <PlusIcon />
+        Reservar este día
+      </Link>
+    );
   const ahora = new Date();
   const filaPorReservar = (c: FilaCotizacion) => ({
-    href: conDesde(`/panel/agenda/nueva?cotizacion=${c.cotizacionId}`, aquiDia),
+    href: conDesde(`/panel/reservas/nueva?cotizacion=${c.cotizacionId}`, aquiDia),
     // La de un interesado (P31b), sin placa todavía: su nombre
     titulo: c.placa ?? c.cliente,
     tituloGrande: true,
@@ -144,36 +161,61 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
       </ListaDelDia>
     );
   } else if (ver === "por-reservar") {
+    // La misma tarjeta que "No llegaron", con el título adentro (14/12: iba afuera, en ámbar). Las que esperan hace más
+    // tiempo, primero; con muchas, las primeras y "Ver las N" al pie (30/11: la lista no tenía fin)
+    const vistas = todas ? porReservar : porReservar.slice(0, PRIMERAS);
     lista = (
-      <section aria-label="Por reservar" className="flex flex-col gap-2">
-        <h2 className="tt-titulo-sub text-aviso">Por reservar ({porReservar.length})</h2>
-        {porReservar.length === 0 ? (
-          <EstadoVacio>Ninguna cotización aceptada espera fecha.</EstadoVacio>
-        ) : (
-          // Las que esperan hace más tiempo, primero; con muchas, las primeras y "Ver las N" (30/11: la lista no tenía fin).
-          // En la computadora, la lista se desplaza dentro de su lugar al costado del calendario
-          <div className="flex flex-col gap-2 @4xl:max-h-[70vh] @4xl:overflow-y-auto">
-            <ListaFilas etiqueta="Por reservar" filas={(todas ? porReservar : porReservar.slice(0, PRIMERAS)).map(filaPorReservar)} />
-            {!todas && porReservar.length > PRIMERAS && (
-              <Link href={`${enlace(mes, dia, "por-reservar")}&todas=1` as Route} scroll={false} className={cn(buttonVariants({ variant: "outline" }), "self-start")}>
-                Ver las {porReservar.length}
-              </Link>
-            )}
-          </div>
-        )}
-      </section>
+      <ListaDelDia
+        titulo={`Por reservar (${porReservar.length})`}
+        aviso
+        vacio="Ninguna cotización aceptada espera fecha."
+        pie={
+          !todas &&
+          porReservar.length > PRIMERAS && (
+            <Link href={`${enlace(mes, dia, "por-reservar")}&todas=1` as Route} scroll={false} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              Ver las {porReservar.length}
+            </Link>
+          )
+        }
+      >
+        {vistas.map((c) => (
+          <li key={c.cotizacionId}>
+            <FilaLista {...filaPorReservar(c)} />
+          </li>
+        ))}
+      </ListaDelDia>
+    );
+  } else if (conProximas) {
+    // Una tarjeta por día, la misma que al tocar un día (14/12): hoy siempre, y después solo los días con algo. Una reserva
+    // de varios días, solo el día que llega (dice hasta cuándo)
+    const dias = [...new Set([hoy, ...proximas.map((r) => r.inicio)])].sort();
+    lista = (
+      <div className="flex flex-col gap-4">
+        {dias.map((d) => (
+          <ListaDelDia key={d} titulo={tituloDelDia(d, hoy)} accion={reservarDia(d)} vacio={cerrado(d) ? "El taller no abre hoy." : "Ninguna reserva hoy."}>
+            {proximas.filter((r) => r.inicio === d).map((r) => fila(r, false, d))}
+          </ListaDelDia>
+        ))}
+        {dias.length === 1 && <p className="px-1 text-sm text-tinta-suave">Nada más en los próximos 15 días.</p>}
+      </div>
     );
   } else {
     const delDia = [...llegan(dia), ...siguen(dia)];
-    // Reservar ese día: desde hoy, y si el taller abre
-    const reservar = dia >= hoy && !cerrado(dia) && (
-      <Link href={conDesde(`/panel/agenda/nueva?fecha=${dia}`, aquiDia)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-        <PlusIcon />
-        Reservar este día
-      </Link>
-    );
+    const reservar = reservarDia(dia);
     lista = (
-      <ListaDelDia titulo={tituloDelDia(dia, hoy)} accion={reservar} vacio={cerrado(dia) ? "El taller no abre este día." : "Ninguna reserva este día."}>
+      <ListaDelDia
+        titulo={tituloDelDia(dia, hoy)}
+        accion={
+          <span className="flex flex-wrap items-center gap-2">
+            {reservar}
+            {/* De vuelta a las próximas (14/12) */}
+            <Link href={enlace(mes)} scroll={false} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              <ArrowLeftIcon />
+              Ver las próximas
+            </Link>
+          </span>
+        }
+        vacio={cerrado(dia) ? "El taller no abre este día." : "Ninguna reserva este día."}>
         {delDia.map((r) => fila(r, false))}
       </ListaDelDia>
     );
@@ -187,13 +229,13 @@ async function Calendario(props: { mes: string; dia: string | null; ver: Ver; to
       )}
       {porReservar.length > 0 && (
         <FranjaCalendario href={enlace(mes, dia, ver === "por-reservar" ? null : "por-reservar")} abierta={ver === "por-reservar"} tono="aviso" icono={<CalendarClockIcon className="size-4" aria-hidden />}>
-          Por reservar: {cantidad(porReservar.length, "cotización aceptada", "cotizaciones aceptadas")}
+          Por reservar: {cantidad(porReservar.length, "cotización", "cotizaciones")}
         </FranjaCalendario>
       )}
       <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_24rem] @4xl:gap-6">
         <CalendarioMes
           mes={mes}
-          dia={ver ? null : dia}
+          dia={ver || conProximas ? null : dia}
           hoy={hoy}
           cuantos={(d) => llegan(d).length}
           sigue={(d) => siguen(d).length > 0}
@@ -216,7 +258,7 @@ function FilaReserva({ r, hoy, conFecha, conOrdenes, recibe, desde, sigue }: { r
       <DatosDeFila href={conDesde(rutaTrabajo(r.id, r.estado, conOrdenes), desde)} etiqueta={`Ver la reserva: ${r.placa}, ${r.cliente}`}>
         <span className="flex items-center gap-3">
           {conFecha && (
-            <span aria-hidden className="flex w-10 shrink-0 flex-col items-center leading-tight text-peligro">
+            <span aria-hidden className={cn("flex w-10 shrink-0 flex-col items-center leading-tight", r.inicio < hoy && "text-peligro")}>
               <span className="text-lg font-bold tabular-nums">{Number(r.inicio.slice(8, 10))}</span>
               <span className="text-[0.6875rem] font-semibold tracking-wide uppercase">{new Date(`${r.inicio}T12:00:00Z`).toLocaleDateString("es-BO", { month: "short", timeZone: "UTC" }).replace(".", "")}</span>
             </span>

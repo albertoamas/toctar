@@ -13,7 +13,7 @@ import { estaPagada, METODO_EN_FRASE, NOMBRE_TIPO_PAGO, precioCotizadoYFinal } f
 // saldo se sigue cobrando (RN-13). Con servicios sumados en el taller (HU-36), el precio cotizado y el final por separado
 // (RF-43). Pedido 26: dos tarjetas; en la de servicios, los totales al pie y el saldo resaltado (ámbar si se puede cobrar,
 // verde y "Pagado por completo" si está pagado). C6: el título de cada una arriba de su tarjeta, como en las fichas.
-// Pulido 13.49: las dos tarjetas con su acción sin fondo en la cabecera ("Agregar servicio", "Registrar pago"); la opción
+// Pulido 13.49: las dos tarjetas con su acción sin fondo en la cabecera («Editar» desde el pedido 66, "Registrar pago"); la opción
 // del servicio en gris debajo de su nombre; "Anular", en el "⋯" de cada pago.
 // Recorrido visual del 20/11 (a pedido del dueño): la cuenta (total, pagado y saldo) pasa de Servicios a Pagos, junto a
 // "Registrar pago" y a cada pago, como la tarjeta de pago de un pedido en Shopify: cuánto falta y cómo cobrarlo, en el
@@ -26,8 +26,8 @@ type Props = {
   montos: NonNullable<DetalleReserva["montos"]>;
   cerrado: boolean;
   hoy: string;
-  /** En la cabecera de Servicios, sin fondo: "Agregar servicio" para el dueño en la orden. */
-  agregar?: React.ReactNode;
+  /** En la cabecera de Servicios, sin fondo: «Editar» para corregirlos (pedido 66). */
+  editar?: React.ReactNode;
   /**
    * Al entregar: cobrar el saldo es lo primero, así que "Falta cobrar" y "Registrar pago" van en el aviso de arriba de la
    * página (C7 §5.3) y no aquí; las tarjetas, con el título adentro.
@@ -35,7 +35,7 @@ type Props = {
   cobrar?: boolean;
 };
 
-export function MontosTrabajo({ trabajoId, montos, cerrado, hoy, agregar, cobrar }: Props) {
+export function MontosTrabajo({ trabajoId, montos, cerrado, hoy, editar, cobrar }: Props) {
   const conAdicionales = montos.lineas.some((l) => l.esAdicional);
   const precios = precioCotizadoYFinal(montos.lineas, montos.descuento);
   const porCobrar = !cerrado && !estaPagada(montos.saldo.saldo);
@@ -45,7 +45,7 @@ export function MontosTrabajo({ trabajoId, montos, cerrado, hoy, agregar, cobrar
   );
   return (
       <>
-        <Seccion id="servicios" titulo="Servicios" sinRelleno accion={agregar}>
+        <Seccion id="servicios" titulo="Servicios" sinRelleno accion={editar}>
           <ul className="flex flex-col divide-y divide-border">
             {montos.lineas.map((l, i) => {
               const { servicio, opcion } = l;

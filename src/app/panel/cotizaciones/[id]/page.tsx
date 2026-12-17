@@ -31,20 +31,19 @@ import { NOMBRE_ESTADO_TRABAJO, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reg
 import { BotonAcepto, MasCotizacion } from "@/modulos/cotizaciones/componentes/estado-cotizacion";
 import { AccionesCotizacion, VersionesCotizacion } from "@/modulos/cotizaciones/componentes/versiones-cotizacion";
 import { obtenerCotizacion } from "@/modulos/cotizaciones/consultas/ficha";
-import { diasDesde, estadoEnlace, NOMBRE_ESTADO, NOMBRE_MOTIVO, rutaEnlace, sinRespuesta, TONO_ESTADO } from "@/modulos/cotizaciones/reglas";
+import { diasDesde, estadoEnlace, NOMBRE_ESTADO, NOMBRE_MOTIVO, sinRespuesta, TONO_ESTADO } from "@/modulos/cotizaciones/reglas";
 import { cantidad } from "@/lib/cantidad";
 import { rutaTrabajo } from "@/modulos/ordenes/reglas";
 import { aqui, conDesde, volverDesde } from "@/lib/volver";
-import { urlSitio } from "@/lib/sitio";
 import { obtenerDatosPublicos, obtenerParametros, obtenerPlantillas } from "@/modulos/configuracion/consultas";
-import { mensajeCotizacion } from "@/modulos/ordenes/mensajes";
+import { enviarCotizacionPorWhatsApp } from "@/modulos/cotizaciones/enviar";
 import { mostrarMonto } from "@/modulos/catalogo/reglas";
 
 export const metadata: Metadata = { title: "Cotización" };
 
 // Pedido 23 (P23-cotizacion-directa.md §5): una cotización con sus versiones y su PDF. Dueño o encargado con
 // "Cotizaciones" (pedido 24, RN-12). Pedido 31 (P31-flujo-de-un-trabajo.md §5): arriba, los pasos del trabajo; el paso
-// siguiente de una pendiente es "Aceptó"; el de una aceptada sin fecha, "Reservar en Agenda" (Cotizaciones cotiza y la
+// siguiente de una pendiente es "Aceptó"; el de una aceptada sin fecha, "Reservar" (Cotizaciones cotiza y la
 // Agenda reserva; el botón es un atajo a su formulario, solo para quien ve la Agenda). "Nueva versión", "Rechazar" y
 // "Volver a pendiente" van en "Más". C6: una ficha de 1024 px; el paso siguiente, grande debajo de los pasos (como en
 // Reserva y Orden, PasoSiguiente) y los datos en bloques (`datos-en-bloques.tsx`), como en la orden.
@@ -104,17 +103,15 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
     plantillas && negocio
       ? aEnviar.map((v) => [
           v.id,
-          enlaceWhatsApp(
-            c.telefono,
-            mensajeCotizacion({
-              plantilla: plantillas.cotizacion,
-              negocio: negocio.nombre,
-              cliente: c.cliente,
-              vehiculo: { marca: c.marca, modelo: c.modelo, placa: c.placa },
-              numero: v.numero,
-              enlace: `${urlSitio()}${rutaEnlace(v.enlace)}`,
-            }),
-          ),
+          enviarCotizacionPorWhatsApp({
+            telefono: c.telefono,
+            plantilla: plantillas.cotizacion,
+            negocio: negocio.nombre,
+            cliente: c.cliente,
+            vehiculo: { marca: c.marca, modelo: c.modelo, placa: c.placa },
+            numero: v.numero,
+            codigo: v.enlace,
+          }),
         ])
       : [],
   );
@@ -126,9 +123,9 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
   // El paso siguiente, uno solo: en una pendiente, "Aceptó" (y al lado, enviarla); en una aceptada sin fecha, el atajo a la Agenda
   const paso =
     aReservar && puedeAgendar ? (
-      <Link href={conDesde(`/panel/agenda/nueva?cotizacion=${aReservar.id}`, desdeAqui)} className={cn(buttonVariants({ size: "paso" }), BOTON_PASO)}>
+      <Link href={conDesde(`/panel/reservas/nueva?cotizacion=${aReservar.id}`, desdeAqui)} className={cn(buttonVariants({ size: "paso" }), BOTON_PASO)}>
         <CalendarIcon />
-        Reservar en Agenda
+        Reservar
       </Link>
     ) : pendiente && vigente ? (
       <>
@@ -143,7 +140,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
       </>
     ) : null;
   // El estado (30/11, como la orden y la reserva): lo dicen los pasos; solo una rechazada, que no tiene pasos, lleva su
-  // insignia a la vista. Para el lector, siempre (y "sin fecha", que a la vista lo dice "Reservar en Agenda")
+  // insignia a la vista. Para el lector, siempre (y "sin fecha", que a la vista lo dice "Reservar")
   const marca = rechazada ? (
     <Insignia tono={TONO_ESTADO[c.estado]}>{NOMBRE_ESTADO[c.estado]}</Insignia>
   ) : (
@@ -167,7 +164,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/cotizaci
         // La placa, como en Reserva y Orden (sin placa, una de antes del 22/11 de un interesado: el número)
         titulo={c.placa ?? `Cotización ${c.numero}`}
         // La del vehículo; de un interesado, la que se tomó al cotizar (30/11: antes iba en Datos)
-        imagen={c.vehiculoId && c.placa ? <FotoVehiculo foto={foto} placa={c.placa} /> : c.foto ? <FotoVehiculo foto={c.foto} placa={c.placa ?? c.numero} /> : undefined}
+        imagen={<FotoVehiculo foto={c.vehiculoId ? foto : c.foto} placa={c.placa ?? c.numero} agregar={{ de: "cotizacion", id: c.id }} />}
         // El número va en Datos (30/11: aquí se partía en dos renglones); el estado, en los pasos
         estado={marca}
         // Los pasos del trabajo, también en una pendiente (30/11: "Paso 1 de 6 · Cotizada", como la reserva y la orden)

@@ -39,7 +39,7 @@ test("desde la ficha del cliente se abre la del vehículo, con su dueño y su hi
   const historial = page.getByRole("list", { name: "Historia" });
   await expect(historial).toContainText(`Con ${a.anterior}`);
   // "Nueva reserva" llega con el cliente y el vehículo elegidos
-  await expect(page.getByRole("link", { name: "Nueva reserva" })).toHaveAttribute("href", new RegExp(`/panel/agenda/nueva\\?cliente=${a.actualId}&vehiculo=${a.vehiculoId}`));
+  await expect(page.getByRole("link", { name: "Nueva reserva" })).toHaveAttribute("href", new RegExp(`/panel/reservas/nueva\\?cliente=${a.actualId}&vehiculo=${a.vehiculoId}`));
   const cotizar = page.getByRole("link", { name: "Nueva cotización" });
   await expect(cotizar).toHaveAttribute("href", new RegExp(`/panel/cotizaciones/nueva\\?cliente=${a.actualId}&vehiculo=${a.vehiculoId}`));
   const ficha = page.url();

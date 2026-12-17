@@ -11,7 +11,7 @@ export const LISTAS = {
   tamanos: { singular: "tamaño", titulo: "Tamaños de vehículo", conDescripcion: true },
   partes: { singular: "parte", titulo: "Partes del checklist", conDescripcion: false, femenino: true },
   marcas: { singular: "marca", titulo: "Marcas de vehículo", conDescripcion: false, femenino: true },
-  categorias: { singular: "categoría", titulo: "Categorías de gasto", conDescripcion: false, femenino: true },
+  categorias: { singular: "categoría", titulo: "Categorías para registrar gastos", conDescripcion: false, femenino: true },
 } as const;
 export type Lista = keyof typeof LISTAS;
 const NOMBRES_LISTAS = Object.keys(LISTAS) as [Lista, ...Lista[]];

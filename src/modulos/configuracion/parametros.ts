@@ -32,7 +32,7 @@ function texto(nombre: string) {
  */
 export const SECCIONES_PARAMETROS = {
   plazos: { titulo: "Plazos de las cotizaciones", descripcion: null, boton: "Guardar plazos", guardado: "Plazos guardados.", ancha: false },
-  agenda: { titulo: "Agenda", descripcion: null, boton: "Guardar agenda", guardado: "Agenda guardada.", ancha: false },
+  agenda: { titulo: "Reservas", descripcion: null, boton: "Guardar reservas", guardado: "Reservas guardadas.", ancha: false },
   pdf: { titulo: "Textos del PDF", descripcion: "Salen al pie de cada cotización en PDF.", boton: "Guardar textos del PDF", guardado: "Textos del PDF guardados.", ancha: true },
 } as const;
 export type SeccionParametros = keyof typeof SECCIONES_PARAMETROS;

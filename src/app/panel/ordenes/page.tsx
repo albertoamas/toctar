@@ -80,7 +80,7 @@ async function EnElTaller({ filtro, q, desde, conMontos }: { filtro: (typeof EST
   const todas = await ordenesAbiertas(conMontos);
   const hoy = fechaEnBolivia();
   if (todas.length === 0) {
-    return <EstadoVacio>No hay órdenes abiertas. Se abren al recibir un vehículo desde la agenda.</EstadoVacio>;
+    return <EstadoVacio>No hay órdenes abiertas. Se abren al recibir un vehículo desde Reservas.</EstadoVacio>;
   }
   // También se busca en el taller (antes, solo en "Entregadas"), por placa, cliente o vehículo; los filtros cuentan lo buscado
   const busqueda = normalizarBusqueda(q);

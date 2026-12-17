@@ -57,8 +57,7 @@ export const CAPITULOS = [
             { en: enlace("Nueva cotización", true), texto: "Lo que más se hace, a un toque: cotizar y reservar." },
             { en: { rol: "region", nombre: "Resumen de hoy" }, texto: "El resumen: por cobrar, en el taller, los que llegan hoy, cotizaciones y mantenimientos." },
             { en: titulo("Para hoy"), texto: "Para hoy: cada vehículo con lo que le toca (recibir, marcar listo, avisar)." },
-            { en: { css: 'a[href="/panel/manual"]' }, texto: "Este manual, siempre a mano.", lado: "arriba" },
-            { en: boton("Cerrar sesión"), texto: "Cerrar sesión, al terminar en un equipo compartido.", lado: "arriba" },
+            { en: boton("Tu cuenta"), texto: "Tu cuenta: este manual, tu contraseña y Cerrar sesión, al terminar en un equipo compartido.", lado: "arriba" },
           ],
         },
       },
@@ -118,7 +117,7 @@ export const CAPITULOS = [
           ruta: "/panel/cotizaciones/nueva?cliente=8",
           marcas: [
             { en: { texto: "Servicios y precio", exacto: true }, texto: "Los tres pasos: cliente, vehículo y servicios. Se vuelve atrás sin perder lo escrito." },
-            { en: { texto: "Cambiar" }, texto: "Para quién es. “Cambiar” vuelve a elegir el cliente." },
+            { en: enlace("Ir al paso Cliente"), texto: "Para quién es: tocar “Cliente” vuelve a elegirlo." },
             { en: { css: "main [role=radiogroup]" }, texto: "Su vehículo, u “Otro vehículo” para registrar uno nuevo." },
             { en: boton("Siguiente"), texto: "Sigue a los servicios; al final, “Crear cotización”." },
           ],
@@ -138,13 +137,12 @@ export const CAPITULOS = [
         captura: {
           id: "11-cotizacion",
           alto: 1080,
-          ruta: "/panel/cotizaciones/6",
+          ruta: "/panel/cotizaciones/2",
           marcas: [
-            { en: enlace("Enviar por WhatsApp", true), texto: "Abre el chat del cliente con el mensaje y el enlace al PDF: solo toca Enviar." },
             { en: enlace("Ver PDF", true), lado: "arriba", texto: "El PDF, como lo ve el cliente." },
             { en: boton("Opciones del PDF de la versión 2"), lado: "arriba", texto: "Los tres puntos: compartir el archivo o descargarlo." },
-            { en: titulo("Versiones"), texto: "Cada versión, de la más nueva a la más vieja. La reemplazada queda en gris." },
-            { en: enlace("Reservar en Agenda", true), texto: "Aceptada: el paso siguiente es reservarle un día." },
+            { en: titulo("Cotización 2026-0002"), texto: "Cada versión, de la más nueva a la más vieja. La reemplazada queda en gris." },
+            { en: enlace("Reservar", true), texto: "Aceptada: el paso siguiente es reservarle un día." },
             { en: boton("Más", true), lado: "arriba", texto: "Nueva versión, Rechazar o Volver a pendiente." },
           ],
         },
@@ -162,18 +160,18 @@ export const CAPITULOS = [
         intro: "La reserva aparta unas fechas para un vehículo. Sale de una cotización aceptada, o directa, sin cotización.",
         captura: {
           id: "12-agenda",
-          ruta: "/panel/agenda?semana=2026-11-09&dia=2026-11-11",
+          ruta: "/panel/reservas",
           marcas: [
             { en: enlace("Nueva reserva", true), texto: "Una reserva nueva." },
-            { en: titulo("Por reservar (2)"), texto: "Por reservar: las cotizaciones aceptadas que todavía no tienen día." },
+            { en: enlace("Por reservar"), texto: "Por reservar: las cotizaciones aceptadas que todavía no tienen día." },
             { en: { texto: "Hoy", exacto: true }, lado: "arriba", texto: "Los días de la semana: se toca uno para verlo. Las flechas pasan de semana." },
             { en: { css: "main .tt-tarjeta-panel" }, texto: "Cada día muestra las reservas que llegan. «+ Reservar» abre una reserva para ese día; los autos en el taller se ven en el Taller." },
           ],
         },
         pasos: [
-          "Desde una cotización aceptada, <span class='boton rojo'>Reservar en Agenda</span>. O <span class='boton rojo'>Nueva reserva</span> desde Agenda, Inicio o la ficha del cliente.",
+          "Desde una cotización aceptada, <span class='boton rojo'>Reservar</span>. O <span class='boton rojo'>Nueva reserva</span> desde Reservas, Inicio o la ficha del cliente.",
           "Son cinco pasos: cliente, vehículo, servicios (una de sus cotizaciones o <b>Reserva sin cotización</b>), fecha y adelanto.",
-          "Las entregadas no van en la Agenda: están en Taller → Entregadas.",
+          "Las entregadas no van en Reservas: están en Taller → Entregadas.",
           "El adelanto, en su paso: <b>¿Dejó adelanto?</b> Con <b>Sí</b>, el monto que trae el cliente (el sugerido, más o el total), cómo pagó y la foto del comprobante; con <b>No</b>, no se registra nada.",
         ],
       },
@@ -185,11 +183,11 @@ export const CAPITULOS = [
         captura: {
           id: "13-reserva",
           alto: 1100,
-          ruta: "/panel/agenda/10",
+          ruta: "/panel/reservas/1",
           marcas: [
             { en: { css: "a[href*='/recibir']" }, texto: "Recibir vehículo: desde el día de ingreso." },
             { en: boton("Más", true), lado: "arriba", texto: "Reprogramar (otras fechas) o Cancelar reserva, con el motivo." },
-            { en: titulo("Datos"), texto: "Cuándo, dónde, el cliente y su vehículo. Al pie, quién la reservó y su cotización." },
+            { en: titulo("Datos"), texto: "Cuándo, dónde, el cliente y su vehículo. Al pie, quién la reservó y su cotización; sin cotización, «Crear la cotización en PDF»; con ella, «Enviar la cotización por WhatsApp»." },
             { en: boton("Registrar pago", true), texto: "Cobrar el adelanto o lo que traiga el cliente." },
           ],
         },
@@ -203,16 +201,16 @@ export const CAPITULOS = [
         captura: {
           id: "14-recibir",
           alto: 1300,
-          ruta: "/panel/ordenes/10/recibir",
+          ruta: "/panel/ordenes/1/recibir",
           marcas: [
-            { en: boton("Marcar todas como bien"), texto: "Si todo está bien, de un toque." },
+            { en: boton("Todo bien", true), texto: "Si todo está bien, de un toque." },
             { en: boton("Bien: Capó", true), lado: "arriba", texto: "“Bien”: la parte no tiene nada." },
             { en: boton("Detalle: Capó", true), lado: "arriba", texto: "“Detalle”: un rayón, un golpe u otra cosa, con su nota y su foto." },
           ],
           ver: titulo("Checklist"),
         },
         pasos: [
-          "En Agenda o en Inicio, abre la reserva del día y toca <span class='boton rojo'>Recibir vehículo</span>.",
+          "En Reservas o en Inicio, abre la reserva del día y toca <span class='boton rojo'>Recibir vehículo</span>.",
           "Revisa cada parte: <span class='boton'>Bien</span> o <span class='boton'>Detalle</span>. No se recibe sin revisar todas.",
           "En <b>Observaciones</b> va lo que no está en la lista: lo que deja el cliente, lo que pidió.",
           "El cliente firma con el dedo en <b>Firma del cliente</b>: confirma que el vehículo llega como dice el checklist. Si no puede firmar, marca <b>El cliente no puede firmar</b> y escribe el motivo.",
@@ -226,6 +224,7 @@ export const CAPITULOS = [
         intro: "La orden es la ficha del trabajo en el taller. Arriba, siempre el paso siguiente.",
         captura: {
           id: "15-orden",
+          alto: 1400,
           ruta: "/panel/ordenes/3",
           ver: titulo("Cómo llegó"),
           marcas: [
@@ -247,11 +246,10 @@ export const CAPITULOS = [
         quien: ["taller", "atencion", "dueno"],
         captura: {
           id: "16-orden-lista",
-          ruta: "/panel/ordenes/9",
+          ruta: "/panel/ordenes/4",
           marcas: [
             { en: boton("Avisar por WhatsApp", true), texto: "Abre el WhatsApp con el mensaje armado: “tu vehículo está listo”. Queda quién avisó y cuándo." },
             { en: enlace("Entregar vehículo", true), texto: "Cuando viene el cliente." },
-            { en: enlace("Ver la cotización"), texto: "La cotización de la que salió." },
           ],
         },
         nota: "Inicio muestra las listas que todavía no se avisaron.",
@@ -264,9 +262,9 @@ export const CAPITULOS = [
         captura: {
           id: "17-entregar",
           alto: 1500,
-          ruta: "/panel/ordenes/9/entregar",
+          ruta: "/panel/ordenes/4/entregar",
           marcas: [
-            { en: titulo("Pagos"), texto: "Lo que falta cobrar, y Registrar pago (quien tiene Pagos)." },
+            { en: boton("Registrar pago"), texto: "Lo que falta cobrar, y Registrar pago (quien tiene Pagos). “Ver la cuenta” muestra el detalle." },
             { en: titulo("Firma del cliente"), texto: "El cliente firma con el dedo. Si no puede, “Entregar sin firma” con el motivo." },
             { en: { rol: "button", nombre: "Entregar vehículo", exacto: true }, texto: "Entrega el vehículo." },
           ],
@@ -348,11 +346,11 @@ export const CAPITULOS = [
         intro: "Todo lo del cliente en un lugar: sus vehículos, sus reservas, sus cotizaciones y sus mantenimientos.",
         captura: {
           id: "31-ficha-cliente",
-          ruta: "/panel/clientes/8",
+          ruta: "/panel/clientes/1",
           marcas: [
             { en: titulo("Vehículos"), texto: "Sus vehículos. En “Editar” de cada uno: cambiar de dueño o desactivarlo." },
-            { en: titulo("Reservas"), texto: "Sus reservas y órdenes, con su saldo." },
-            { en: titulo("Cotizaciones"), texto: "Sus cotizaciones." },
+            { en: { css: "main a[href*='/vehiculos/']" }, texto: "Cada vehículo abre su ficha: sus reservas, órdenes y cotizaciones, con su saldo." },
+            { en: titulo("Datos"), texto: "Sus datos y el botón para escribirle por WhatsApp." },
             { en: enlace("Nueva cotización"), texto: "Cotizar o reservar para este cliente, sin volver a elegirlo." },
           ],
         },
@@ -365,10 +363,10 @@ export const CAPITULOS = [
           id: "32-mantenimientos",
           ruta: "/panel/mantenimientos",
           marcas: [
-            { en: enlace("Por avisar"), texto: "Por avisar: los que vencen en los próximos 15 días." },
+            { en: enlace("Atrasados"), texto: "Atrasados: los que vencieron sin avisar. Debajo, los de los próximos 15 días, por día." },
             { en: boton("Avisar por WhatsApp"), lado: "arriba", texto: "Le escribe con el mensaje del mantenimiento." },
             { en: enlace("Reservar", true), lado: "arriba", texto: "Le arma la reserva." },
-            { en: boton("No le interesa"), texto: "Lo cierra, con el motivo." },
+            { en: boton("Más: "), lado: "arriba", texto: "En “Más”: No le interesa, para cerrarlo con el motivo." },
           ],
         },
       },
@@ -422,11 +420,11 @@ export const CAPITULOS = [
         captura: {
           id: "42-usuario",
           ruta: "/panel/usuarios/2",
-          pasos: [{ clic: boton("Editar rol y permisos") }],
+          pasos: [{ clic: boton("Editar permisos") }],
           marcas: [
-            { en: { css: "[role=dialog] [role=radiogroup]" }, texto: "El rol: dueño o encargado." },
             { en: boton("Atención"), lado: "arriba", texto: "Los perfiles: Taller, Atención o Todo marcan las casillas de un toque." },
-            { en: { css: "[role=dialog] button[type=submit]" }, texto: "Guarda el rol y los permisos." },
+            { en: { texto: "Cotizaciones (cotizar y ver precios)" }, texto: "Cada casilla, un permiso. Sin Pagos ni Cotizaciones no ve precios." },
+            { en: { css: "[role=dialog] button[type=submit]" }, texto: "Guarda los permisos." },
           ],
         },
         nota: "Un usuario que ya no trabaja se <b>desactiva</b>: no se borra y no puede entrar.",
@@ -461,7 +459,7 @@ export const PERMISOS = {
   columnas: ["Taller", "Atención", "Todo", "Dueño"],
   filas: [
     ["Inicio", "sí", "sí", "sí", "sí"],
-    ["Agenda y Taller (recibir, trabajar, avisar, entregar)", "sí", "sí", "sí", "sí"],
+    ["Reservas y Taller (recibir, trabajar, avisar, entregar)", "sí", "sí", "sí", "sí"],
     ["Clientes", "", "sí", "sí", "sí"],
     ["Cotizaciones (y ver precios)", "", "sí", "sí", "sí"],
     ["Pagos: cobrar y Saldos pendientes", "", "sí", "sí", "sí"],

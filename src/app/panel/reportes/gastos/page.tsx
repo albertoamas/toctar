@@ -1,6 +1,7 @@
 import type { Metadata, Route } from "next";
 import { Suspense } from "react";
-import { ChartPieIcon } from "lucide-react";
+import Link from "next/link";
+import { ChartPieIcon, TagsIcon } from "lucide-react";
 import { BarraLista } from "@/componentes/panel/barra-lista";
 import { NavegadorMes } from "@/componentes/panel/navegador-mes";
 import { ICONO_MODULO } from "@/componentes/panel/iconos-modulo";
@@ -10,6 +11,7 @@ import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
 import { Filtros } from "@/componentes/panel/filtros";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
+import { buttonVariants } from "@/componentes/ui/button";
 import { cantidad } from "@/lib/cantidad";
 import { fechaEnBolivia } from "@/lib/fechas";
 import { exigirModulo } from "@/lib/sesion";
@@ -82,7 +84,17 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel/reportes/gasto
 
   return (
     <>
-      <EncabezadoPagina titulo="Gastos" volver={deReportes ? { href: volver, texto: "Reportes" } : undefined} accion={<RegistrarGasto categorias={categorias} hoy={hoy} />} />
+      <EncabezadoPagina titulo="Gastos" volver={deReportes ? { href: volver, texto: "Reportes" } : undefined} accion={
+          <div className="flex flex-wrap gap-2">
+            <RegistrarGasto categorias={categorias} hoy={hoy} />
+            {/* 12/12: las categorías se buscaban aquí; viven en Configuración > Parámetros */}
+            <Link href={"/panel/configuracion/parametros#categorias-titulo" as Route} className={buttonVariants({ variant: "outline" })}>
+              <TagsIcon />
+              Categorías
+            </Link>
+          </div>
+        }
+      />
       <BarraLista
         // El mes entre sus flechas, primero, en el lugar del buscador (recorrido visual, 01/12): decide qué se ve, y sin
         // categorías (un mes vacío o de una sola) no queda un hueco a su lado; en el celular, arriba de las categorías. Las

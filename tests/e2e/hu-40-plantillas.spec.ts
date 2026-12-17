@@ -35,10 +35,14 @@ test("el dueño cambia el mensaje de listo, lo ve como le llega y el aviso de la
 
 async function cambiarYVolver(page: Page, id: number, placa: string) {
   await ingresarComoDueno(page);
+  // En el orden del trabajo, de a dos (12/12)
+  await page.goto("/panel/configuracion/mensajes");
+  await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText(["Cotización", "Vehículo listo", "Saldo pendiente", "Mantenimiento"]);
   const listo = await abrirMensaje(page, "Vehículo listo");
   const texto = listo.getByLabel("Mensaje", { exact: true });
   await expect(texto).toHaveValue(ORIGINAL);
-  await expect(listo.getByRole("button", { name: "Volver al texto original" })).toBeDisabled();
+  // Con el texto original no se ofrece volver a él (12/12)
+  await expect(listo.getByRole("button", { name: "Volver al texto original" })).toHaveCount(0);
 
   // Un campo que no es de este mensaje no se guarda
   await texto.fill("Hola {precio}");
@@ -80,7 +84,7 @@ async function cambiarYVolver(page: Page, id: number, placa: string) {
   // Que termine la acción: mientras dice "Volviendo…" el modal no se deja cerrar (mientras se guarda, nada lo cierra), y
   // la acción sigue en curso un momento después del aviso, mientras se actualiza la pantalla. Escape en ese momento no
   // hacía nada y la prueba fallaba a veces
-  await expect(otraVez.getByRole("button", { name: "Volver al texto original" })).toBeVisible();
+  await expect(otraVez.getByRole("button", { name: /^(Volver al texto original|Volviendo…)$/ })).toHaveCount(0);
   // Ya quedó guardado: cerrarlo con Escape (que preguntaría con cambios) no pregunta nada
   await page.keyboard.press("Escape");
   await expect(otraVez).toHaveCount(0);

@@ -9,6 +9,8 @@ test.skip(({ isMobile }) => !isMobile, "El menú desplegable es del celular");
 
 /** Toca "Abrir menú" y anota dónde está la hoja en cada cuadro: si se anima, pasa por varias posiciones. */
 async function posicionesAlAbrir(page: Page) {
+  // Como una persona: se toca cuando el botón ya responde (habilitado al hidratar, 14/12)
+  await expect(page.getByRole("button", { name: "Abrir menú" })).toBeEnabled();
   return page.evaluate(async () => {
     const boton = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Abrir menú"))!;
     const inicio = performance.now();
@@ -31,9 +33,9 @@ test("el menú del sitio se desliza desde el primer toque, recién cargada la p�
 
 test("el menú se desliza aunque se toque antes de que termine de cargar la página", async ({ page }) => {
   await page.goto("/servicios", { waitUntil: "commit" });
-  await page.getByRole("button", { name: "Abrir menú" }).waitFor();
-  // El botón responde apenas la página se puede usar, sin esperar a que termine de cargar
-  await page.waitForFunction(() => document.readyState !== "loading");
+  // El botón responde apenas la página se puede usar (habilitado al hidratar), sin esperar a que termine de cargar. Antes
+  // se tocaba apenas existía: la mitad de las veces React todavía no lo había conectado y el toque se perdía (14/12)
+  await expect(page.getByRole("button", { name: "Abrir menú" })).toBeEnabled();
   expect((await posicionesAlAbrir(page)).length).toBeGreaterThan(2);
   await expect(page.getByRole("dialog", { name: "Menú" })).toBeVisible();
 });

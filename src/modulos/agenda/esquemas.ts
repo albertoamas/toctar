@@ -29,7 +29,8 @@ const textoOpcional = (maximo: number) =>
     .max(maximo, `Hasta ${maximo} caracteres.`)
     .transform((v) => v || null);
 
-const lineas = z
+/** Los servicios con su precio, como JSON (EditorLista): los de la reserva directa y, al corregirlos, los del trabajo (pedido 66). */
+export const lineas = z
   .string()
   .transform((v, ctx) => {
     try {

@@ -1,10 +1,11 @@
 "use server";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { db } from "@/db";
-import { auditoria, cliente, consulta, cotizacion, recordatorioMantenimiento, trabajo, vehiculo } from "@/db/esquema";
+import { auditoria, cliente, consulta, consultaArchivo, cotizacion, recordatorioMantenimiento, trabajo, vehiculo } from "@/db/esquema";
 import { erroresDe, indiceUnicoViolado, type EstadoFormulario } from "@/lib/formularios";
 import { exigirModulo } from "@/lib/sesion";
 import { puedeVerModulo } from "@/lib/permisos";
@@ -297,4 +298,65 @@ export async function cambiarDuenoVehiculo(_previo: EstadoFormulario, datos: For
   revalidatePath("/panel/mantenimientos");
   revalidatePath("/panel");
   redirect(`/panel/clientes/${clienteNuevoId}?recibido=${encodeURIComponent(resultado.placa)}`, RedirectType.replace);
+}
+
+const esquemaFotoEncabezado = z.object({ de: z.enum(["reserva", "orden", "cotizacion"]), id: z.coerce.number().int().positive() });
+const MODULO_DE = { reserva: "agenda", orden: "ordenes", cotizacion: "cotizaciones" } as const;
+
+/**
+ * "Agregar foto" desde el encabezado de una reserva, una orden o una cotización sin foto (11/12): se carga ahí mismo, sin
+ * ir a la ficha del vehículo (unos 7 toques). Va al vehículo, así la ve todo el panel; en la cotización de un interesado,
+ * que todavía no tiene vehículo, a la cotización, y al reservar pasa al vehículo. Entra quien ve esa pantalla. Solo
+ * agrega: si ya tenía foto no la cambia (cambiarla sigue en "Editar" del vehículo).
+ */
+export async function agregarFotoDesdeEncabezado(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const entrada = esquemaFotoEncabezado.safeParse({ de: datos.get("de"), id: datos.get("id") });
+  if (!entrada.success) return { mensaje: "No se pudo leer el pedido. Recarga la página." };
+  const { de, id } = entrada.data;
+  const autor = await exigirModulo(MODULO_DE[de]);
+
+  let destino: { vehiculoId: number } | { consultaId: number } | null = null;
+  if (de === "cotizacion") {
+    const [c] = await db.select({ vehiculoId: consulta.vehiculoId }).from(consulta).where(eq(consulta.id, id));
+    if (c) destino = c.vehiculoId ? { vehiculoId: c.vehiculoId } : { consultaId: id };
+  } else {
+    const [t] = await db.select({ vehiculoId: trabajo.vehiculoId }).from(trabajo).where(eq(trabajo.id, id));
+    if (t) destino = { vehiculoId: t.vehiculoId };
+  }
+  if (!destino) return { mensaje: "Ya no existe. Recarga la página." };
+
+  const foto = await subirFotoVehiculo(datos, "", Number(autor.id), "vehiculoId" in destino ? undefined : "consultas");
+  if ("error" in foto) return { errores: { foto: foto.error } };
+  if (!foto.archivoId) return { errores: { foto: "Elige una foto." } };
+  const archivoId = foto.archivoId;
+  const lugar = destino;
+  let puesta: boolean;
+  try {
+    puesta = await db.transaction(async (tx) => {
+      if ("vehiculoId" in lugar) {
+        const filas = await tx
+          .update(vehiculo)
+          .set({ fotoArchivoId: archivoId })
+          .where(and(eq(vehiculo.id, lugar.vehiculoId), isNull(vehiculo.fotoArchivoId)))
+          .returning({ id: vehiculo.id });
+        return filas.length > 0;
+      }
+      const [ya] = await tx.select({ id: consultaArchivo.archivoId }).from(consultaArchivo).where(eq(consultaArchivo.consultaId, lugar.consultaId)).limit(1);
+      if (ya) return false;
+      await tx.insert(consultaArchivo).values({ consultaId: lugar.consultaId, archivoId, orden: 0 });
+      return true;
+    });
+  } catch (error) {
+    console.error("No se pudo guardar la foto desde el encabezado", error);
+    await descartarFotoVehiculo(archivoId);
+    return { errores: { foto: "No se pudo guardar la foto. Vuelve a intentar." } };
+  }
+  // Alguien la cargó mientras tanto: queda la suya
+  if (!puesta) {
+    await descartarFotoVehiculo(archivoId);
+    return { mensaje: "Ya tenía foto. Recarga la página para verla." };
+  }
+  // La foto sale en las listas, las tarjetas y las fichas del panel
+  revalidatePath("/panel", "layout");
+  return { ok: true, mensaje: "Foto guardada." };
 }

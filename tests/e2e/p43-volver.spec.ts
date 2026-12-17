@@ -92,8 +92,8 @@ test("al recibir, la orden vuelve a donde se estaba antes de abrir la reserva y 
     [placa, hoy],
   );
   await ingresarComoDueno(page);
-  await page.goto("/panel/agenda");
-  await page.goto(`/panel/agenda/${id}?volver=%2Fpanel%2Fagenda`);
+  await page.goto("/panel/reservas");
+  await page.goto(`/panel/reservas/${id}?volver=%2Fpanel%2Freservas`);
   await page.getByRole("link", { name: "Recibir vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}/recibir\\?volver=`));
   await expect(volverA(page, "Reserva")).toBeVisible();
@@ -101,8 +101,8 @@ test("al recibir, la orden vuelve a donde se estaba antes de abrir la reserva y 
   await expect(page.getByText(/Faltan? \d+ partes? del checklist/)).toHaveCount(0);
   await recibirSinFirma(page);
   await page.getByRole("button", { name: "Recibir vehículo" }).click();
-  await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?recibido=1&volver=%2Fpanel%2Fagenda$`));
-  await expect(volverA(page, "Reservas")).toHaveAttribute("href", "/panel/agenda");
+  await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}\\?recibido=1&volver=%2Fpanel%2Freservas$`));
+  await expect(volverA(page, "Reservas")).toHaveAttribute("href", "/panel/reservas");
   // "Atrás" del navegador: Recibir quedó reemplazado en el historial
   await page.goBack();
   await expect(page).not.toHaveURL(/\/recibir/);

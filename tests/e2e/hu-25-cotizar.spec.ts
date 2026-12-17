@@ -203,7 +203,7 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   await tarjeta.getByRole("link").first().click();
   await page.getByRole("button", { name: "Aceptó", exact: true }).click();
   await expect(page.getByText(/Queda en Por reservar/)).toBeVisible();
-  await page.goto("/panel/agenda");
+  await page.goto("/panel/reservas");
   const porReservar = await enPorReservar(page, `Nuevo Cotizado ${s}`);
   await expect(porReservar).toHaveCount(1);
   await expect(porReservar.locator("img")).toHaveCount(1);
@@ -254,7 +254,7 @@ test("reservar la de un interesado: sus pasos llegan escritos y se registra con 
   const [{ dia }] = await consultar<{ dia: string }>("select to_char((now() at time zone 'America/La_Paz')::date + $1::int, 'YYYY-MM-DD') as dia", [
     (info.project.name === "celular" ? 300 : 320) + info.retry * 7,
   ]);
-  await page.goto(`/panel/agenda/nueva?cotizacion=${cotizacion}&fecha=${dia}`, { waitUntil: "networkidle" });
+  await page.goto(`/panel/reservas/nueva?cotizacion=${cotizacion}&fecha=${dia}`, { waitUntil: "networkidle" });
   const pasoReserva = page.getByRole("navigation", { name: "Pasos de la reserva" }).locator('[aria-current="step"]');
   await expect(page.getByRole("heading", { level: 1, name: "Nueva reserva" })).toBeVisible();
   await expect(pasoReserva).toHaveText("Cliente");
@@ -273,7 +273,7 @@ test("reservar la de un interesado: sus pasos llegan escritos y se registra con 
   expect(await consultar("select 1 from cliente where nombre = $1", [`Interesado ${s}`])).toEqual([]);
   await sinAdelantoEnReserva(page);
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page).toHaveURL(/\/panel\/agenda\/\d+\?agendada=1/);
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1/);
 
   // Registrado con la reserva: la cotización queda con su cliente y su vehículo
   const [q] = await consultar<{ cliente: string; placa: string; marca: string; estado: string }>(

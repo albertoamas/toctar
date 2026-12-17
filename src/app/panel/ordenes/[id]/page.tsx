@@ -8,7 +8,9 @@ import { AvisoFlotante } from "@/componentes/panel/aviso-flotante";
 import { AvisarPorWhatsApp } from "@/componentes/panel/avisar-whatsapp";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { Cargando } from "@/componentes/panel/cargando";
-import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { FilaCliente, FilaCotizacion, FilaDato, FilaEnviarCotizacion, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { enviarCotizacionPorWhatsApp } from "@/modulos/cotizaciones/enviar";
+import { CrearCotizacionDeTrabajo } from "@/modulos/cotizaciones/componentes/crear-cotizacion-de-trabajo";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
 import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
@@ -31,7 +33,7 @@ import { detalleVehiculo } from "@/modulos/clientes/reglas";
 import { obtenerDatosPublicos, obtenerPlantillas } from "@/modulos/configuracion/consultas";
 import { opcionesDeServicio } from "@/modulos/cotizaciones/consultas/servicios";
 import { ExtenderDesdeAviso, MasOrden } from "@/modulos/ordenes/componentes/acciones-orden";
-import { AgregarAdicional } from "@/modulos/ordenes/componentes/agregar-adicional";
+import { EditarServicios } from "@/modulos/ordenes/componentes/editar-servicios";
 import { HistorialOrden } from "@/modulos/ordenes/componentes/historial-orden";
 import { EstadoOrden } from "@/modulos/ordenes/componentes/estado-orden";
 import { ComoLlego } from "@/modulos/ordenes/componentes/como-llego";
@@ -40,7 +42,7 @@ import { FotosOrden } from "@/modulos/ordenes/componentes/fotos-orden";
 import { registrarAvisoListo } from "@/modulos/ordenes/acciones/estado";
 import { avancesDeTrabajo, firmaDeTrabajo, revisionDeTrabajo, fotosDeTrabajo, obtenerOrden, publicadaDeOrden } from "@/modulos/ordenes/consultas";
 import { mensajeListo } from "@/modulos/ordenes/mensajes";
-import { puedeQuitarFoto, esOrden, estaAbierta, estaAtrasada, pasosDeOrden, puedeExtenderse, puedePublicarse } from "@/modulos/ordenes/reglas";
+import { firmaServicios, puedeQuitarFoto, esOrden, estaAbierta, estaAtrasada, pasosDeOrden, puedeExtenderse, puedePublicarse } from "@/modulos/ordenes/reglas";
 import { MontosTrabajo } from "@/modulos/pagos/componentes/montos-trabajo";
 import { valorVehiculo } from "@/modulos/clientes/componentes/datos-vehiculo";
 import { aqui, conDesde, leerDesde, volverDesde } from "@/lib/volver";
@@ -74,7 +76,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   // Todavía es una reserva (o se canceló): se ve en la agenda, si quien entra la ve
   if (!esOrden(o.estado)) {
     if (!verAgenda) notFound();
-    redirect(conDesde(`/panel/agenda/${o.id}`, leerDesde(parametros.volver)));
+    redirect(conDesde(`/panel/reservas/${o.id}`, leerDesde(parametros.volver)));
   }
   const verFicha = puedeVerModulo(usuario, "clientes");
   // Pedido 43: "Volver" a la pantalla de la que se vino; los enlaces que salen de aquí dicen que vienen de esta orden
@@ -85,16 +87,20 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   const yo = Number(usuario.id);
   // Recién ahora, con el acceso verificado, se firman los enlaces de las fotos
   const conAviso = o.estado === "listo" && puede(usuario, "avisar_cliente");
-  // Sumar servicios: solo el dueño, mientras la orden está abierta (RF-43)
-  const conAdicional = abierta && puede(usuario, "agregar_adicional");
+  // Corregir, quitar o sumar servicios y el descuento (pedido 66; RF-43): quien ve los montos, con la orden abierta
+  const conEditar = abierta && o.montos !== null;
   // Publicar sus fotos en la galería del sitio: solo el dueño, ya entregada (HU-41)
   const conGaleria = o.estado === "entregado" && puede(usuario, "publicar_en_galeria");
+  // Pedido 67: su cotización, por WhatsApp desde aquí, para quien cotiza (como en la ficha de la cotización)
+  const conEnvio = !!o.cotizacion?.tienePdf && o.cotizacion.alDia && puede(usuario, "cotizar");
+  // Si los servicios se corrigieron después (pedido 66), primero se actualiza: no se manda la de antes
+  const actualizarCotizacion = !!o.cotizacion && !o.cotizacion.alDia && puede(usuario, "cotizar");
   const [fotos, avances, negocio, plantillas, opciones, publicada, revision, firmaLlegada, firma, fotoAuto] = await Promise.all([
     fotosDeTrabajo(o.id),
     avancesDeTrabajo(o.id),
-    conAviso ? obtenerDatosPublicos() : null,
-    conAviso ? obtenerPlantillas() : null,
-    conAdicional ? opcionesDeServicio(o.tamanoId) : [],
+    conAviso || conEnvio ? obtenerDatosPublicos() : null,
+    conAviso || conEnvio ? obtenerPlantillas() : null,
+    conEditar ? opcionesDeServicio(o.tamanoId) : [],
     conGaleria ? publicadaDeOrden(o.id) : null,
     revisionDeTrabajo(o.id),
     firmaDeTrabajo(o.id, "recepcion"),
@@ -104,13 +110,28 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   ]);
   // Lista: el aviso al cliente por WhatsApp (HU-35) con el mensaje de Configuración (HU-40), con el saldo solo si
   // quien avisa lo ve
-  const aviso = negocio && plantillas && {
-    enlace: enlaceWhatsApp(
-      o.telefono,
-      mensajeListo({ plantilla: plantillas.listo, negocio: negocio.nombre, cliente: o.cliente, vehiculo: o, saldo: o.montos?.saldo.saldo ?? null }),
-    ),
-    avisado: o.avisadoListoAt ? `Avisado el ${diaYHora(o.avisadoListoAt)}${o.avisadoListoPor ? ` por ${o.avisadoListoPor}` : ""}` : null,
-  };
+  const enviarCotizacion =
+    conEnvio && o.cotizacion && negocio && plantillas
+      ? enviarCotizacionPorWhatsApp({
+          telefono: o.telefono,
+          plantilla: plantillas.cotizacion,
+          negocio: negocio.nombre,
+          cliente: o.cliente,
+          vehiculo: o,
+          numero: o.cotizacion.numero,
+          codigo: o.cotizacion.enlace,
+        })
+      : null;
+  // (El negocio y las plantillas también vienen para mandar la cotización: el aviso, solo si está lista)
+  const aviso = conAviso && negocio && plantillas
+    ? {
+        enlace: enlaceWhatsApp(
+          o.telefono,
+          mensajeListo({ plantilla: plantillas.listo, negocio: negocio.nombre, cliente: o.cliente, vehiculo: o, saldo: o.montos?.saldo.saldo ?? null }),
+        ),
+        avisado: o.avisadoListoAt ? `Avisado el ${diaYHora(o.avisadoListoAt)}${o.avisadoListoPor ? ` por ${o.avisadoListoPor}` : ""}` : null,
+      }
+    : null;
   // Una vez: ya publicada, se ordena u oculta en Sitio web > Galería (y si se quita de ahí, se puede volver a publicar)
   const sePuedePublicar = conGaleria && !publicada && puedePublicarse(o.estado, fotos.map((f) => f.etapa));
   const deEtapa = (etapa: (typeof fotos)[number]["etapa"]) =>
@@ -184,7 +205,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
             />
           )
         }
-        imagen={<FotoVehiculo foto={fotoAuto} placa={o.placa} />}
+        imagen={<FotoVehiculo foto={fotoAuto} placa={o.placa} agregar={{ de: "orden", id: o.id }} />}
         // Sin subtítulo (30/11): el cliente y el vehículo ya están en Datos, y la foto dice qué auto es
         // El estado, solo si dice algo que los pasos no (20/11): "Recibida" o "En proceso" (los pasos los juntan en "En el
         // taller") y una cancelada (sin pasos). Lista y Entregada ya son su paso: se leían dos veces. Atrasada, en rojo
@@ -236,6 +257,10 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
               {o.cotizacion && verCotizacion && (
                 <FilaCotizacion href={conDesde(`/panel/cotizaciones/${o.consultaId}`, desdeAqui)} numero={o.cotizacion.numero} version={o.cotizacion.version} />
               )}
+              {enviarCotizacion && <FilaEnviarCotizacion href={enviarCotizacion} />}
+              {actualizarCotizacion && <CrearCotizacionDeTrabajo trabajoId={o.id} actualizar />}
+              {/* P67: la de una reserva directa, para mandarle el PDF al cliente; la crea quien cotiza */}
+              {o.consultaId === null && puede(usuario, "cotizar") && <CrearCotizacionDeTrabajo trabajoId={o.id} />}
             </div>
           </Seccion>
           {o.nota && (
@@ -293,7 +318,17 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
             celular, después de los montos y antes del historial */}
         {(o.montos || firmaLlegada || firma) && (
           <div className="flex flex-col gap-8 @4xl:col-start-2 @4xl:row-start-2">
-            {o.montos && <MontosTrabajo trabajoId={o.id} montos={o.montos} cerrado={false} hoy={hoy} agregar={conAdicional && <AgregarAdicional id={o.id} opciones={opciones} />} />}
+            {o.montos && (
+              <MontosTrabajo
+                trabajoId={o.id}
+                montos={o.montos}
+                cerrado={false}
+                hoy={hoy}
+                editar={
+                  conEditar && <EditarServicios id={o.id} opciones={opciones} lineas={o.montos.lineas} descuento={o.montos.descuento} firma={firmaServicios(o.montos.lineas, o.montos.descuento)} />
+                }
+              />
+            )}
             <FirmasDelCliente llegada={firmaLlegada} entrega={firma} hoy={hoy} />
           </div>
         )}

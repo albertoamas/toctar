@@ -20,7 +20,7 @@ async function ordenConNota(info: TestInfo, n: number) {
 test("con Órdenes, la reserva de un trabajo recibido lleva a la orden, con la nota y quién la reservó", async ({ page }, info) => {
   const id = await ordenConNota(info, 1);
   await ingresarComoDueno(page);
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}(?:[?&]volver=[^&#]*)?$`));
   await expect(page.getByRole("region", { name: "Nota de la reserva" })).toContainText("Trae las llaves de repuesto");
   // El historial empieza cuando se reservó: lo más viejo, al final
@@ -35,8 +35,8 @@ test("sin Órdenes, la reserva de un trabajo recibido se sigue viendo, con su sa
   await crearUsuario({ usuario, nombre: "Atiende y cobra", contrasena: "encargado-123", rol: "encargado", permisos: ["agenda", "pagos"] });
   await ingresar(page, usuario, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
-  await page.goto(`/panel/agenda/${id}`);
-  await expect(page).toHaveURL(new RegExp(`/panel/agenda/${id}$`));
+  await page.goto(`/panel/reservas/${id}`);
+  await expect(page).toHaveURL(new RegExp(`/panel/reservas/${id}$`));
   await expect(page.getByText("Ya se recibió: es una orden del taller.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Registrar pago" })).toBeVisible();
 });

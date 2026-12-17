@@ -13,7 +13,10 @@ import { EspacioPie, PieFormulario } from "@/componentes/panel/pie-formulario";
 import { FotoVehiculo } from "@/modulos/clientes/componentes/foto-vehiculo";
 import { fotoDeVehiculo } from "@/modulos/clientes/consultas";
 import { Insignia } from "@/componentes/panel/insignia";
-import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { FilaCliente, FilaCotizacion, FilaDato, FilaEnviarCotizacion, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { obtenerDatosPublicos, obtenerPlantillas } from "@/modulos/configuracion/consultas";
+import { enviarCotizacionPorWhatsApp } from "@/modulos/cotizaciones/enviar";
+import { CrearCotizacionDeTrabajo } from "@/modulos/cotizaciones/componentes/crear-cotizacion-de-trabajo";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
 import { PaginaPanel, PartesIguales } from "@/componentes/panel/pagina-panel";
 import { BOTON_PASO, PasoSiguiente } from "@/componentes/panel/paso-siguiente";
@@ -27,7 +30,9 @@ import { obtenerReserva } from "@/modulos/agenda/consultas/reserva";
 import { pasoDelTrabajo } from "@/modulos/agenda/pasos";
 import { NOMBRE_ESTADO_TRABAJO, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
 import { detalleVehiculo } from "@/modulos/clientes/reglas";
-import { esOrden, puedeRecibirse } from "@/modulos/ordenes/reglas";
+import { esOrden, firmaServicios, puedeRecibirse, serviciosEditables } from "@/modulos/ordenes/reglas";
+import { EditarServicios } from "@/modulos/ordenes/componentes/editar-servicios";
+import { opcionesDeServicio } from "@/modulos/cotizaciones/consultas/servicios";
 import { MontosTrabajo } from "@/modulos/pagos/componentes/montos-trabajo";
 import { valorVehiculo } from "@/modulos/clientes/componentes/datos-vehiculo";
 import { aqui, conDesde, sinElTrabajo, volverDesde } from "@/lib/volver";
@@ -42,17 +47,17 @@ export const metadata: Metadata = { title: "Reserva" };
 // sus modales, y "Registrar pago" sin fondo en la cabecera de Pagos.
 // C6 (sistema-del-panel.md §2, "Principal y datos"): los montos en la columna ancha; los datos y la nota, cada uno con su
 // título arriba de su tarjeta, en la angosta. Sin Pagos no hay montos: los datos toman el lugar y no queda un hueco.
-export default function PaginaReserva({ params, searchParams }: PageProps<"/panel/agenda/[id]">) {
+export default function PaginaReserva({ params, searchParams }: PageProps<"/panel/reservas/[id]">) {
   return (
     <PaginaPanel tipo="ficha">
-      <Suspense fallback={<Cargando volver={{ href: "/panel/agenda", texto: "Reservas" }} />}>
+      <Suspense fallback={<Cargando volver={{ href: "/panel/reservas", texto: "Reservas" }} />}>
         <Detalle params={params} searchParams={searchParams} />
       </Suspense>
     </PaginaPanel>
   );
 }
 
-async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[id]">, "params" | "searchParams">) {
+async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/reservas/[id]">, "params" | "searchParams">) {
   const usuario = await exigirModulo("agenda");
   const [{ id }, parametros] = await Promise.all([params, searchParams]);
   const { agendada } = parametros;
@@ -72,8 +77,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
   const verOrdenes = puedeVerModulo(usuario, "ordenes");
   const orden = esOrden(r.estado);
   // Pedido 43: "Volver" a la pantalla de la que se vino; los enlaces que salen de aquí dicen que vienen de esta reserva
-  const volver = volverDesde(parametros.volver, { href: "/panel/agenda", texto: "Reservas" }, usuario);
-  const desdeAqui = aqui(`/panel/agenda/${r.id}`, parametros);
+  const volver = volverDesde(parametros.volver, { href: "/panel/reservas", texto: "Reservas" }, usuario);
+  const desdeAqui = aqui(`/panel/reservas/${r.id}`, parametros);
 
   const detalle = detalleVehiculo(r);
   // Los días con su nombre (recorrido visual del 20/11): "11/12/2026" obligaba a pensar qué día era
@@ -96,6 +101,27 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
   // y su cotización como otra fila
   // Sin Cotizaciones, ni se nombra la cotización
   const cotizacion = verCotizacion && r.consultaId !== null ? r.cotizacion : null;
+  // P67: la de una reserva directa, para mandarle el PDF al cliente; la crea quien cotiza
+  // Corregir servicios, precios y descuento (pedido 66): quien ve los montos, mientras no se entregó ni se canceló
+  const editar = r.montos && serviciosEditables(r.estado) ? await opcionesDeServicio(r.tamanoId) : null;
+  const crearCotizacion = !cancelada && r.consultaId === null && puede(usuario, "cotizar");
+  // Y su cotización, por WhatsApp desde aquí (pedido 67), como en la ficha de la cotización. Si los servicios se
+  // corrigieron después (pedido 66), primero se actualiza: no se manda la de antes
+  const actualizarCotizacion = !cancelada && !!cotizacion && !cotizacion.alDia && puede(usuario, "cotizar");
+  const conEnvio = !cancelada && !!cotizacion?.tienePdf && cotizacion.alDia && puede(usuario, "cotizar");
+  const [negocio, plantillas] = conEnvio ? await Promise.all([obtenerDatosPublicos(), obtenerPlantillas()]) : [null, null];
+  const enviarCotizacion =
+    cotizacion && negocio && plantillas
+      ? enviarCotizacionPorWhatsApp({
+          telefono: r.telefono,
+          plantilla: plantillas.cotizacion,
+          negocio: negocio.nombre,
+          cliente: r.cliente,
+          vehiculo: r,
+          numero: cotizacion.numero,
+          codigo: cotizacion.enlace,
+        })
+      : null;
   const datos = (
     <Seccion id="datos" titulo="Datos" sinRelleno>
       <div role="group" aria-label="Datos de la reserva" className="flex flex-col divide-y divide-border">
@@ -127,6 +153,9 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
           Reservada el {fechaConMes(fechaEnBolivia(r.createdAt), hoy)} por {r.agendadaPor}
         </p>
         {cotizacion && <FilaCotizacion href={conDesde(`/panel/cotizaciones/${r.consultaId}`, desdeAqui)} numero={cotizacion.numero} version={cotizacion.version} />}
+        {enviarCotizacion && <FilaEnviarCotizacion href={enviarCotizacion} />}
+        {actualizarCotizacion && <CrearCotizacionDeTrabajo trabajoId={r.id} actualizar />}
+        {crearCotizacion && <CrearCotizacionDeTrabajo trabajoId={r.id} />}
       </div>
     </Seccion>
   );
@@ -142,7 +171,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
         ficha
         volver={volver}
         titulo={r.placa}
-        imagen={<FotoVehiculo foto={foto} placa={r.placa} />}
+        imagen={<FotoVehiculo foto={foto} placa={r.placa} agregar={{ de: "reserva", id: r.id }} />}
         // Sin subtítulo (30/11, como la orden): el cliente y el vehículo ya están en Datos. Los pasos del trabajo (pedido 31),
         // debajo del título: una reserva sin cotización empieza en "Reservada"; una cancelada no avanza
         pasos={!cancelada && <PasosTrabajo paso={pasoDelTrabajo({ trabajo: r.estado }) ?? 0} conCotizacion={r.consultaId !== null} compacto />}
@@ -187,7 +216,13 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/agenda/[
           </div>
           <div className="flex flex-col gap-8 @4xl:col-start-1 @4xl:row-start-1">
             {/* Solo una cancelada queda sin acciones: una entregada con saldo se sigue cobrando (RN-13) */}
-            <MontosTrabajo trabajoId={r.id} montos={r.montos} cerrado={cancelada} hoy={hoy} />
+            <MontosTrabajo
+              trabajoId={r.id}
+              montos={r.montos}
+              cerrado={cancelada}
+              hoy={hoy}
+              editar={editar && <EditarServicios id={r.id} opciones={editar} lineas={r.montos.lineas} descuento={r.montos.descuento} firma={firmaServicios(r.montos.lineas, r.montos.descuento)} />}
+            />
           </div>
         </div>
       ) : (

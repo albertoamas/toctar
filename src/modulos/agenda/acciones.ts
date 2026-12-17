@@ -221,7 +221,7 @@ export async function agendarReserva(_previo: EstadoCliente, datos: FormData): P
     resultado = await db.transaction(async (tx) => {
       if (cotizacionId && consultaId) {
         // Solo la vigente de una consulta "cotizado": si otra persona la agendó o la corrigió recién, no se toca.
-        // Primero la consulta y después la cotización, en el mismo orden que una versión nueva (cotizaciones/acciones.ts):
+        // Primero la consulta y después la cotización, en el mismo orden que una versión nueva (cotizaciones/acciones/versiones.ts):
         // con el orden al revés, agendar y corregir a la vez se esperaban entre sí y la base cortaba uno (auditoría QA-10)
         // Pedido 31: también la aceptada sin fecha. Con la consulta bloqueada se mira que no tenga ya una reserva: dos
         // personas que reservan la misma cotización a la vez no crean dos
@@ -344,13 +344,13 @@ export async function agendarReserva(_previo: EstadoCliente, datos: FormData): P
   if (conNuevos || deInteresado) revalidatePath("/panel/clientes");
   if (recordatorioId) revalidatePath("/panel/mantenimientos");
   // La reserva vuelve a donde se empezó (pedido 43) y reemplaza al formulario en el historial: "atrás" no vuelve a él
-  redirect(conDesde(`/panel/agenda/${resultado.id}?agendada=1`, leerDesde(datos.get("volver"))), RedirectType.replace);
+  redirect(conDesde(`/panel/reservas/${resultado.id}?agendada=1`, leerDesde(datos.get("volver"))), RedirectType.replace);
 }
 
 /** Revalida lo que muestra una reserva (y lo que depende de ella) después de agendarla o cambiarla. */
 function despuesDeCambiar(id: number, clienteId: number, consultaId: number | null) {
-  revalidatePath("/panel/agenda");
-  revalidatePath(`/panel/agenda/${id}`);
+  revalidatePath("/panel/reservas");
+  revalidatePath(`/panel/reservas/${id}`);
   revalidatePath(`/panel/clientes/${clienteId}`, "layout"); // también las fichas de sus vehículos (pedido 51)
   if (consultaId) {
     revalidatePath("/panel/cotizaciones");

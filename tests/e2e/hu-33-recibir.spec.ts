@@ -39,7 +39,7 @@ test("recibir con observaciones: la reserva pasa a orden, sin fotos de ingreso s
 
   await ingresar(page, `taller-hu33-${s}`, "encargado-123");
   await expect(page).toHaveURL(/\/panel$/);
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   await page.getByRole("link", { name: "Recibir vehículo" }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}/recibir(?:[?&]volver=[^&#]*)?$`));
   await expect(page.getByRole("heading", { level: 1, name: `Recibir ${placa}` })).toBeVisible();
@@ -77,7 +77,7 @@ test("recibir con observaciones: la reserva pasa a orden, sin fotos de ingreso s
   await expect(page.getByRole("list", { name: "Historia" }).getByRole("link")).toHaveAttribute("href", new RegExp(`^/panel/ordenes/${id}\\?volver=%2Fpanel%2Fclientes`));
 
   // La reserva ya es una orden: una pantalla por trabajo, su dirección lleva a la orden (pulido 13.52)
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   await expect(page).toHaveURL(new RegExp(`/panel/ordenes/${id}(?:[?&]volver=[^&#]*)?$`));
   await expect(page.getByRole("link", { name: "Recibir vehículo" })).toHaveCount(0);
   // En la orden, dos momentos de fotos: inicio y final (pedido 27)
@@ -113,7 +113,7 @@ test("antes de su día no se recibe; tarde, se recibe sin pedir fotos", async ({
   await expect(page).toHaveURL(/\/panel$/);
 
   // Todavía no llega su día: no se ofrece, y por la dirección lo explica
-  await page.goto(`/panel/agenda/${idFutura}`);
+  await page.goto(`/panel/reservas/${idFutura}`);
   await expect(page.getByRole("button", { name: "Más" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Recibir vehículo" })).toHaveCount(0);
   await page.goto(`/panel/ordenes/${idFutura}/recibir`);
@@ -154,7 +154,7 @@ test("si la reserva se cancela, el checklist y sus fotos que se alcanzaron a tom
   const [{ archivo }] = await consultar<{ archivo: number }>("select archivo_id as archivo from trabajo_revision where trabajo_id = $1", [id]);
 
   // Al final no lo dejó: se cancela la reserva
-  await page.goto(`/panel/agenda/${id}`);
+  await page.goto(`/panel/reservas/${id}`);
   // Desde "Más" (pulido 10.3)
   await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("menuitem", { name: "Cancelar reserva" }).click();

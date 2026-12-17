@@ -25,7 +25,7 @@ export class Conflicto extends Error {
 
 export function despuesDeCambiar(id: number, clienteId: number) {
   revalidatePath("/panel/ordenes");
-  revalidatePath("/panel/agenda");
+  revalidatePath("/panel/reservas");
   // Los servicios o el descuento cambian el saldo: también Saldos e Inicio (saldoCambiado)
   saldoCambiado(id, clienteId);
 }

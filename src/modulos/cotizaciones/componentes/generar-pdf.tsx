@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
 import { avisarResultado } from "@/componentes/panel/avisos";
 import { Button } from "@/componentes/ui/button";
-import { generarPdfPendiente } from "../acciones";
+import { generarPdfPendiente } from "../acciones/versiones";
 
 // HU-26: si el PDF no se pudo generar al guardar la cotización, se genera desde su ficha. Recorrido visual del 23/11: el
 // de la versión que vale se genera solo al abrir la ficha («Preparando el PDF…»), sin tocar nada; al terminar, la ficha
