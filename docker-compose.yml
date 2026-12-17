@@ -21,7 +21,7 @@ services:
 
   almacenamiento:
     # Imita a Cloudflare R2 (API S3) para fotos y PDF. Consola: http://localhost:9001
-    image: rustfs/rustfs:1.0.7
+    image: rustfs/rustfs:1.0.1
     restart: unless-stopped
     environment:
       RUSTFS_ACCESS_KEY: toctar-dev

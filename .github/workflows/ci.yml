@@ -99,7 +99,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       almacenamiento:
-        image: rustfs/rustfs:1.0.7
+        image: rustfs/rustfs:1.0.1
         env:
           RUSTFS_ACCESS_KEY: toctar-dev
           RUSTFS_SECRET_KEY: toctar-dev-secreto
