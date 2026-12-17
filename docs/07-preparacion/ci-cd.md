@@ -72,4 +72,4 @@ Para apagarlo (por ejemplo, durante un problema con Coolify): cambiar `COOLIFY_D
 - **Acciones de GitHub y la imagen de Node:** una vez al mes. Una versión mayor de Node no se propone: se decide a mano.
 - Pasan por el mismo CI y se unen como cualquier PR (revisión y "Aprobado"). Una versión mayor se revisa con su guía de migración antes de unirla.
 - Dependabot escribe sus títulos en inglés (`chore(deps): bump …`): al unir con squash, el título se reescribe en español, como todos los commits.
-- La imagen base del Dockerfile va con versión exacta (`node:24.22.1-alpine3.24`): así cada parche de Node o de Alpine llega como un PR y pasa por el CI, en vez de cambiar sin aviso en un build.
+- La imagen base del Dockerfile va con versión exacta (`node:26.15.1-alpine3.24`): así cada parche de Node o de Alpine llega como un PR y pasa por el CI, en vez de cambiar sin aviso en un build.

@@ -83,7 +83,10 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
           <AvisoVersionNueva />
           {/* Hallazgo 4: al volver a la app después de un rato, la pantalla se pone al día */}
           <ActualizarAlVolver />
-          <header data-theme="oscuro" className="sticky top-0 z-40 flex h-14 items-center gap-2 bg-fondo px-4 text-tinta lg:hidden">
+          {/* El negro sigue hacia arriba, fuera de la pantalla (before): al estirar la página desde arriba (el rebote del
+              iPhone) la barra baja y el hueco se veía gris claro, el fondo del panel. Sin quitar el estirón: en Android es
+              "deslizar para actualizar" */}
+          <header data-theme="oscuro" className="sticky top-0 z-40 flex h-14 items-center gap-2 bg-fondo px-4 text-tinta before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-screen before:bg-fondo lg:hidden">
             <MenuDesplegable lado="left" cabecera={<Marca />} className="[--radius:8px]">
               {/* Igual que la barra lateral: en un celular bajo se desplaza el menú y "Cerrar sesión" queda a la vista. Con el
                   mismo margen que la cabecera, los títulos de grupo quedan alineados con la marca */}
