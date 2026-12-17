@@ -6,19 +6,17 @@ import { useHidratado } from "@/componentes/hidratado";
 import { avisarResultado } from "@/componentes/panel/avisos";
 import { crearCotizacionDeTrabajo } from "../acciones/de-trabajo";
 
-// P67: en «Datos» de una reserva o una orden que no salió de una cotización, una fila como «Ver la cotización» que la crea
-// y lleva a su ficha (con el PDF y «Enviar por WhatsApp»). Se habilita al hidratar y, mientras se crea, no se vuelve a
-// tocar: un doble toque no crea dos (también lo frena el servidor).
+// P67: en «Datos» de una reserva o una orden que no salió de una cotización, una fila como «Ver la cotización» que la
+// crea. Se queda en la pantalla, que se actualiza con «Ver la cotización» y «Enviar la cotización por WhatsApp». Se
+// habilita al hidratar y, mientras se crea, no se vuelve a tocar: un doble toque no crea dos (también lo frena el servidor).
 
-export function CrearCotizacionDeTrabajo({ trabajoId, volver }: { trabajoId: number; /** A dónde vuelve la cotización. */ volver: string }) {
+export function CrearCotizacionDeTrabajo({ trabajoId }: { trabajoId: number }) {
   const hidratado = useHidratado();
   const [creando, iniciar] = useTransition();
 
   function crear() {
     const datos = new FormData();
     datos.set("trabajoId", String(trabajoId));
-    datos.set("volver", volver);
-    // Si sale bien, la acción lleva a la cotización; si no, dice por qué
     iniciar(async () => avisarResultado(await crearCotizacionDeTrabajo({}, datos)));
   }
 

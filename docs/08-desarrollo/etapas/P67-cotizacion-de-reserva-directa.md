@@ -14,8 +14,8 @@ El taller reserva casi siempre directo, sin cotizar antes («Reserva sin cotizac
 ## 2. Alcance
 
 - En la ficha de una **reserva** o de una **orden** que no salió de una cotización: «Crear la cotización en PDF».
-- Arma la cotización con los servicios, los precios y el descuento del trabajo, **ya aceptada** y unida a él. Se genera su PDF y se abre su ficha, donde ya están «Ver PDF», compartir y «Enviar por WhatsApp» (pedido 47).
-- Desde entonces el trabajo muestra «Ver la cotización 2026-00xx», como el que salió de una cotización.
+- Arma la cotización con los servicios, los precios y el descuento del trabajo, **ya aceptada** y unida a él, y genera su PDF. Se queda en la reserva o la orden.
+- Desde entonces el trabajo muestra «Ver la cotización 2026-00xx», como el que salió de una cotización, y **«Enviar la cotización por WhatsApp»**: el mismo mensaje y enlace al PDF que en la ficha de la cotización (pedido 47), sin ir hasta ella (pedido del dueño al revisarlo, 17/12). También en los trabajos que salieron de una cotización.
 - Sirve también para las reservas directas que ya existen en producción.
 
 **Fuera:** crearla sola al reservar (se crea solo si la piden); cambiar los servicios de la reserva o la orden (pedido 66); un documento distinto de la cotización («orden de servicio»).
@@ -49,9 +49,9 @@ El PDF se genera después de la transacción, como en Nueva cotización: si fall
 
 | Ruta | Cambio |
 |---|---|
-| `/panel/reservas/[id]` | En «Datos», sin cotización y si quien mira puede cotizar: la fila «Crear la cotización en PDF». No en una cancelada. |
+| `/panel/reservas/[id]` | En «Datos», para quien puede cotizar: sin cotización, la fila «Crear la cotización en PDF»; con ella y su PDF, «Enviar la cotización por WhatsApp» debajo de «Ver la cotización». Nada de esto en una cancelada. |
 | `/panel/ordenes/[id]` | Lo mismo, en «Datos». También en una entregada (el cliente puede pedirla después). |
-| `/panel/cotizaciones/[id]` | Sin cambios: se llega con «Volver» a la reserva o la orden. |
+| `/panel/cotizaciones/[id]` | Sin cambios: su «Enviar por WhatsApp» y el de la reserva arman el mensaje con la misma función (`cotizaciones/enviar.ts`). |
 
 ## 6. Acciones del servidor
 
@@ -61,7 +61,7 @@ El PDF se genera después de la transacción, como en Nueva cotización: si fall
 2. En la transacción: bloquea el trabajo; si no existe, está cancelado o ya tiene cotización, devuelve el aviso. Lee sus líneas, el tamaño del vehículo y los precios sugeridos.
 3. Crea la consulta, escribe la versión (`escribirVersion`, con estado `aceptada`), une el trabajo y escribe el avance y la auditoría.
 4. Fuera de la transacción: el PDF (`conPdf`). Revalida la reserva o la orden, Cotizaciones y la ficha del cliente.
-5. Lleva a la ficha de la cotización, con «Volver» a donde se empezó.
+5. Devuelve el aviso: la pantalla se actualiza con «Ver la cotización» y «Enviar la cotización por WhatsApp». Sin PDF, el aviso lo dice y su ficha lo genera al abrirla.
 
 `cotizaciones/acciones.ts` pasa de 400 líneas con esto: se parte por tema en `cotizaciones/acciones/` (`crear.ts`, `versiones.ts`, `estado.ts`, `de-trabajo.ts` y lo común en `comun.ts`), en un commit aparte y sin cambiar nada.
 
@@ -69,18 +69,20 @@ El PDF se genera después de la transacción, como en Nueva cotización: si fall
 
 - `CrearCotizacionDeTrabajo`: una fila de la sección «Datos», como «Ver la cotización» (`FilaCotizacion`), con un ícono de documento. Al tocarla, «Creando…» y se deshabilita: un doble toque no crea dos (además lo frena el servidor).
 - Habilitada al hidratar (`useHidratado`).
+- `FilaEnviarCotizacion` (`datos-en-bloques.tsx`): la misma fila, con el ícono de WhatsApp; abre WhatsApp en otra pestaña.
 
 ## 8. Textos de la interfaz
 
 - Fila: «Crear la cotización en PDF».
 - Mientras: «Creando la cotización…».
 - Avisos: «Ya tiene su cotización. Recarga la página.» · «Una reserva cancelada no lleva cotización.» · «No se encontró. Recarga la página.»
-- Al llegar a la cotización: el aviso de creada de siempre.
+- Al crearla: «Cotización creada. Envíasela al cliente por WhatsApp.» · sin PDF: «Cotización creada, pero el PDF no salió: ábrela para generarlo.»
+- Fila: «Enviar la cotización por WhatsApp» (abre WhatsApp con el mensaje de Configuración > Mensajes).
 
 ## 9. Pruebas
 
 - **Unitarias:** las líneas del trabajo pasan a líneas de cotización (orden, precio, descuento, total y adelanto que no pasa el total).
-- **E2E (`tests/e2e/p67-cotizacion-de-reserva.spec.ts`):** una reserva directa → «Crear la cotización en PDF» → la cotización aceptada con su PDF y los mismos servicios y total; la reserva ya muestra «Ver la cotización»; un encargado sin «Cotizaciones» no ve la fila.
+- **E2E (`tests/e2e/p67-cotizacion-de-reserva.spec.ts`):** una reserva directa → «Crear la cotización en PDF» → la cotización aceptada con su PDF y los mismos servicios y total; la reserva ya muestra «Ver la cotización» y «Enviar la cotización por WhatsApp» al número del cliente con el enlace al PDF; un encargado sin «Cotizaciones» no ve la fila.
 
 ## 10. Orden de trabajo
 

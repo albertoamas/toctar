@@ -129,3 +129,24 @@ export function FilaCotizacion({ href, numero, version }: { href: string; numero
     </FilaEnlace>
   );
 }
+
+/**
+ * Pedido 67: mandarle la cotización al cliente por WhatsApp desde la reserva o la orden, sin ir hasta la cotización. Lo
+ * mismo que «Enviar por WhatsApp» de su ficha (`href`, con el mensaje y el enlace al PDF), como una fila más de Datos.
+ */
+export function FilaEnviarCotizacion({ href }: { href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-fondo-panel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+        <IconoWhatsApp className="size-4 shrink-0" />
+        Enviar la cotización por WhatsApp
+      </span>
+      <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-tinta-suave" />
+    </a>
+  );
+}

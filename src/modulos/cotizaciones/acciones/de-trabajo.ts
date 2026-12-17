@@ -2,13 +2,11 @@
 
 import { asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
 import { auditoria, consulta, trabajo, trabajoAvance, trabajoLinea, vehiculo } from "@/db/esquema";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { exigirAccion } from "@/lib/sesion";
-import { conDesde, leerDesde } from "@/lib/volver";
 import { preciosVigentes } from "@/modulos/catalogo/consultas";
 import { obtenerParametros } from "@/modulos/configuracion/consultas";
 import { inicioCotizacion } from "../consultas/servicios";
@@ -24,7 +22,10 @@ const esquema = z.object({ trabajoId: z.coerce.number().int().positive() });
 /** El trabajo cambió entre la lectura y la escritura: se lanza dentro de la transacción para deshacerla entera. */
 class Conflicto extends Error {}
 
-/** Crea la cotización de un trabajo que no salió de una y lleva a su ficha (con «Volver» a donde se empezó). */
+/**
+ * Crea la cotización de un trabajo que no salió de una. Se queda en la reserva o la orden: ahí aparecen «Ver la
+ * cotización» y «Enviar la cotización por WhatsApp», sin ir hasta ella.
+ */
 export async function crearCotizacionDeTrabajo(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const autor = await exigirAccion("cotizar");
   const entrada = esquema.safeParse({ trabajoId: datos.get("trabajoId") });
@@ -91,5 +92,8 @@ export async function crearCotizacionDeTrabajo(_previo: EstadoFormulario, datos:
   despuesDeCambiar(hecha.consultaId, hecha.clienteId);
   revalidatePath(`/panel/reservas/${trabajoId}`);
   revalidatePath(`/panel/ordenes/${trabajoId}`);
-  redirect(conDesde(`/panel/cotizaciones/${hecha.consultaId}?creada=1${pdf ? "" : "&sinpdf=1"}`, leerDesde(datos.get("volver"))), RedirectType.replace);
+  // Sin PDF no hay qué mandar: su ficha lo genera al abrirla
+  return pdf
+    ? { ok: true, mensaje: "Cotización creada. Envíasela al cliente por WhatsApp." }
+    : { ok: true, mensaje: "Cotización creada, pero el PDF no salió: ábrela para generarlo." };
 }

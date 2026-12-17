@@ -34,7 +34,7 @@ async function reservaDirecta(info: TestInfo, n: number): Promise<{ id: number; 
   return { id, placa };
 }
 
-test("desde una reserva directa: la cotización aceptada con su PDF, las mismas líneas y el total, y la reserva ya la muestra", async ({ page }, info) => {
+test("desde una reserva directa: la cotización aceptada con su PDF y las mismas líneas, y se envía por WhatsApp desde la reserva", async ({ page }, info) => {
   const { id } = await reservaDirecta(info, 1);
   await ingresarComoDueno(page);
   await page.goto(`/panel/reservas/${id}`);
@@ -42,27 +42,32 @@ test("desde una reserva directa: la cotización aceptada con su PDF, las mismas 
   await expect(crear).toBeEnabled();
   await crear.click();
 
-  await page.waitForURL(/\/panel\/cotizaciones\/\d+\?creada=1/);
-  await expect(page.getByText("Cotización creada.")).toBeVisible();
+  // Se queda en la reserva
+  await expect(page.getByText("Cotización creada. Envíasela al cliente por WhatsApp.")).toBeVisible();
+  expect(page.url()).toContain(`/panel/reservas/${id}`);
   const [t] = await consultar<{ consulta_id: number; cotizacion_id: number }>("select consulta_id, cotizacion_id from trabajo where id = $1", [id]);
   expect(t.cotizacion_id).not.toBeNull();
-  const [c] = await consultar<{ estado: string; consulta: string; subtotal: string; descuento: string; total: string; pdf: number | null; numero: string; lineas: number }>(
-    `select c.estado, k.estado as consulta, c.subtotal, c.descuento, c.total, c.pdf_archivo_id as pdf, c.numero,
+  const [c] = await consultar<{ estado: string; consulta: string; subtotal: string; descuento: string; total: string; pdf: number | null; numero: string; enlace: string; lineas: number }>(
+    `select c.estado, k.estado as consulta, c.subtotal, c.descuento, c.total, c.pdf_archivo_id as pdf, c.numero, c.enlace,
             (select count(*)::int from cotizacion_linea l where l.cotizacion_id = c.id and l.grupo_opcion is null) as lineas
      from cotizacion c join consulta k on k.id = c.consulta_id where c.id = $1`,
     [t.cotizacion_id],
   );
   expect(c).toMatchObject({ estado: "aceptada", consulta: "confirmado", subtotal: "550.00", descuento: "50.00", total: "500.00", lineas: 2 });
   expect(c.pdf).not.toBeNull();
-  expect(page.url()).toContain(`/panel/cotizaciones/${t.consulta_id}`);
   // La historia de la reserva lo cuenta, sin el precio
   const avance = await consultar("select 1 from trabajo_avance where trabajo_id = $1 and nota = $2", [id, `Se hizo la cotización ${c.numero}.`]);
   expect(avance).toHaveLength(1);
 
-  // De vuelta en la reserva: la cotización como en una que salió de una, y ya no se ofrece crearla
-  await page.goto(`/panel/reservas/${id}`);
-  await expect(page.getByRole("link", { name: `Ver la cotización ${c.numero}` })).toBeVisible();
+  // La reserva ya la muestra como una que salió de una cotización, ya no ofrece crearla y la manda por WhatsApp al
+  // número del cliente, con el enlace al PDF
+  await expect(page.getByRole("link", { name: `Ver la cotización ${c.numero}` })).toHaveAttribute("href", new RegExp(`/panel/cotizaciones/${t.consulta_id}`));
   await expect(page.getByRole("button", { name: "Crear la cotización en PDF" })).toHaveCount(0);
+  const enviar = page.getByRole("link", { name: "Enviar la cotización por WhatsApp" });
+  const href = decodeURIComponent((await enviar.getAttribute("href")) ?? "");
+  expect(href).toContain(`https://wa.me/${telefono(info, 1)}?text=`);
+  expect(href).toContain(`/c/${c.enlace}`);
+  expect(href).toContain(c.numero);
 });
 
 test("desde una orden también; sin el permiso de Cotizaciones no se ofrece", async ({ page }, info) => {
@@ -84,7 +89,7 @@ test("desde una orden también; sin el permiso de Cotizaciones no se ofrece", as
   await ingresarComoDueno(page);
   await page.goto(`/panel/ordenes/${id}`);
   await page.getByRole("button", { name: "Crear la cotización en PDF" }).click();
-  await page.waitForURL(/\/panel\/cotizaciones\/\d+\?creada=1/);
+  await expect(page.getByRole("link", { name: "Enviar la cotización por WhatsApp" })).toBeVisible();
   const [c] = await consultar<{ estado: string; total: string }>("select c.estado, c.total from trabajo t join cotizacion c on c.id = t.cotizacion_id where t.id = $1", [id]);
   expect(c).toEqual({ estado: "aceptada", total: "300.00" });
 });

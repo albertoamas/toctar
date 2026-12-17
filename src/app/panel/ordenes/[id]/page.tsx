@@ -8,7 +8,8 @@ import { AvisoFlotante } from "@/componentes/panel/aviso-flotante";
 import { AvisarPorWhatsApp } from "@/componentes/panel/avisar-whatsapp";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { Cargando } from "@/componentes/panel/cargando";
-import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { FilaCliente, FilaCotizacion, FilaDato, FilaEnviarCotizacion, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { enviarCotizacionPorWhatsApp } from "@/modulos/cotizaciones/enviar";
 import { CrearCotizacionDeTrabajo } from "@/modulos/cotizaciones/componentes/crear-cotizacion-de-trabajo";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
 import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
@@ -90,11 +91,13 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   const conAdicional = abierta && puede(usuario, "agregar_adicional");
   // Publicar sus fotos en la galería del sitio: solo el dueño, ya entregada (HU-41)
   const conGaleria = o.estado === "entregado" && puede(usuario, "publicar_en_galeria");
+  // Pedido 67: su cotización, por WhatsApp desde aquí, para quien cotiza (como en la ficha de la cotización)
+  const conEnvio = !!o.cotizacion?.tienePdf && puede(usuario, "cotizar");
   const [fotos, avances, negocio, plantillas, opciones, publicada, revision, firmaLlegada, firma, fotoAuto] = await Promise.all([
     fotosDeTrabajo(o.id),
     avancesDeTrabajo(o.id),
-    conAviso ? obtenerDatosPublicos() : null,
-    conAviso ? obtenerPlantillas() : null,
+    conAviso || conEnvio ? obtenerDatosPublicos() : null,
+    conAviso || conEnvio ? obtenerPlantillas() : null,
     conAdicional ? opcionesDeServicio(o.tamanoId) : [],
     conGaleria ? publicadaDeOrden(o.id) : null,
     revisionDeTrabajo(o.id),
@@ -105,13 +108,28 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   ]);
   // Lista: el aviso al cliente por WhatsApp (HU-35) con el mensaje de Configuración (HU-40), con el saldo solo si
   // quien avisa lo ve
-  const aviso = negocio && plantillas && {
-    enlace: enlaceWhatsApp(
-      o.telefono,
-      mensajeListo({ plantilla: plantillas.listo, negocio: negocio.nombre, cliente: o.cliente, vehiculo: o, saldo: o.montos?.saldo.saldo ?? null }),
-    ),
-    avisado: o.avisadoListoAt ? `Avisado el ${diaYHora(o.avisadoListoAt)}${o.avisadoListoPor ? ` por ${o.avisadoListoPor}` : ""}` : null,
-  };
+  const enviarCotizacion =
+    conEnvio && o.cotizacion && negocio && plantillas
+      ? enviarCotizacionPorWhatsApp({
+          telefono: o.telefono,
+          plantilla: plantillas.cotizacion,
+          negocio: negocio.nombre,
+          cliente: o.cliente,
+          vehiculo: o,
+          numero: o.cotizacion.numero,
+          codigo: o.cotizacion.enlace,
+        })
+      : null;
+  // (El negocio y las plantillas también vienen para mandar la cotización: el aviso, solo si está lista)
+  const aviso = conAviso && negocio && plantillas
+    ? {
+        enlace: enlaceWhatsApp(
+          o.telefono,
+          mensajeListo({ plantilla: plantillas.listo, negocio: negocio.nombre, cliente: o.cliente, vehiculo: o, saldo: o.montos?.saldo.saldo ?? null }),
+        ),
+        avisado: o.avisadoListoAt ? `Avisado el ${diaYHora(o.avisadoListoAt)}${o.avisadoListoPor ? ` por ${o.avisadoListoPor}` : ""}` : null,
+      }
+    : null;
   // Una vez: ya publicada, se ordena u oculta en Sitio web > Galería (y si se quita de ahí, se puede volver a publicar)
   const sePuedePublicar = conGaleria && !publicada && puedePublicarse(o.estado, fotos.map((f) => f.etapa));
   const deEtapa = (etapa: (typeof fotos)[number]["etapa"]) =>
@@ -237,8 +255,9 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
               {o.cotizacion && verCotizacion && (
                 <FilaCotizacion href={conDesde(`/panel/cotizaciones/${o.consultaId}`, desdeAqui)} numero={o.cotizacion.numero} version={o.cotizacion.version} />
               )}
+              {enviarCotizacion && <FilaEnviarCotizacion href={enviarCotizacion} />}
               {/* P67: la de una reserva directa, para mandarle el PDF al cliente; la crea quien cotiza */}
-              {o.consultaId === null && puede(usuario, "cotizar") && <CrearCotizacionDeTrabajo trabajoId={o.id} volver={desdeAqui} />}
+              {o.consultaId === null && puede(usuario, "cotizar") && <CrearCotizacionDeTrabajo trabajoId={o.id} />}
             </div>
           </Seccion>
           {o.nota && (
