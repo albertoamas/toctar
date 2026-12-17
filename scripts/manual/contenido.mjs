@@ -187,7 +187,7 @@ export const CAPITULOS = [
           marcas: [
             { en: { css: "a[href*='/recibir']" }, texto: "Recibir vehículo: desde el día de ingreso." },
             { en: boton("Más", true), lado: "arriba", texto: "Reprogramar (otras fechas) o Cancelar reserva, con el motivo." },
-            { en: titulo("Datos"), texto: "Cuándo, dónde, el cliente y su vehículo. Al pie, quién la reservó y su cotización." },
+            { en: titulo("Datos"), texto: "Cuándo, dónde, el cliente y su vehículo. Al pie, quién la reservó y su cotización; sin cotización, «Crear la cotización en PDF» para mandársela al cliente." },
             { en: boton("Registrar pago", true), texto: "Cobrar el adelanto o lo que traiga el cliente." },
           ],
         },

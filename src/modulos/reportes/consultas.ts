@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, countDistinct, desc, eq, gte, lte, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, gte, lte, not, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { archivo, categoriaGasto, consulta, cotizacion, gasto, recordatorioMantenimiento, servicio, trabajo, trabajoLinea, variante } from "@/db/esquema";
 import type { MotivoPerdida } from "@/db/esquema/consultas";
@@ -102,6 +102,9 @@ export async function elTallerEntre(inicio: string, fin: string): Promise<ElTall
 
   // Reservada: tiene una reserva que no se canceló (el último paso del embudo). Una sola expresión en el select y el group by
   const reservada = sql<boolean>`exists (select 1 from trabajo reserva where reserva.consulta_id = "consulta"."id" and reserva.estado <> 'cancelado')`;
+  // P67: la cotización de una reserva directa se hace con el trabajo ya reservado: es su documento, no una cotización que
+  // el cliente aceptó, y no cuenta en el embudo
+  const deUnaReserva = sql<boolean>`exists (select 1 from trabajo reserva where reserva.consulta_id = "consulta"."id" and reserva.created_at < ${primeraVersion.enviada})`;
   const [servicios, cotizaciones, [avisos]] = await Promise.all([
     db
       .select({ nombre: servicio.nombre, veces: countDistinct(trabajo.id) })
@@ -117,7 +120,7 @@ export async function elTallerEntre(inicio: string, fin: string): Promise<ElTall
       .select({ estado: consulta.estado, motivo: consulta.motivoPerdida, reservada, n: count() })
       .from(primeraVersion)
       .innerJoin(consulta, eq(primeraVersion.consultaId, consulta.id))
-      .where(and(gte(enBolivia(primeraVersion.enviada), inicio), lte(enBolivia(primeraVersion.enviada), fin)))
+      .where(and(gte(enBolivia(primeraVersion.enviada), inicio), lte(enBolivia(primeraVersion.enviada), fin), not(deUnaReserva)))
       .groupBy(consulta.estado, consulta.motivoPerdida, reservada),
     db
       // Reservó: lo tiene agendado o ya se hizo (al hacerse, la reserva pasa a trabajo_hecho_id)

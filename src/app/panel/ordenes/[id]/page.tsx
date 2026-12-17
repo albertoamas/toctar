@@ -9,6 +9,7 @@ import { AvisarPorWhatsApp } from "@/componentes/panel/avisar-whatsapp";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
 import { Cargando } from "@/componentes/panel/cargando";
 import { FilaCliente, FilaCotizacion, FilaDato, FilaVehiculo } from "@/componentes/panel/datos-en-bloques";
+import { CrearCotizacionDeTrabajo } from "@/modulos/cotizaciones/componentes/crear-cotizacion-de-trabajo";
 import { rutaVehiculo } from "@/modulos/clientes/reglas";
 import { AvisoFicha } from "@/componentes/panel/aviso-ficha";
 import { EncabezadoPagina } from "@/componentes/panel/encabezado-pagina";
@@ -236,6 +237,8 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
               {o.cotizacion && verCotizacion && (
                 <FilaCotizacion href={conDesde(`/panel/cotizaciones/${o.consultaId}`, desdeAqui)} numero={o.cotizacion.numero} version={o.cotizacion.version} />
               )}
+              {/* P67: la de una reserva directa, para mandarle el PDF al cliente; la crea quien cotiza */}
+              {o.consultaId === null && puede(usuario, "cotizar") && <CrearCotizacionDeTrabajo trabajoId={o.id} volver={desdeAqui} />}
             </div>
           </Seccion>
           {o.nota && (

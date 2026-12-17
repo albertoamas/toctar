@@ -74,7 +74,7 @@ El PDF se genera después de la transacción, como en Nueva cotización: si fall
 
 - Fila: «Crear la cotización en PDF».
 - Mientras: «Creando la cotización…».
-- Avisos: «Esta reserva ya tiene su cotización. Recarga la página.» · «Una reserva cancelada no lleva cotización.» · «Esa reserva ya no existe.»
+- Avisos: «Ya tiene su cotización. Recarga la página.» · «Una reserva cancelada no lleva cotización.» · «No se encontró. Recarga la página.»
 - Al llegar a la cotización: el aviso de creada de siempre.
 
 ## 9. Pruebas
