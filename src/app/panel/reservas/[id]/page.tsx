@@ -105,8 +105,10 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/reservas
   // Corregir servicios, precios y descuento (pedido 66): quien ve los montos, mientras no se entregó ni se canceló
   const editar = r.montos && serviciosEditables(r.estado) ? await opcionesDeServicio(r.tamanoId) : null;
   const crearCotizacion = !cancelada && r.consultaId === null && puede(usuario, "cotizar");
-  // Y su cotización, por WhatsApp desde aquí (pedido 67), como en la ficha de la cotización
-  const conEnvio = !cancelada && !!cotizacion?.tienePdf && puede(usuario, "cotizar");
+  // Y su cotización, por WhatsApp desde aquí (pedido 67), como en la ficha de la cotización. Si los servicios se
+  // corrigieron después (pedido 66), primero se actualiza: no se manda la de antes
+  const actualizarCotizacion = !cancelada && !!cotizacion && !cotizacion.alDia && puede(usuario, "cotizar");
+  const conEnvio = !cancelada && !!cotizacion?.tienePdf && cotizacion.alDia && puede(usuario, "cotizar");
   const [negocio, plantillas] = conEnvio ? await Promise.all([obtenerDatosPublicos(), obtenerPlantillas()]) : [null, null];
   const enviarCotizacion =
     cotizacion && negocio && plantillas
@@ -152,6 +154,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/reservas
         </p>
         {cotizacion && <FilaCotizacion href={conDesde(`/panel/cotizaciones/${r.consultaId}`, desdeAqui)} numero={cotizacion.numero} version={cotizacion.version} />}
         {enviarCotizacion && <FilaEnviarCotizacion href={enviarCotizacion} />}
+        {actualizarCotizacion && <CrearCotizacionDeTrabajo trabajoId={r.id} actualizar />}
         {crearCotizacion && <CrearCotizacionDeTrabajo trabajoId={r.id} />}
       </div>
     </Seccion>

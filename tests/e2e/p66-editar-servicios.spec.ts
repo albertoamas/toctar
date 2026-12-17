@@ -68,7 +68,7 @@ test("en una reserva directa: cambia un precio, quita uno, agrega otro y el desc
   await expect(page.getByRole("region", { name: "Servicios" }).getByText(nombre)).toBeVisible();
 });
 
-test("en una orden con cotización la cotización no cambia; sin Pagos no se ofrece; entregada, tampoco", async ({ page }, info) => {
+test("en una orden con cotización: la cotización no cambia sola y se actualiza a la versión 2; sin Pagos no se ofrece editar; entregada, tampoco", async ({ page }, info) => {
   const s = sufijo(info);
   const placa = `P66${s}2`;
   await crearClienteEnBase({ nombre: `Cliente P66 2 ${s}`, telefono: telefono(info, 2), placa });
@@ -92,8 +92,33 @@ test("en una orden con cotización la cotización no cambia; sin Pagos no se ofr
   await modal.getByLabel("Precio del servicio 1").fill("250");
   await modal.getByRole("button", { name: "Guardar servicios" }).click();
   await expect(page.getByText("Servicios guardados. Total: 250 Bs.")).toBeVisible();
-  const [c] = await consultar<{ total: string }>("select c.total from trabajo t join cotizacion c on c.id = t.cotizacion_id where t.id = $1", [id]);
-  expect(c.total).toBe("300.00");
+  type Version = { id: number; version: number; estado: string; total: string; enlace: string; pdf: number | null };
+  const versiones = () =>
+    consultar<Version>(
+      "select c.id, c.version, c.estado, c.total, c.enlace, c.pdf_archivo_id as pdf from cotizacion c where c.consulta_id = (select consulta_id from trabajo where id = $1) order by c.version",
+      [id],
+    );
+  // La cotización no cambia sola (RN-02): queda la de antes y ya no se ofrece mandarla, sino actualizarla
+  const [antes] = await versiones();
+  expect(antes).toMatchObject({ version: 1, estado: "aceptada", total: "300.00" });
+  await expect(page.getByRole("link", { name: "Enviar la cotización por WhatsApp" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Actualizar la cotización/ }).click();
+  await expect(page.getByText("Cotización actualizada: versión 2. Envíasela al cliente por WhatsApp.")).toBeVisible();
+
+  // La versión 2, aceptada, con lo de ahora y su PDF, unida al trabajo; la 1 queda reemplazada con su PDF
+  const [v1, v2] = await versiones();
+  expect(v1).toMatchObject({ version: 1, estado: "reemplazada", total: "300.00" });
+  expect(v1.pdf).not.toBeNull();
+  expect(v2).toMatchObject({ version: 2, estado: "aceptada", total: "250.00" });
+  expect(v2.pdf).not.toBeNull();
+  const [t] = await consultar<{ cotizacion_id: number }>("select cotizacion_id from trabajo where id = $1", [id]);
+  expect(t.cotizacion_id).toBe(v2.id);
+  await expect(page.getByRole("button", { name: /^Actualizar la cotización/ })).toHaveCount(0);
+  const enviar = page.getByRole("link", { name: "Enviar la cotización por WhatsApp" });
+  expect(decodeURIComponent((await enviar.getAttribute("href")) ?? "")).toContain(`/c/${v2.enlace}`);
+  // El enlace que ya tenía el cliente lo lleva a la versión de ahora
+  const viejo = await page.request.get(`/c/${v1.enlace}`, { maxRedirects: 0 });
+  expect(viejo.headers().location).toContain(`/c/${v2.enlace}`);
 
   // Entregada: ya no se corrige
   await consultar("update trabajo set estado = 'entregado', entregado_at = now() where id = $1", [id]);

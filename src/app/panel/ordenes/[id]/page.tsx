@@ -92,7 +92,9 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
   // Publicar sus fotos en la galería del sitio: solo el dueño, ya entregada (HU-41)
   const conGaleria = o.estado === "entregado" && puede(usuario, "publicar_en_galeria");
   // Pedido 67: su cotización, por WhatsApp desde aquí, para quien cotiza (como en la ficha de la cotización)
-  const conEnvio = !!o.cotizacion?.tienePdf && puede(usuario, "cotizar");
+  const conEnvio = !!o.cotizacion?.tienePdf && o.cotizacion.alDia && puede(usuario, "cotizar");
+  // Si los servicios se corrigieron después (pedido 66), primero se actualiza: no se manda la de antes
+  const actualizarCotizacion = !!o.cotizacion && !o.cotizacion.alDia && puede(usuario, "cotizar");
   const [fotos, avances, negocio, plantillas, opciones, publicada, revision, firmaLlegada, firma, fotoAuto] = await Promise.all([
     fotosDeTrabajo(o.id),
     avancesDeTrabajo(o.id),
@@ -256,6 +258,7 @@ async function Detalle({ params, searchParams }: Pick<PageProps<"/panel/ordenes/
                 <FilaCotizacion href={conDesde(`/panel/cotizaciones/${o.consultaId}`, desdeAqui)} numero={o.cotizacion.numero} version={o.cotizacion.version} />
               )}
               {enviarCotizacion && <FilaEnviarCotizacion href={enviarCotizacion} />}
+              {actualizarCotizacion && <CrearCotizacionDeTrabajo trabajoId={o.id} actualizar />}
               {/* P67: la de una reserva directa, para mandarle el PDF al cliente; la crea quien cotiza */}
               {o.consultaId === null && puede(usuario, "cotizar") && <CrearCotizacionDeTrabajo trabajoId={o.id} />}
             </div>

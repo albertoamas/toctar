@@ -3,11 +3,12 @@ import "server-only";
 import { asc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
-import { archivo, cliente, cotizacion, pago, tamanoVehiculo, trabajo, trabajoLinea, usuario, variante, vehiculo } from "@/db/esquema";
+import { archivo, cliente, cotizacion, cotizacionLinea, pago, tamanoVehiculo, trabajo, trabajoLinea, usuario, variante, vehiculo } from "@/db/esquema";
 import { type EstadoTrabajo, type MetodoPago, type TipoPago } from "@/db/esquema/trabajos";
 import { urlsFotoPrivada, type UrlsFoto } from "@/lib/fotos";
 import { partirDescripcion } from "@/modulos/cotizaciones/reglas";
 import { calcularSaldo, type Saldo } from "@/modulos/pagos/reglas";
+import { firmaServicios } from "@/modulos/ordenes/reglas";
 
 // Lecturas de la agenda (C3). Quien las llama ya pasó por exigirModulo("agenda"); los montos y pagos solo se piden
 // para quien además ve "pagos" (o el dueño). Especificación: docs/08-desarrollo/etapas/C3-agenda-pagos.md.
@@ -39,8 +40,11 @@ export type DetalleReserva = {
   nota: string | null;
   motivoCancelacion: string | null;
   consultaId: number | null;
-  /** Su cotización; `enlace`, el código para el cliente, y `tienePdf`, para mandarla por WhatsApp desde aquí (pedido 67). */
-  cotizacion: { numero: string; version: number; enlace: string; tienePdf: boolean } | null;
+  /**
+   * Su cotización; `enlace`, el código para el cliente, y `tienePdf`, para mandarla por WhatsApp desde aquí (pedido 67).
+   * `alDia`: tiene los servicios, los precios y el descuento del trabajo; si se corrigieron después (pedido 66), no.
+   */
+  cotizacion: { numero: string; version: number; enlace: string; tienePdf: boolean; alDia: boolean } | null;
   createdAt: Date;
   agendadaPor: string;
   marca: string | null;
@@ -96,6 +100,8 @@ export async function obtenerReserva(id: number, conMontos: boolean): Promise<De
       version: cotizacion.version,
       enlace: cotizacion.enlace,
       pdf: cotizacion.pdfArchivoId,
+      cotizacionId: trabajo.cotizacionId,
+      descuentoCotizado: cotizacion.descuento,
       descuento: trabajo.descuento,
       createdAt: trabajo.createdAt,
       agendadaPor: registrador.name,
@@ -127,7 +133,8 @@ export async function obtenerReserva(id: number, conMontos: boolean): Promise<De
     .leftJoin(cotizacion, eq(trabajo.cotizacionId, cotizacion.id))
     .where(eq(trabajo.id, id));
   if (!r) return null;
-  const { numero, version, enlace, pdf, descuento, ...resto } = r;
+  const { numero, version, enlace, pdf, cotizacionId, descuentoCotizado, descuento, ...resto } = r;
+  const alDia = cotizacionId !== null && descuentoCotizado !== null ? await cotizacionAlDia(id, cotizacionId, descuento, descuentoCotizado) : false;
 
   let montos: DetalleReserva["montos"] = null;
   if (conMontos) {
@@ -177,5 +184,17 @@ export async function obtenerReserva(id: number, conMontos: boolean): Promise<De
       pagos,
     };
   }
-  return { ...resto, cotizacion: numero && version && enlace ? { numero, version, enlace, tienePdf: pdf !== null } : null, montos };
+  return { ...resto, cotizacion: numero && version && enlace ? { numero, version, enlace, tienePdf: pdf !== null, alDia } : null, montos };
+}
+
+/**
+ * Pedido 66: la cotización del trabajo tiene sus servicios (en su orden, con sus precios) y su descuento. Se compara la
+ * firma de los dos (`firmaServicios`): solo dice si coinciden, sin precios, así sirve también sin Pagos.
+ */
+async function cotizacionAlDia(trabajoId: number, cotizacionId: number, descuento: string, descuentoCotizado: string): Promise<boolean> {
+  const [delTrabajo, cotizadas] = await Promise.all([
+    db.select({ varianteId: trabajoLinea.varianteId, precio: trabajoLinea.precio }).from(trabajoLinea).where(eq(trabajoLinea.trabajoId, trabajoId)).orderBy(asc(trabajoLinea.orden)),
+    db.select({ varianteId: cotizacionLinea.varianteId, precio: cotizacionLinea.precio }).from(cotizacionLinea).where(eq(cotizacionLinea.cotizacionId, cotizacionId)).orderBy(asc(cotizacionLinea.orden)),
+  ]);
+  return firmaServicios(delTrabajo, descuento) === firmaServicios(cotizadas, descuentoCotizado);
 }
