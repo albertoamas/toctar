@@ -1,6 +1,5 @@
 import { CampoMonto } from "@/componentes/panel/campo-monto";
 import { EditorLista } from "@/componentes/panel/editor-lista";
-import { Button } from "@/componentes/ui/button";
 import { leerMonto, mostrarMonto } from "@/modulos/catalogo/reglas";
 import type { OpcionServicio } from "../consultas/servicios";
 import { MAXIMO_LINEAS, serviciosConOpciones, SIN_SERVICIOS, type Sugerencia } from "../reglas";
@@ -67,11 +66,10 @@ export function LineasServicio({ opciones, lineas, onChange, errores: todos, con
         const sinMarca = { "aria-invalid": false, "aria-describedby": undefined };
         const falta = !servicioId ? "servicio" : !elegida ? "opcion" : "precio";
         const sugerencia = elegida && textoSugerencia(elegida.sugerencia, l.precio);
-        const sugerido = elegida?.sugerencia.tipo === "monto" ? elegida.sugerencia.monto : null;
         return (
           // El servicio y su opción con todo el ancho; debajo, el precio con su etiqueta a la izquierda y el campo a la
           // derecha (los montos en columna, como el descuento y el total). El sugerido, solo si el precio es otro (18/12):
-          // repetido debajo de cada precio igual era ruido; con "Usar" se vuelve a él
+          // repetido debajo de cada precio igual era ruido
           <div className="flex flex-col gap-3">
             <ElegirServicio
               grupos={grupos}
@@ -92,16 +90,7 @@ export function LineasServicio({ opciones, lineas, onChange, errores: todos, con
                 </span>
                 <CampoMonto aria-label={`Precio del servicio ${i + 1}`} value={l.precio} onChange={(ev) => cambiar({ ...l, precio: ev.target.value })} {...(falta === "precio" ? marca : sinMarca)} />
               </div>
-              {sugerencia && (
-                <p className="flex flex-wrap items-center justify-end gap-x-2 text-sm text-tinta-suave">
-                  {sugerencia}
-                  {sugerido && (
-                    <Button type="button" variant="accion" size="sm" onClick={() => cambiar({ ...l, precio: mostrarMonto(sugerido) })} aria-label={`Usar el precio sugerido en el servicio ${i + 1}`}>
-                      Usar
-                    </Button>
-                  )}
-                </p>
-              )}
+              {sugerencia && <p className="text-right text-sm text-tinta-suave">{sugerencia}</p>}
             </div>
           </div>
         );
