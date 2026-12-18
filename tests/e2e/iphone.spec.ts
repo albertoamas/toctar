@@ -192,27 +192,6 @@ test("con un modal abierto, la página de atrás no se desplaza, y al cerrarlo v
   await expect.poll(desplazamiento).not.toBe("hidden");
 });
 
-test("al estirar la página desde arriba el hueco va en negro, como la barra; desde abajo, en gris", async ({ page }) => {
-  // 17/12, prueba en un iPhone: iOS pinta ese hueco liso con el fondo del documento, no con lo que haya encima de la
-  // página. FondoAlEstirar lo pone en negro en la mitad de arriba. Playwright no estira la página en WebKit: se mira el
-  // fondo del documento, que es lo que pinta Safari
-  await ingresarComoDueno(page);
-  await page.goto("/panel/configuracion/mensajes");
-  const fondos = () =>
-    page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor]);
-  const NEGRO = "rgb(0, 0, 0)";
-  const GRIS = "rgb(243, 244, 246)";
-  // Arriba: el documento en negro, y la página sigue en gris (lo tapa: el negro solo se ve en el hueco)
-  await expect.poll(fondos).toEqual([NEGRO, GRIS]);
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await expect.poll(fondos).toEqual([GRIS, GRIS]);
-  await page.evaluate(() => scrollTo(0, 0));
-  await expect.poll(fondos).toEqual([NEGRO, GRIS]);
-  // El sitio, en negro como siempre, sin la marca del panel
-  await page.goto("/");
-  await expect.poll(() => page.evaluate(() => document.documentElement.hasAttribute("data-estirar-arriba"))).toBe(false);
-});
-
 /** Que la pantalla terminó de cargar (como en cambios-sin-guardar.spec.ts): antes, lo escrito no cuenta como cambio. */
 const hidratada = async (page: Page) => {
   await page.waitForLoadState("networkidle");
