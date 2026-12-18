@@ -84,14 +84,19 @@ export function AgregarFotoVehiculo({ de, id, placa, caja }: DeEncabezado & { pl
         type="button"
         disabled={!listo}
         onClick={() => cambiar(true)}
+        aria-label={`Agregar foto de ${placa}`}
         className={cn(
           caja,
           "flex-col gap-0.5 px-1 text-center border border-dashed border-border text-tinta-suave transition-colors hover:border-tinta-suave hover:text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--foco)]",
         )}
       >
         <ImagePlusIcon className="size-5" aria-hidden />
-        <span className="text-xs leading-tight font-medium">Agregar foto</span>
-        <span className="sr-only"> de {placa}</span>
+        {/* En el celular el recuadro mide 80 × 60 px: "Agregar foto" iba en dos renglones, pegado a los bordes (17/12). El
+            ícono con el + y el borde punteado ya dicen que se agrega; el lector de pantalla oye el aria-label completo */}
+        <span className="text-xs leading-tight font-medium">
+          <span className="sm:hidden">Foto</span>
+          <span className="hidden sm:inline">Agregar foto</span>
+        </span>
       </button>
       <ModalFormulario titulo="Foto del vehículo" abierto={abierto} alCambiar={cambiar}>
         <div className="flex flex-col gap-5">
