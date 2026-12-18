@@ -340,7 +340,7 @@
   @media (max-width: 639px) {
     html:has([data-pie-movil]) {
       scroll-padding-bottom: 5rem;
-      --alto-pie-movil: 5.5rem;
+      --alto-pie-movil: 6.25rem;
     }
   }
 
