@@ -3,17 +3,14 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { usePasosEnHistorial } from "@/componentes/panel/pasos-en-historial";
 import { useFocoDePaso } from "@/componentes/panel/foco-de-paso";
-import Link from "next/link";
-import { GRIS_SIN_ELEGIR, ListaConNuevo, NUEVO } from "@/componentes/panel/lista-con-nuevo";
+import { ListaConNuevo, NUEVO } from "@/componentes/panel/lista-con-nuevo";
 import { Buscador } from "@/componentes/panel/buscador";
 import { useRouter } from "next/navigation";
 import { MensajeError } from "@/componentes/panel/campo";
 import { PasosFlujo } from "@/componentes/panel/pasos-flujo";
 import { ParaQuien } from "@/componentes/panel/para-quien";
 import { AvisoAlSalir } from "@/componentes/panel/cambios-sin-guardar";
-import { PieFormulario } from "@/componentes/panel/pie-formulario";
 import { SeccionFormulario } from "@/componentes/panel/seccion-formulario";
-import { Button, buttonVariants } from "@/componentes/ui/button";
 import { mostrarMonto } from "@/modulos/catalogo/reglas";
 import type { EstadoCliente } from "@/modulos/clientes/acciones";
 import { CamposCliente, CamposVehiculo } from "@/modulos/clientes/componentes/campos";
@@ -27,6 +24,7 @@ import type { OpcionServicio } from "../consultas/servicios";
 import { erroresDelPaso, PASO_CLIENTE, PASO_SERVICIOS, PASO_VEHICULO, PASOS_NUEVA_COTIZACION, pasoDeCampo, primerPasoConError } from "../pasos";
 import { CLIENTE_NUEVO, VEHICULO_OTRO } from "../reglas";
 import { CamposVehiculoInteresado, useFotoInteresado } from "./campos-interesado";
+import { BotonesNuevaCotizacion } from "./botones-nueva-cotizacion";
 import { CamposPrecio, ResumenPrecios, TotalEnPie, usePrecios } from "./campos-precio";
 import type { Linea } from "./lineas-servicio";
 import { conDesde } from "@/lib/volver";
@@ -387,50 +385,25 @@ export function FormularioNuevaCotizacion({ cliente, tamanos, catalogo, opciones
       </div>
 
       <AvisoAlSalir formulario={formulario} estado={estado} ademas={!!foto.vista} />
-      <PieFormulario pegado>
-        <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-          {paso === PASO_SERVICIOS && <TotalEnPie precios={precios} opciones={delTamano(tamanoId)} />}
-          <div className="flex gap-2">
-            {paso > primerPaso && (
-              <Button type="button" variant="outline" disabled={enviando} onClick={() => volverA(paso - 1)}>
-                Atrás
-              </Button>
-            )}
-            {/* Con un cliente registrado, el vehículo es el primer paso de aquí: "Atrás" vuelve a buscar el cliente (20/11) */}
-            {paso === primerPaso && !clienteNuevo && (
-              <Link href={conDesde("/panel/cotizaciones/nueva", volver)} className={buttonVariants({ variant: "outline" })}>
-                Atrás
-              </Link>
-            )}
-            {/* Una key distinta en cada uno: si React reusara el botón, "Siguiente" se volvía "Crear cotización" durante
-                el mismo toque y el navegador enviaba la cotización a medias */}
-            {paso < PASO_SERVICIOS ? (
-              <Button
-                key="siguiente"
-                type="button"
-                // En gris hasta que se elige (24/11): el cliente (uno registrado o "Cliente nuevo") y el vehículo
-                disabled={(paso === PASO_CLIENTE && clienteNuevo && !quien) || (paso === PASO_VEHICULO && !clienteNuevo && !vehiculo)}
-                className={GRIS_SIN_ELEGIR}
-                onClick={(ev) => {
-                  ev.preventDefault();
-                  // Uno registrado: su cotización empieza en el vehículo, con sus datos
-                  if (paso === PASO_CLIENTE && clienteNuevo && quien && quien !== NUEVO) {
-                    router.push(conDesde(`/panel/cotizaciones/nueva?cliente=${quien}`, volver));
-                    return;
-                  }
-                  siguiente();
-                }}
-              >
-                {paso === PASO_CLIENTE ? "Siguiente: vehículo" : "Siguiente: servicios"}
-              </Button>
-            ) : (
-              <Button key="crear" type="submit" disabled={enviando || foto.preparando}>
-                {foto.preparando ? "Preparando la foto…" : enviando ? "Creando y generando el PDF…" : "Crear cotización"}
-              </Button>
-            )}
-          </div>
-        </div>
-      </PieFormulario>
+      <BotonesNuevaCotizacion
+        paso={paso}
+        primerPaso={primerPaso}
+        clienteNuevo={clienteNuevo}
+        volver={volver}
+        total={<TotalEnPie precios={precios} opciones={delTamano(tamanoId)} />}
+        enviando={enviando}
+        preparandoFoto={foto.preparando}
+        volverA={volverA}
+        alSiguiente={() => {
+          // Uno registrado: su cotización empieza en el vehículo, con sus datos
+          if (paso === PASO_CLIENTE && clienteNuevo && quien && quien !== NUEVO) {
+            router.push(conDesde(`/panel/cotizaciones/nueva?cliente=${quien}`, volver));
+            return;
+          }
+          siguiente();
+        }}
+        sinElegir={(paso === PASO_CLIENTE && clienteNuevo && !quien) || (paso === PASO_VEHICULO && !clienteNuevo && !vehiculo)}
+      />
     </form>
   );
 }
