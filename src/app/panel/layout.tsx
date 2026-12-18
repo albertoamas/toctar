@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { NavegacionPendiente } from "@/componentes/panel/navegacion-pendiente";
 import { MenuDesplegable } from "@/componentes/menu-desplegable";
 import { ActualizarAlVolver } from "@/componentes/panel/actualizar-al-volver";
-import { FondoAlEstirar } from "@/componentes/panel/fondo-al-estirar";
 import { AvisoConexion } from "@/componentes/panel/aviso-conexion";
 import { AvisoVersionNueva } from "@/componentes/panel/aviso-version-nueva";
 import { MenuDesplazable } from "@/componentes/panel/menu-desplazable";
@@ -84,8 +83,6 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
           <AvisoVersionNueva />
           {/* Hallazgo 4: al volver a la app después de un rato, la pantalla se pone al día */}
           <ActualizarAlVolver />
-          {/* Al estirar la página desde arriba en el celular, el hueco sobre la barra va en negro, no en gris */}
-          <FondoAlEstirar />
           <header data-theme="oscuro" className="sticky top-0 z-40 flex h-14 items-center gap-2 bg-fondo px-4 text-tinta lg:hidden">
             <MenuDesplegable lado="left" cabecera={<Marca />} className="[--radius:8px]">
               {/* Igual que la barra lateral: en un celular bajo se desplaza el menú y "Cerrar sesión" queda a la vista. Con el
