@@ -3,7 +3,7 @@ import { EditorLista } from "@/componentes/panel/editor-lista";
 import { leerMonto, mostrarMonto } from "@/modulos/catalogo/reglas";
 import type { OpcionServicio } from "../consultas/servicios";
 import { MAXIMO_LINEAS, serviciosConOpciones, SIN_SERVICIOS, type Sugerencia } from "../reglas";
-import { ElegirServicio } from "./elegir-servicio";
+import { ElegirServicio, TITULO_CAMPO } from "./elegir-servicio";
 
 // Componente de cliente: se usa dentro de otros componentes de cliente (recibe funciones como props).
 // Servicios con su precio: los usan la cotización (HU-25) y la reserva directa (HU-30). Se elige el servicio y, si tiene
@@ -67,10 +67,10 @@ export function LineasServicio({ opciones, lineas, onChange, errores: todos, con
         const falta = !servicioId ? "servicio" : !elegida ? "opcion" : "precio";
         const sugerencia = elegida && textoSugerencia(elegida.sugerencia, l.precio);
         return (
-          // El servicio y su opción con todo el ancho; debajo, el precio con su etiqueta a la izquierda y el campo a la
-          // derecha (los montos en columna, como el descuento y el total). El sugerido, solo si el precio es otro (18/12):
-          // repetido debajo de cada precio igual era ruido
-          <div className="flex flex-col gap-3">
+          // Una sola regla para los tres campos (18/12): el título arriba, el mismo borde izquierdo y el mismo ancho. En
+          // pantalla ancha, en columnas fijas (el servicio, su opción y el precio), alineadas entre un servicio y otro aunque
+          // alguno no tenga opciones. El sugerido, solo si el precio es otro: repetido debajo de cada precio igual era ruido
+          <div className="grid gap-3 @2xl:grid-cols-[minmax(0,1fr)_9rem_9rem] @2xl:items-start">
             <ElegirServicio
               grupos={grupos}
               servicioId={servicioId}
@@ -83,15 +83,13 @@ export function LineasServicio({ opciones, lineas, onChange, errores: todos, con
               marcaServicio={falta === "servicio" ? marca : sinMarca}
               marcaOpcion={falta === "opcion" ? marca : sinMarca}
             />
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-3">
-                <span aria-hidden className="text-sm font-medium">
-                  Precio
-                </span>
-                <CampoMonto aria-label={`Precio del servicio ${i + 1}`} value={l.precio} onChange={(ev) => cambiar({ ...l, precio: ev.target.value })} {...(falta === "precio" ? marca : sinMarca)} />
-              </div>
-              {sugerencia && <p className="text-right text-sm text-tinta-suave">{sugerencia}</p>}
-            </div>
+            <label className="flex min-w-0 flex-col gap-2 @2xl:col-start-3">
+              <span aria-hidden className={TITULO_CAMPO}>
+                Precio
+              </span>
+              <CampoMonto completo aria-label={`Precio del servicio ${i + 1}`} value={l.precio} onChange={(ev) => cambiar({ ...l, precio: ev.target.value })} {...(falta === "precio" ? marca : sinMarca)} />
+              {sugerencia && <span className="text-sm text-tinta-suave">{sugerencia}</span>}
+            </label>
           </div>
         );
       }}
