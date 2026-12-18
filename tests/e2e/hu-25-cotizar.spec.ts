@@ -106,7 +106,12 @@ test("alguien nuevo en tres pasos: nombre y WhatsApp, la placa, el tamaño y la 
   await elegir(page, 1, nombre, "Con precio");
   await expect(page.getByText("Agrega al menos un servicio.")).toHaveCount(0);
   await expect(precio(page, 1)).toHaveValue("450");
-  await expect(page.getByText("Precio sugerido: 450 Bs")).toBeVisible();
+  // El sugerido solo se dice cuando el precio es otro (18/12)
+  await expect(page.getByText("Sugerido: 450 Bs")).toHaveCount(0);
+  await precio(page, 1).fill("400");
+  await expect(page.getByText("Sugerido: 450 Bs")).toBeVisible();
+  await precio(page, 1).fill("450");
+  await expect(page.getByText("Sugerido: 450 Bs")).toHaveCount(0);
   // Otro tamaño, otro precio sugerido: este no tiene, y vuelve al cambiar de nuevo (tocando "Vehículo" en el indicador, 20/11)
   await page.getByRole("navigation", { name: "Pasos de la cotización" }).getByRole("button", { name: "Ir al paso Vehículo" }).click();
   await page.getByLabel("Tamaño", { exact: true }).selectOption({ index: 2 });

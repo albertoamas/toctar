@@ -63,14 +63,15 @@ export function PieFormulario({
 
   // En el celular, fijo al borde de abajo siempre (prueba en un iPhone 14, 19/11): pegado solo "mientras se pudiera"
   // (sticky), con un formulario corto quedaba a media pantalla y al final de la página se detenía sobre el margen. El
-  // espacio de abajo, del alto del pie, deja ver el final del formulario; la zona del gesto de inicio del iPhone, libre
+  // espacio de abajo, del alto del pie, deja ver el final del formulario. Abajo, 24 px (18/12): pegados al borde, en la app instalada del iPhone los
+  // botones se confundían con la barrita para salir (la app no ocupa toda la pantalla, así que el margen del iPhone vale 0)
   return (
     <>
       <div
         ref={pie}
         data-pie-movil
         className={cn(
-          "flex flex-wrap gap-2 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-border max-sm:bg-background max-sm:px-4 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))]",
+          "flex flex-wrap gap-2 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-border max-sm:bg-background max-sm:px-4 max-sm:pt-3 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
           // En la computadora, en un flujo de pasos: pegado abajo mientras se baja (con una lista larga, "Siguiente" quedaba al
           // final); con el contenido corto, queda justo debajo
           pegado && "sm:sticky sm:bottom-0 sm:z-20 sm:-mx-1 sm:border-t sm:border-border sm:bg-fondo-panel sm:px-1 sm:py-3",

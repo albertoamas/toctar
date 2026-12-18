@@ -1,9 +1,9 @@
 import { CampoMonto } from "@/componentes/panel/campo-monto";
 import { EditorLista } from "@/componentes/panel/editor-lista";
-import { mostrarMonto } from "@/modulos/catalogo/reglas";
+import { leerMonto, mostrarMonto } from "@/modulos/catalogo/reglas";
 import type { OpcionServicio } from "../consultas/servicios";
 import { MAXIMO_LINEAS, serviciosConOpciones, SIN_SERVICIOS, type Sugerencia } from "../reglas";
-import { ElegirServicio } from "./elegir-servicio";
+import { ElegirServicio, TITULO_CAMPO } from "./elegir-servicio";
 
 // Componente de cliente: se usa dentro de otros componentes de cliente (recibe funciones como props).
 // Servicios con su precio: los usan la cotización (HU-25) y la reserva directa (HU-30). Se elige el servicio y, si tiene
@@ -30,9 +30,12 @@ function lineasQueCuentan(lineas: Linea[]): Linea[] {
   return lineas.every(sinTocar) ? [] : lineas;
 }
 
-const textoSugerencia = (s: Sugerencia) =>
+/** De dónde sale el precio, cuando hace falta decirlo: sin precio en el catálogo, o uno distinto del sugerido (null: es el sugerido). */
+const textoSugerencia = (s: Sugerencia, precio: string) =>
   s.tipo === "monto"
-    ? `Precio sugerido: ${mostrarMonto(s.monto)} Bs`
+    ? leerMonto(precio) === s.monto
+      ? null
+      : `Sugerido: ${mostrarMonto(s.monto)} Bs`
     : s.tipo === "evaluacion"
       ? "Según evaluación: escribe el precio"
       : "Sin precio en el catálogo para este tamaño: escribe el precio";
@@ -62,12 +65,12 @@ export function LineasServicio({ opciones, lineas, onChange, errores: todos, con
         // El error de la fila va al menú o campo que falta: el servicio, su opción o el precio
         const sinMarca = { "aria-invalid": false, "aria-describedby": undefined };
         const falta = !servicioId ? "servicio" : !elegida ? "opcion" : "precio";
+        const sugerencia = elegida && textoSugerencia(elegida.sugerencia, l.precio);
         return (
-          // En el celular, apilados: el servicio, su opción y el precio con su etiqueta a la izquierda y el campo a la derecha
-          // (los montos en columna). En pantalla ancha, todo en una fila (20/11). De dónde sale el precio, debajo
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-start">
-            <div className="min-w-0 @2xl:flex-1">
+          // Una sola regla para los tres campos (18/12): el título arriba, el mismo borde izquierdo y el mismo ancho. En
+          // pantalla ancha, en columnas fijas (el servicio, su opción y el precio), alineadas entre un servicio y otro aunque
+          // alguno no tenga opciones. El sugerido, solo si el precio es otro: repetido debajo de cada precio igual era ruido
+          <div className="grid gap-3 @2xl:grid-cols-[minmax(0,1fr)_9rem_9rem] @2xl:items-start">
             <ElegirServicio
               grupos={grupos}
               servicioId={servicioId}
@@ -80,15 +83,13 @@ export function LineasServicio({ opciones, lineas, onChange, errores: todos, con
               marcaServicio={falta === "servicio" ? marca : sinMarca}
               marcaOpcion={falta === "opcion" ? marca : sinMarca}
             />
-            </div>
-            <div className="flex shrink-0 items-center justify-between gap-x-3 @2xl:justify-start">
-              <span aria-hidden className="text-sm font-medium @2xl:hidden">
+            <label className="flex min-w-0 flex-col gap-2 @2xl:col-start-3">
+              <span aria-hidden className={TITULO_CAMPO}>
                 Precio
               </span>
-              <CampoMonto aria-label={`Precio del servicio ${i + 1}`} value={l.precio} onChange={(ev) => cambiar({ ...l, precio: ev.target.value })} {...(falta === "precio" ? marca : sinMarca)} />
-            </div>
-            </div>
-            {elegida && <p className="text-sm text-tinta-suave">{textoSugerencia(elegida.sugerencia)}</p>}
+              <CampoMonto completo aria-label={`Precio del servicio ${i + 1}`} value={l.precio} onChange={(ev) => cambiar({ ...l, precio: ev.target.value })} {...(falta === "precio" ? marca : sinMarca)} />
+              {sugerencia && <span className="text-sm text-tinta-suave">{sugerencia}</span>}
+            </label>
           </div>
         );
       }}
