@@ -30,7 +30,7 @@ export function PieModal({ children, respaldo = false }: { children: React.React
   }, [preguntando]);
   const pregunta = modal && preguntando && (
     // Un grupo con su título (no "alert": el foco ya va a "Seguir editando" y se oiría dos veces)
-    <div role="group" aria-labelledby="pregunta-salir-titulo" data-pregunta-salir className="sticky -bottom-4 -mx-4 -mb-4 flex flex-col gap-3 border-t border-aviso bg-aviso-fondo p-4">
+    <div role="group" aria-labelledby="pregunta-salir-titulo" data-pregunta-salir className="sticky -bottom-4 -mx-4 -mb-4 flex flex-col gap-3 border-t border-aviso bg-aviso-fondo p-4 max-sm:pb-6">
       <p id="pregunta-salir-titulo" className="font-semibold text-aviso">
         Tienes cambios sin guardar.
       </p>
@@ -58,8 +58,10 @@ export function PieModal({ children, respaldo = false }: { children: React.React
   return (
     <>
       {pregunta}
+      {/* En el celular, 24 px abajo (18/12), como el pie de los formularios: pegados al borde se confundían con la barrita
+          del iPhone para salir de la app */}
       {/* Mientras pregunta, el pie de siempre queda montado pero oculto: su botón sigue diciendo si se está guardando */}
-      <div hidden={!!pregunta} className="sticky -bottom-4 -mx-4 -mb-4 flex flex-wrap gap-2 border-t border-border bg-popover p-4 max-sm:*:flex-1 sm:justify-end">
+      <div hidden={!!pregunta} className="sticky -bottom-4 -mx-4 -mb-4 flex flex-wrap gap-2 border-t border-border bg-popover p-4 max-sm:pb-6 max-sm:*:flex-1 sm:justify-end">
         {botones.filter(esCancelar)}
         {botones.filter((b) => !esCancelar(b))}
       </div>
