@@ -14,7 +14,7 @@ import { Input } from "@/componentes/ui/input";
 import { Textarea } from "@/componentes/ui/textarea";
 import type { EstadoFormulario } from "@/lib/formularios";
 import { mostrarMonto } from "@/modulos/catalogo/reglas";
-import { cancelarReserva, reprogramarReserva } from "../acciones";
+import { cancelarReserva, reprogramarReserva } from "../acciones/cambios";
 import { ANCHO_DATO } from "@/componentes/panel/anchos";
 import { DatoClave } from "@/componentes/panel/dato-clave";
 import { fechaConDia, fechaConMes } from "@/lib/fechas";

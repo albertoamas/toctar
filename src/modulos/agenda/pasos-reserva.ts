@@ -18,6 +18,15 @@ export const PASO_SERVICIOS = 2;
 export const PASO_FECHA = 3;
 export const PASO_ADELANTO = 4;
 
+/** El paso en la dirección: el botón Atrás del celular vuelve al anterior sin salir de la pantalla. */
+export const ANCLA: Record<number, string> = { [PASO_CLIENTE]: "cliente", [PASO_VEHICULO]: "vehiculo", [PASO_SERVICIOS]: "servicios", [PASO_FECHA]: "fecha", [PASO_ADELANTO]: "adelanto" };
+
+/** El paso de un ancla de la dirección, o null si no es de un paso. */
+export const pasoDeAncla = (ancla: string) => {
+  const p = Object.entries(ANCLA).find(([, a]) => a === ancla)?.[0];
+  return p === undefined ? null : Number(p);
+};
+
 /** Los pasos de la reserva: el adelanto lo registra quien ve pagos (RN-04), en su propio paso; los demás terminan en la fecha. */
 export function pasosNuevaReserva(conPagos: boolean): readonly string[] {
   return conPagos ? ["Cliente", "Vehículo", "Servicios", "Fecha", "Adelanto"] : ["Cliente", "Vehículo", "Servicios", "Fecha"];
