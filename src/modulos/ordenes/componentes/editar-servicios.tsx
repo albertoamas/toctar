@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PencilIcon } from "lucide-react";
 import { useHidratado } from "@/componentes/hidratado";
-import { Campo } from "@/componentes/panel/campo";
+import { MensajeError } from "@/componentes/panel/campo";
 import { CampoMonto } from "@/componentes/panel/campo-monto";
 import { useFormularioEnModal } from "@/componentes/panel/modal-contexto";
 import { ModalFormulario } from "@/componentes/panel/modal-formulario";
@@ -37,7 +37,8 @@ export function EditarServicios(props: Props) {
         <PencilIcon />
         Editar
       </Button>
-      <ModalFormulario tamano="mediano" titulo="Editar servicios" abierto={abierto} alCambiar={setAbierto}>
+      {/* sinTeclado: en el celular abre sin el primer menú marcado (18/12): se toca lo que se quiere corregir */}
+      <ModalFormulario tamano="mediano" titulo="Editar servicios" abierto={abierto} alCambiar={setAbierto} sinTeclado>
         <Formulario {...props} />
       </ModalFormulario>
     </>
@@ -60,10 +61,18 @@ function Formulario({ id, opciones, lineas: iniciales, descuento: inicial, firma
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="firma" value={firma} />
       <LineasServicio opciones={opciones} lineas={lineas} onChange={setLineas} errores={e} />
-      <Campo id="descuento" etiqueta="Descuento" opcional error={e.descuento}>
-        <CampoMonto id="descuento" name="descuento" value={descuento} onChange={(ev) => setDescuento(ev.target.value)} aria-invalid={!!e.descuento} aria-describedby={e.descuento ? "descuento-error" : undefined} />
-      </Campo>
-      <p className="flex justify-between gap-4 border-t border-border pt-3 font-semibold" aria-live="polite">
+      {/* El descuento y el total, en la columna de los precios de los servicios (18/12): la etiqueta a la izquierda, el monto
+          a la derecha y con el mismo margen que el contenido de cada recuadro */}
+      <div className="flex flex-col gap-1 px-3">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="descuento" className="text-sm font-medium">
+            Descuento <span className="font-normal text-tinta-suave">(opcional)</span>
+          </label>
+          <CampoMonto id="descuento" name="descuento" value={descuento} onChange={(ev) => setDescuento(ev.target.value)} aria-invalid={!!e.descuento} aria-describedby={e.descuento ? "descuento-error" : undefined} />
+        </div>
+        {e.descuento && <MensajeError id="descuento-error">{e.descuento}</MensajeError>}
+      </div>
+      <p className="flex justify-between gap-4 border-t border-border px-3 pt-3 font-semibold" aria-live="polite">
         Total
         <span className="tabular-nums">{bs(totales.total)}</span>
       </p>

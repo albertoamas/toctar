@@ -1,6 +1,7 @@
 import { CampoMonto } from "@/componentes/panel/campo-monto";
 import { EditorLista } from "@/componentes/panel/editor-lista";
-import { mostrarMonto } from "@/modulos/catalogo/reglas";
+import { Button } from "@/componentes/ui/button";
+import { leerMonto, mostrarMonto } from "@/modulos/catalogo/reglas";
 import type { OpcionServicio } from "../consultas/servicios";
 import { MAXIMO_LINEAS, serviciosConOpciones, SIN_SERVICIOS, type Sugerencia } from "../reglas";
 import { ElegirServicio } from "./elegir-servicio";
@@ -30,9 +31,12 @@ function lineasQueCuentan(lineas: Linea[]): Linea[] {
   return lineas.every(sinTocar) ? [] : lineas;
 }
 
-const textoSugerencia = (s: Sugerencia) =>
+/** De dónde sale el precio, cuando hace falta decirlo: sin precio en el catálogo, o uno distinto del sugerido (null: es el sugerido). */
+const textoSugerencia = (s: Sugerencia, precio: string) =>
   s.tipo === "monto"
-    ? `Precio sugerido: ${mostrarMonto(s.monto)} Bs`
+    ? leerMonto(precio) === s.monto
+      ? null
+      : `Sugerido: ${mostrarMonto(s.monto)} Bs`
     : s.tipo === "evaluacion"
       ? "Según evaluación: escribe el precio"
       : "Sin precio en el catálogo para este tamaño: escribe el precio";
@@ -62,12 +66,13 @@ export function LineasServicio({ opciones, lineas, onChange, errores: todos, con
         // El error de la fila va al menú o campo que falta: el servicio, su opción o el precio
         const sinMarca = { "aria-invalid": false, "aria-describedby": undefined };
         const falta = !servicioId ? "servicio" : !elegida ? "opcion" : "precio";
+        const sugerencia = elegida && textoSugerencia(elegida.sugerencia, l.precio);
+        const sugerido = elegida?.sugerencia.tipo === "monto" ? elegida.sugerencia.monto : null;
         return (
-          // En el celular, apilados: el servicio, su opción y el precio con su etiqueta a la izquierda y el campo a la derecha
-          // (los montos en columna). En pantalla ancha, todo en una fila (20/11). De dónde sale el precio, debajo
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-start">
-            <div className="min-w-0 @2xl:flex-1">
+          // El servicio y su opción con todo el ancho; debajo, el precio con su etiqueta a la izquierda y el campo a la
+          // derecha (los montos en columna, como el descuento y el total). El sugerido, solo si el precio es otro (18/12):
+          // repetido debajo de cada precio igual era ruido; con "Usar" se vuelve a él
+          <div className="flex flex-col gap-3">
             <ElegirServicio
               grupos={grupos}
               servicioId={servicioId}
@@ -80,15 +85,24 @@ export function LineasServicio({ opciones, lineas, onChange, errores: todos, con
               marcaServicio={falta === "servicio" ? marca : sinMarca}
               marcaOpcion={falta === "opcion" ? marca : sinMarca}
             />
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-3">
+                <span aria-hidden className="text-sm font-medium">
+                  Precio
+                </span>
+                <CampoMonto aria-label={`Precio del servicio ${i + 1}`} value={l.precio} onChange={(ev) => cambiar({ ...l, precio: ev.target.value })} {...(falta === "precio" ? marca : sinMarca)} />
+              </div>
+              {sugerencia && (
+                <p className="flex flex-wrap items-center justify-end gap-x-2 text-sm text-tinta-suave">
+                  {sugerencia}
+                  {sugerido && (
+                    <Button type="button" variant="accion" size="sm" onClick={() => cambiar({ ...l, precio: mostrarMonto(sugerido) })} aria-label={`Usar el precio sugerido en el servicio ${i + 1}`}>
+                      Usar
+                    </Button>
+                  )}
+                </p>
+              )}
             </div>
-            <div className="flex shrink-0 items-center justify-between gap-x-3 @2xl:justify-start">
-              <span aria-hidden className="text-sm font-medium @2xl:hidden">
-                Precio
-              </span>
-              <CampoMonto aria-label={`Precio del servicio ${i + 1}`} value={l.precio} onChange={(ev) => cambiar({ ...l, precio: ev.target.value })} {...(falta === "precio" ? marca : sinMarca)} />
-            </div>
-            </div>
-            {elegida && <p className="text-sm text-tinta-suave">{textoSugerencia(elegida.sugerencia)}</p>}
           </div>
         );
       }}
