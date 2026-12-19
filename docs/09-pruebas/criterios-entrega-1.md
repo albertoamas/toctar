@@ -2,7 +2,7 @@
 
 - **Fuente:** `05-analisis/historias-de-usuario/historias.md` y las especificaciones de etapa en `08-desarrollo/etapas/`.
 - **Uso:**
-  - Es la lista con la que el dueño revisa y firma el acta de la entrega 1 (`actas-de-aceptacion/entrega-1.md`).
+  - Es la lista con la que el dueño revisa y firma el acta de aceptación (`actas-de-aceptacion/acta-de-aceptacion.md`, una sola para las dos entregas).
   - Se actualiza al cerrar cada historia.
   - En la demo del viernes 23 el dueño valida que los criterios son los correctos.
 - **Estados:**

@@ -113,14 +113,16 @@ docs/
 
 ## Estado actual
 
-Al 13/11/2026. El detalle, en `08-desarrollo/plan-de-desarrollo.md` ("Dónde estamos" y "Para cerrar la Entrega 2").
+Al 19/12/2026. El detalle, en `08-desarrollo/plan-de-desarrollo.md` ("Dónde estamos" y "Para cerrar el proyecto").
 
 - [x] 1. Descubrimiento
 - [x] 2. Propuesta
 - [x] 3. Cierre comercial: Web + Gestión (Bs 3.900), firmado y primer pago recibido (`acuerdo.md`)
-- [x] 4. Requerimientos: aprobados por el dueño; los cambios posteriores, en `03-cierre-comercial/registro-de-cambios.md` (pedidos 1 a 50)
-- [ ] 5. Análisis: supuestos respondidos (14/10) y criterios de HU-01 a HU-41 escritos; falta que el dueño los valide en la demo del cierre
+- [x] 4. Requerimientos: aprobados por el dueño; los cambios posteriores, en `03-cierre-comercial/registro-de-cambios.md` (pedidos 1 a 67)
+- [x] 5. Análisis: criterios de HU-01 a HU-41, revisados con el dueño en la prueba en celulares y en el uso real
 - [x] 6. Diseño: modelo de datos, arquitectura (con Docker), identidad visual y reglas del panel; sin prototipo aparte por decisión del usuario (el Design System hace de prototipo)
-- [ ] 7. Preparación: dominio, VPS, Coolify, R2, respaldos y CI/CD listos; pruebas en línea y producción sin publicar (`07-preparacion/servidor.md`). Falta la reunión de accesos con el dueño y la restauración de prueba
-- [ ] 8. Desarrollo iterativo ← al cierre: todo lo programable de las dos entregas está en `develop`. Quedan SEO y rendimiento antes de publicar y lo que decide o carga el dueño
-- [ ] 9–11. Pruebas, lanzamiento y soporte (por entrega)
+- [x] 7. Preparación: dominio, VPS, Coolify, R2, respaldos, CI/CD y el proxy de Cloudflare (`07-preparacion/servidor.md`). Queda la restauración de prueba
+- [x] 8. Desarrollo iterativo: las dos entregas y los pedidos del dueño, con la auditoría de calidad de cierre (18/12)
+- [ ] 9. Pruebas y aceptación ← falta firmar el acta única (`09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`)
+- [x] 10. Lanzamiento: en producción desde el 26/11, con los datos reales cargados y la capacitación dada
+- [ ] 11. Soporte: garantía del 1 al 30/12/2026; mantenimiento incluido hasta el 28/02/2027, después USD 12 por mes

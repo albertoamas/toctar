@@ -1,6 +1,6 @@
 # Plan de desarrollo — TocTar Detailing (Web + Gestión)
 
-- **Versión:** 7 · 13 de noviembre de 2026 (antes: v6 del 04/11; lo que cambió en cada versión queda en el historial de git)
+- **Versión:** 8 · 19 de diciembre de 2026 (antes: v7 del 13/11; lo que cambió en cada versión queda en el historial de git)
 - **Base:**
   - Backlog: `05-analisis/historias-de-usuario/historias.md`.
   - Plazos y pagos: `03-cierre-comercial/acuerdo.md`.
@@ -11,52 +11,37 @@
   - Al cerrar una etapa, se marca aquí y en `flujo-de-trabajo.md`.
   - Si una fecha se mueve, se cambia aquí y se avisa al dueño en la revisión del viernes.
 
-## Dónde estamos (13 de noviembre)
+## Dónde estamos (19 de diciembre)
 
-**Todo lo programable de las dos entregas está en `develop`** y en `pruebas.toctardetailing.com`, que se despliega solo al
-unir. Como se decidió el 21/10, las dos entregas se aceptan y se publican juntas: `develop` completo pasa a `main`.
+**El sitio y el sistema de gestión están en producción** (`toctardetailing.com`) desde el 26/11 (#318), en uso en el taller
+con los precios y los textos reales. Como se decidió el 21/10, las dos entregas se aceptan juntas: **falta firmar el acta
+única** (`09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`). El cliente ya pagó todo.
 
 | Qué | Estado |
 |---|---|
 | Etapas 1 a 4 (descubrimiento, propuesta, cierre comercial, requerimientos) | ✅ Cerradas |
-| Etapa 5 (análisis) | 🟡 Criterios de HU-01 a HU-41 escritos (`09-pruebas/criterios-entrega-1.md` y `-2.md`). Falta que el dueño los valide, en la demo del cierre |
+| Etapa 5 (análisis) | ✅ Criterios de HU-01 a HU-41 (`09-pruebas/criterios-entrega-1.md` y `-2.md`), revisados con el dueño en la prueba en celulares y en el uso real |
 | Etapa 6 (diseño) | ✅ Modelo de datos, arquitectura, identidad visual y reglas del panel (`06-diseno/sistema-del-panel.md`) |
-| Etapa 7 (preparación) | 🟡 Dominio, VPS, Coolify, R2, respaldos y CI/CD listos (`07-preparacion/servidor.md`, `ci-cd.md`); producción configurada, sin publicar. Revisado desde afuera el 13/11: puertos internos cerrados, SSH solo con llave y encabezados de seguridad. Desde el 14/11, pruebas y Coolify detrás del proxy de Cloudflare, y el firewall solo para Cloudflare. Falta la reunión de accesos con el dueño y la restauración de prueba (RNF-06) |
-| Entrega 1: Web (B1 a B6) | ✅ Programada, pulida y ajustada con los pedidos del dueño (1 a 11, 33 a 36, 38, 48 y 49) |
-| Entrega 2: Gestión (C1 a C6) | ✅ Programada, con la consistencia del panel (C6, 08/11) y el pulido final de sus pantallas, una por una (09 al 13/11, `pulido-visual.md`, 13.30 a 13.58) |
-| Pedidos del dueño (`03-cierre-comercial/registro-de-cambios.md`) | ✅ **Hechos:** 1 a 13, 17, 20, 21, 23, 24, 26 a 28, 30, 31 (parte 1) y 32 a 50. **Descartado:** 25. **Ya no aplica:** 18. **Esperan al dueño:** 14, 15 y 16 (Sistema completo), 19, 22, 29 y 31 (parte 2) |
-| Calidad | ✅ Auditoría QA del 03/11 (10 hallazgos corregidos y 4 descartados, PR #135). Auditoría de seguridad del 13/11, sin hallazgos graves ni medios: escalada de rol, CSRF, precios escondidos (RN-12), archivos privados y el servidor, probados con ataques reales. Cada PR pasa por lint, tipos, unitarias, knip, build, E2E y gitleaks |
+| Etapa 7 (preparación) | ✅ Dominio, VPS, Coolify, R2, respaldos y CI/CD (`07-preparacion/servidor.md`, `ci-cd.md`). Pruebas y producción detrás del proxy de Cloudflare, con el firewall solo para Cloudflare. Falta la restauración de prueba (RNF-06) |
+| Entrega 1: Web (B1 a B6) | ✅ Programada, pulida y publicada |
+| Entrega 2: Gestión (C1 a C6) | ✅ Programada, pulida y publicada, con el recorrido visual del panel (19 al 26/11) y los ajustes del uso diario (diciembre) |
+| Pedidos del dueño (`03-cierre-comercial/registro-de-cambios.md`) | ✅ **Hechos:** 1 a 13, 16, 17, 20, 21, 23, 24, 26 a 28, 30 a 52 y 54 a 67. **Descartado:** 25. **Ya no aplica:** 18. **Los deja como están (23/11):** 14, 19 y 22. **Sistema completo:** 15. **Sin programar:** 29 y 57 |
+| Calidad | ✅ Auditorías de calidad del 03/11 (PR #135) y del 18/12 (PR #411: CSS sin uso, archivos de más de 400 líneas y parches). Auditoría de seguridad del 13/11, sin hallazgos graves ni medios. Cada PR pasa por lint, tipos, 624 unitarias, knip, build, 582 E2E (Android, iPhone y computadora) y gitleaks |
+| Capacitación | ✅ Dada al dueño y a los encargados, con la guía (`10-lanzamiento/capacitacion.md`) y el Manual del panel (`/panel/manual`) |
 | Inicio del trabajo | 9 de octubre de 2026 (firma y primer pago); el plazo del contrato cuenta desde el 14/10 (llegó el material) |
 
-## Para cerrar la Entrega 2
+## Para cerrar el proyecto
 
-Con la Entrega 2 se acepta también la Entrega 1. Lo que falta, en orden.
+Con el acta única se aceptan las dos entregas. Lo que falta, en orden:
 
-**Lo hace YankoSoft (no depende del dueño):**
+1. **Firmar el acta** (`09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`; la copia para imprimir, en Word, fuera del repositorio).
+2. ✅ **Cobro:** todo pagado (Bs 3.900 del acuerdo y Bs 720 del pedido 16). TocTar recibe una copia del código.
+3. **Marcar las versiones** `v1.0.0` y `v2.0.0` sobre `main`. La garantía va del 1 al 30/12/2026.
+4. **En el servidor** (con el acceso SSH de YankoSoft): la restauración de prueba (RNF-06, `07-preparacion/servidor.md`), confirmar que Traefik pone `x-real-ip` y validar el JSON-LD con https en la herramienta de Google.
 
-1. **SEO y rendimiento antes de publicar** (pulido 13.59, 13/11): ✅ canonical e imagen para compartir en todas las páginas, la foto de la portada con prioridad alta y la versión de 1080 px para el celular. Lighthouse móvil de la portada en pruebas, con Cloudflare (14/11): 83 simulado y 83–85 con el frenado real (91–92 en la build local). Lo que falta para 90 en pruebas es la distancia: el HTML de la portada se arma en cada visita (por «Abierto ahora») en el servidor de Alemania. Se vuelve a medir en producción.
-2. **Prueba completa a mano** con `09-pruebas/criterios-entrega-2.md` (y los ⚠️/⏳ de `criterios-entrega-1.md`) en pruebas: dueño y encargado con cada perfil (Taller, Atención, Todo), en un Android y un iPhone. Cubre lo que solo se ve en un celular real: compartir el PDF (27.3), comprobante con la cámara (32.5), checklist con fotos (33.6), PDF impreso en A4 (26.4), instalar la app (B2), los modales con el teclado del iPhone y subir el video de la portada.
-3. **Datos de demostración en pruebas:** ✅ cargados el 16/11, con fotos (`07-preparacion/servidor.md`). El dueño prueba la Entrega 2 ahí con lo de `10-lanzamiento/prueba-del-dueno.md`.
-4. **Capacitación:** la guía (`10-lanzamiento/capacitacion.md`) y el Manual del panel con capturas (`/panel/manual`, pedido 44) están escritos (11/11). Falta darla con el dueño y los encargados.
-5. **Actas:** los borradores (`09-pruebas/actas-de-aceptacion/`) están escritos (11/11), sin datos personales del dueño. Falta revisarlos con lo que salga de la prueba a mano y acordar la fecha de la demo y la firma.
-6. **En el servidor** (con el acceso SSH de YankoSoft): la restauración de prueba (RNF-06, `07-preparacion/servidor.md`), confirmar que Traefik pone `x-real-ip` y validar el JSON-LD con https en la herramienta de Google.
-7. **El proxy de Cloudflare:** ✅ encendido en pruebas el 14/11 (`07-preparacion/guia-de-despliegue.md`, paso 3b, con su estado): protección contra ataques masivos, la conexión segura cerca de Bolivia y el firewall de Hetzner solo para Cloudflare. Gratis. Producción quedó preparada el mismo día (`@` y `www` en naranja con su propio secreto): al publicar, solo desplegar.
-8. **Reportes y gastos (pedido 16, opción B):** aprobada el 16/11 (Bs 720, la mitad ya pagada) y programada el 16/11 (gastos, categorías en Parámetros y la pantalla de Reportes, solo para el dueño; migración 0050). Se entrega con la Entrega 2. Especificación: `etapas/P16-reportes-y-gastos.md`. El 19/11 se rediseñó la pantalla de Reportes (cinco pestañas, con Clientes nueva; "Hoy" y "Últimos 6 meses"), sobre el prototipo aprobado ese día: `etapas/P53-reportes-v2.md`.
-9. **Lo que salió de la prueba en celulares** (14 al 16/11): ✅ los 10 hallazgos (`hallazgos-prueba-celulares.md`, PR #242 a #248), la ficha del vehículo (pedido 51, #249), el lavado de cara de la Agenda (#251) y Next.js 16.4.6 por un aviso de seguridad (#253).
-10. **Recorrido visual del panel** (19 al 21/11): ✅ la primera parte (Inicio, Agenda, Nueva reserva, fichas y Órdenes, #293); sin espacios fijos ni límite por día y la Agenda como calendario de citas (pedido 55, #294, `etapas/P55-lugares-por-dia.md`); el probador de colores y el repintado de aros en los servicios iniciales (pedido 56, #295 y #296, `etapas/P56-probador-de-colores.md`). Sigue con Recibir, Entregar, Publicar en la galería, Cotizaciones, Clientes, Finanzas y Administración.
+**Ya hecho para el cierre:** SEO y rendimiento (canonical, imagen para compartir; PageSpeed del 02/12: 98 y 89), la prueba en celulares reales con sus 10 hallazgos (14 al 16/11, #242 a #248), el proxy de Cloudflare, Reportes y gastos (pedido 16, #257), el recorrido visual del panel, la publicación (26/11), la capacitación y la carga de los datos reales (precios, textos del PDF y contenido del sitio).
 
-**Lo decide o lo carga el dueño** (sin apuro: se avanza con lo de arriba mientras tanto):
-
-| Qué | Dónde |
-|---|---|
-| Pedido 15 (sueldos): va en el Sistema completo. El 16 ya está aprobado (punto 8 de arriba) | `registro-de-cambios.md` |
-| Revisar el texto de la política de privacidad (pedido 49) y saber que un dueño nuevo o recuperado se pide a YankoSoft (pedido 50) | Panel, Sitio web > Privacidad; `etapas/P50-cuenta-del-dueno-protegida.md` |
-| Sus datos: lista de precios real (20.4), servicios con mantenimiento y su frecuencia, textos del PDF (formas de pago, condiciones, garantía; 26.6), contenido del sitio (fotos que faltan, como la de "Instalación de PPF"; TikTok; WhatsApp real) y una contraseña larga para su usuario | Panel, en producción al publicar |
-| Reunión de accesos: sus dos pasos en Cloudflare y Hetzner, su tarjeta y el equipo en Coolify | `07-preparacion/servidor.md` |
-
-**Decidido por el dueño el 23/11:** las decisiones de C5 (§12) y los pedidos 13 (constancia en PDF), 14, 19 y 22 quedan como están hoy, sin cambios.
-
-**Al aceptar:** demo, capacitación, actas confirmadas, merge de `develop` a `main`, etiquetas `v1.0.0` y `v2.0.0`, publicación en producción y cobro (Bs 700 + Bs 2.000, y el 50 % que falta del pedido 16, Bs 360).
+**Después:** el mantenimiento incluido va del 1/12/2026 al 28/02/2027, al mismo tiempo que la garantía. Desde el 1/03/2027, USD 12 por mes (o su equivalente en bolivianos), en lugar de los Bs 120 del acuerdo, por la variación del dólar; 12 meses adelantados se pagan 10. El Sistema completo (pedido 15 y lo demás de `acuerdo.md`) se puede sumar hasta el 1/03/2027, descontando los Bs 720 del pedido 16.
 
 ## Calendario
 
@@ -65,7 +50,8 @@ Con la Entrega 2 se acepta también la Entrega 1. Lo que falta, en orden.
 | 1 | 14 al 20 de octubre | B1 a B5 ✅ | Lunes 19: reunión de avance ✅ |
 | 2 | 21 al 27 de octubre | A3 (pruebas en línea y CI/CD) ✅ · C1 a C5 programadas ✅ · pulido visual de las dos entregas ✅ | Demo del sitio (24/10) y sus pedidos ✅ |
 | 3 | 28 de octubre al 3 de noviembre | Ajustes de la reunión del panel, rediseño, dos roles, ajustes del sitio y auditoría QA ✅ | Reunión del panel ✅. El acta de la Entrega 1 no se hizo: va con la de la 2 |
-| 4 en adelante | Desde el 4 de noviembre | Cierre: "Para cerrar la Entrega 2" | Demo del ciclo completo, capacitación y actas, con fecha a acordar. Límite del acuerdo: **1/12** |
+| 4 a 7 | 4 de noviembre al 1 de diciembre | Cierre, prueba en celulares, recorrido visual del panel y publicación (26/11) ✅ | Prueba en celulares (14 al 16/11), decisiones del 23/11 y capacitación ✅ |
+| 8 en adelante | Desde el 2 de diciembre | Ajustes del uso diario (pedidos 59 a 67) y auditoría de calidad de cierre (18/12) ✅ | Firma del acta única y cobro ("Para cerrar el proyecto") |
 
 | Hito | Fecha límite | Pago al aceptarse |
 |---|---|---|
@@ -91,7 +77,7 @@ Este plan es el mapa: fases, fechas y criterios de salida. **El detalle para pro
 | C2 Consultas y cotizaciones | `etapas/C2-consultas-cotizaciones.md` | ✅ Programada (21/10, PR #55 a #60). Falta la prueba en celulares con https (A3) y los textos del PDF del dueño |
 | C3 Agenda y pagos | `etapas/C3-agenda-pagos.md` | ✅ Programada (21/10, PR #61 a #64). Falta mostrarle el tablero al dueño |
 | C4 Taller y entrega | `etapas/C4-taller-entrega.md` | ✅ Programada (23/10, PR #65 a #72). Falta la demo desde un celular real |
-| C5 Cierre de la Entrega 2 | `etapas/C5-cierre-entrega-2.md` | 🔵 Aprobada (23/10). §0, HU-39, HU-40 y HU-41 hechas; sigue el cierre ("Para cerrar la Entrega 2") |
+| C5 Cierre de la Entrega 2 | `etapas/C5-cierre-entrega-2.md` | ✅ Hecha: HU-39 a HU-41, la prueba en celulares, la capacitación y la publicación. Falta la firma del acta única ("Para cerrar el proyecto") |
 | P21 Planes de mantenimiento | `etapas/P21-planes-mantenimiento.md` | ✅ Aprobada y programada (27/10, PR #107). Falta que el dueño cargue los servicios con mantenimiento |
 | P12 Checklist al recibir | `etapas/P12-checklist-recepcion.md` | ✅ Programada (01/11, PR #114) |
 | P13 Firma al entregar | `etapas/P13-firma-entrega.md` | ✅ Programada (01/11, PR #115); la constancia en PDF, por decidir |
@@ -228,13 +214,13 @@ Una rama `hu-XX-…` por historia, desde `develop`, con commits chicos por tipo 
 
 ### B6. Cierre de la entrega 1 (semanas 2 y 3, hasta el 3 de noviembre)
 
-**Cambió (04/11):** el pulido visual y la carga de contenido de prueba están hechos. La prueba a mano, la capacitación, el acta, el merge y el cobro van junto con los de la Entrega 2 ("Para cerrar la Entrega 2").
+**Cambió (04/11):** el pulido visual y la carga de contenido de prueba están hechos. La prueba a mano, la capacitación, el acta, el merge y el cobro van junto con los de la Entrega 2 ("Para cerrar el proyecto").
 
 0. Pulido visual pantalla por pantalla (`pulido-visual.md`): el sitio antes de la demo del 23, el panel antes del acta del 30.
 1. Prueba completa en `pruebas.<dominio>` con la lista de criterios de HU-01 a HU-18. Las correcciones entran por PR.
 2. Carga del contenido real: servicios, textos, fotos, datos del negocio y horario.
 3. Capacitación del dueño y del encargado: videos cortos (cómo editar un servicio, subir fotos, crear un usuario, atender un reclamo).
-4. Demo del viernes 30 y **acta de aceptación** firmada o confirmada por WhatsApp (`09-pruebas/actas-de-aceptacion/entrega-1.md`). Si en 5 días hábiles no hay observaciones, se considera aceptada.
+4. Demo del viernes 30 y **acta de aceptación** firmada o confirmada por WhatsApp (desde el 19/12, el acta única `09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`). Si en 5 días hábiles no hay observaciones, se considera aceptada.
 5. Merge de `develop` a `main`, despliegue a producción, etiqueta `v1.0.0`.
 6. Cobro de Bs 700. Empieza el mantenimiento incluido (3 meses desde la publicación).
 
@@ -297,21 +283,21 @@ Una rama `hu-XX-…` por historia, desde `develop`, con commits chicos por tipo 
 ### C5. Cierre de la entrega 2 (semana 5; margen en la 6 y la 7)
 
 1. ✅ Historias deseables: HU-39 Pantalla del día · HU-40 Plantillas de WhatsApp (`plantilla_mensaje`) · HU-41 Fotos de órdenes a la galería (PR #92 a #94).
-2. Prueba completa a mano con la lista de criterios de HU-19 a HU-41 (y los pendientes de HU-01 a HU-18).
-3. Capacitación por rol: dueño (cotizar, agenda, saldos, mensajes y usuarios) y encargado según su perfil (Taller: recibir, trabajar y entregar; Atención: además clientes, cotizaciones y saldos). Sin técnico desde el pedido 32.
-4. Demo del ciclo completo (fecha a acordar con el dueño) y actas de las dos entregas (`09-pruebas/actas-de-aceptacion/`).
-5. Merge a `main`, etiquetas `v1.0.0` y `v2.0.0`, publicación y cobro (Bs 700 + Bs 2.000, y el 50 % que falta del pedido 16, Bs 360). Al completar el pago, TocTar recibe una copia del código.
+2. ✅ Prueba completa a mano con la lista de criterios de HU-19 a HU-41 (y los pendientes de HU-01 a HU-18).
+3. ✅ Capacitación por rol: dueño (cotizar, agenda, saldos, mensajes y usuarios) y encargado según su perfil (Taller: recibir, trabajar y entregar; Atención: además clientes, cotizaciones y saldos). Sin técnico desde el pedido 32.
+4. Acta única de las dos entregas (`09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`, 19/12), para firmar.
+5. ✅ Merge a `main` y publicación (26/11). Faltan las etiquetas `v1.0.0` y `v2.0.0` y el cobro (Bs 700 + Bs 2.000, y el 50 % que falta del pedido 16, Bs 360). Al completar el pago, TocTar recibe una copia del código.
 
-**Criterio de salida de la fase C:** acta firmada antes del 1 de diciembre y pago recibido.
+**Criterio de salida de la fase C:** acta firmada y pago recibido. El límite del acuerdo era el 1/12: la publicación se hizo el 26/11 y la firma se corrió por los ajustes que pidió el dueño en el uso diario.
 
 ---
 
 ## Fase D. Lanzamiento y soporte
 
 ### D1. Lanzamiento
-- **Antes de publicar:** restauración de prueba de un respaldo, documentada en `07-preparacion/servidor.md` (RNF-06).
+- **Pendiente:** restauración de prueba de un respaldo, documentada en `07-preparacion/servidor.md` (RNF-06).
 - **Antes de publicar:** la política de privacidad (pedido 49) ya está en `/privacidad`, con el texto del borrador y valores iniciales en lo que quedaba por decidir. El dueño la revisa y la ajusta en Sitio web > Privacidad.
-- **Carga de datos reales:** precios, servicios con mantenimiento, textos del PDF, contenido del sitio y, si el dueño quiere, los clientes del cuaderno. Se coordina con él antes de publicar.
+- ✅ **Carga de datos reales** (hecha por el dueño al publicar): precios, servicios con mantenimiento, textos del PDF, contenido del sitio y, si el dueño quiere, los clientes del cuaderno. Se coordina con él antes de publicar.
 - **Primera semana de uso:** acompañamiento. Las correcciones entran como `arreglo/…` desde `main`.
 
 ### D2. Soporte y mejora
@@ -333,7 +319,7 @@ Una rama `hu-XX-…` por historia, desde `develop`, con commits chicos por tipo 
 ## Seguimiento
 
 - **GitHub:** un issue por historia con sus criterios como casillas; milestones "Entrega 1 · Web" (3/11) y "Entrega 2 · Gestión" (1/12); tablero con las columnas Backlog, Esta semana, En curso, En revisión, En pruebas y Aceptado. Se arma cuando esté instalado `gh`.
-- **Este documento:** "Dónde estamos" y "Para cerrar la Entrega 2" se actualizan al unir cada PR que cambie el estado.
+- **Este documento:** "Dónde estamos" y "Para cerrar el proyecto" se actualizan al unir cada PR que cambie el estado.
 
 ## Decisiones y material pendientes
 
@@ -341,13 +327,13 @@ Una rama `hu-XX-…` por historia, desde `develop`, con commits chicos por tipo 
 |---|---|---|---|---|
 | 1 | Dominio exacto y titular | Dueño | ✅ `toctardetailing.com` (15/10) | — |
 | 2 | Proveedor del VPS | YankoSoft | ✅ Hetzner (CX23) | — |
-| 3 | Horario de atención con los días | Dueño | Se carga desde el panel antes de publicar | Nada |
-| 4 | Textos por servicio y preguntas frecuentes (hay borradores cargados) | Dueño | Antes de publicar | La publicación |
-| 5 | Fotos de cada servicio, de la portada y del equipo | Dueño | Antes de publicar | Nada (imagen de reemplazo) |
-| 6 | Validación de los criterios de HU-01 a HU-41 | Dueño | En la demo del cierre | Las actas |
-| 7 | Formas de pago, condiciones y garantía del PDF (hay un borrador cargado) | Dueño | Antes del acta (criterio 26.6) | El acta de la Entrega 2 |
-| 8 | Lista de precios real y sus variantes | Dueño | Antes de publicar (criterio 20.4) | La publicación |
-| 9 | Pedidos que esperan su decisión: 14, 19, 22, 29, 31 (parte 2) y la constancia en PDF de la entrega | Dueño | Sin fecha (`registro-de-cambios.md`) | Nada: se cierra sin ellos si no los aprueba |
+| 3 | Horario de atención con los días | Dueño | ✅ Cargado | — |
+| 4 | Textos por servicio y preguntas frecuentes (hay borradores cargados) | Dueño | ✅ Cargados | — |
+| 5 | Fotos de cada servicio, de la portada y del equipo | Dueño | ✅ Cargadas; las que falten se suben desde el panel | — |
+| 6 | Validación de los criterios de HU-01 a HU-41 | Dueño | ✅ En la prueba en celulares y en el uso real | — |
+| 7 | Formas de pago, condiciones y garantía del PDF (hay un borrador cargado) | Dueño | ✅ Cargadas | — |
+| 8 | Lista de precios real y sus variantes | Dueño | ✅ Cargada | — |
+| 9 | Pedidos que esperaban su decisión: 14, 19, 22, 29, 31 (parte 2) y la constancia en PDF de la entrega | Dueño | ✅ Decididos el 23/11: el 31 (parte 2) hecho; los demás quedan como están | — |
 | 10 | Vectorial original del logo | Diseñador del dueño | Sin fecha | Nada (hay trazado fiel) |
 
 ## Riesgos
