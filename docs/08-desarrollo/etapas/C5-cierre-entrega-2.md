@@ -78,7 +78,7 @@ Al abrir el panel, el dueño ve lo que pide atención hoy. Escribe los mensajes 
   - **Cierre:**
     - `09-pruebas/criterios-entrega-2.md`, con los criterios de HU-19 a HU-41 y su estado;
     - la guía de capacitación por rol (`10-lanzamiento/capacitacion.md`);
-    - el acta (`09-pruebas/actas-de-aceptacion/entrega-2.md`).
+    - el acta (`09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`, una sola para las dos entregas desde el 19/12).
 - **No incluye** (y dónde queda):
   - El merge a `main`, la etiqueta `v2.0.0` y el cobro: se hacen al aceptarse el acta, con la Entrega 1 (memoria del proyecto: `develop` completo pasa a `main` al aceptar).
   - Difuminar la placa o las caras en las fotos que se publican: no hay editor de fotos. El dueño elige fotos donde no se lean y lo confirma (§12).
@@ -259,7 +259,7 @@ Una rama y un PR por historia, desde `develop`:
 5. `docs/cierre-entrega-2`:
    - `criterios-entrega-2.md` (HU-19 a HU-41, con el estado de cada criterio);
    - `capacitacion.md`, con una guía corta por rol: dueño (cotizar, agenda, saldos, mensajes y usuarios) y encargado según su perfil (Taller: recibir, trabajar y entregar; Atención: además clientes, cotizaciones y saldos). Sin técnico desde el pedido 32;
-   - el acta `entrega-2.md`;
+   - el acta `acta-de-aceptacion.md`;
    - el cierre de esta especificación.
 
 Cada PR pasa por lint, typecheck, unitarias, E2E completo y knip; `code-review` siempre y `security-review` (HU-40 y HU-41 tocan permisos, datos de clientes y el bucket público); capturas a 360 y 1280 px.
