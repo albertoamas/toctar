@@ -125,4 +125,4 @@ Al 19/12/2026. El detalle, en `08-desarrollo/plan-de-desarrollo.md` ("Dónde est
 - [x] 8. Desarrollo iterativo: las dos entregas y los pedidos del dueño, con la auditoría de calidad de cierre (18/12)
 - [ ] 9. Pruebas y aceptación ← falta firmar el acta única (`09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`)
 - [x] 10. Lanzamiento: en producción desde el 26/11, con los datos reales cargados y la capacitación dada
-- [ ] 11. Soporte: 30 días de garantía desde la firma; mantenimiento incluido hasta el 26/02/2027
+- [ ] 11. Soporte: garantía del 1 al 30/12/2026; mantenimiento incluido hasta el 28/02/2027, después USD 12 por mes

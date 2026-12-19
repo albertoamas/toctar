@@ -3,7 +3,7 @@
 - **Proyecto:** sitio web y sistema de gestión de TocTar Detailing (Tarija)
 - **Proveedor:** YankoSoft
 - **Acuerdo:** `03-cierre-comercial/acuerdo.md` (9 de octubre de 2026), opción **Web + Gestión — Bs 3.900**
-- **Estado:** **lista para firmar** (19/12/2026). Una sola acta para las dos entregas: como se decidió el 21/10, se aceptan juntas. Reemplaza a los borradores de cada entrega (11/11).
+- **Estado:** **lista para firmar** (19/12/2026), con todo pagado. Una sola acta para las dos entregas: como se decidió el 21/10, se aceptan juntas. Reemplaza a los borradores de cada entrega (11/11).
 - **Criterios:** `09-pruebas/criterios-entrega-1.md` (HU-01 a HU-18) y `criterios-entrega-2.md` (HU-19 a HU-41)
 - **En producción:** `toctardetailing.com` desde el 26/11/2026, en uso en el taller con los datos reales.
 - **Copia para imprimir:** se arma en Word fuera del repositorio, con este mismo texto.
@@ -82,14 +82,15 @@ Nada de esto impide aceptar:
 
 ## 4. Condiciones
 
-- **Pago al firmar:** **Bs 3.060** (transferencia, QR o efectivo). Ya se pagaron Bs 1.200 al comenzar y Bs 360 del pedido 16. Se suman:
-  - Bs 700 de la Entrega 1;
-  - Bs 2.000 de la Entrega 2;
-  - Bs 360, el 50 % que falta del pedido 16.
-- **Garantía:** 30 días desde la firma. Corregir errores no se cobra.
-- **Mantenimiento:** incluido 3 meses desde la publicación (26/11/2026 al 26/02/2027). Después, Bs 120 por mes (12 meses adelantados: se pagan 10).
-- **Sistema completo** (inventario, asistencia, planilla, caja y reportes): se puede sumar dentro de los 90 días posteriores a la firma por Bs 2.000, descontando los Bs 720 del pedido 16.
-- **El código:** al completar el pago, TocTar recibe una copia.
+- **Pago:** **todo pagado.** Los Bs 3.900 del acuerdo (Bs 1.200 al comenzar, Bs 700 de la Entrega 1 y Bs 2.000 de la Entrega 2) y los Bs 720 del pedido 16.
+- **Garantía:** del 1 al 30 de diciembre de 2026. Corregir errores no se cobra.
+- **Mantenimiento:**
+  - incluido del 1/12/2026 al 28/02/2027, al mismo tiempo que la garantía;
+  - desde el 1/03/2027, si TocTar lo quiere, **USD 12 por mes**, o su equivalente en bolivianos al tipo de cambio del día del pago;
+  - 12 meses adelantados: se pagan 10;
+  - reemplaza a los Bs 120 por mes del acuerdo, por la variación del dólar.
+- **Sistema completo** (inventario, asistencia, planilla, caja y reportes): se puede sumar hasta el 1/03/2027 (90 días desde la entrega) por Bs 2.000, descontando los Bs 720 del pedido 16.
+- **El código:** con el pago completo, TocTar recibe una copia.
 
 ## 5. Aceptación
 

@@ -15,7 +15,7 @@
 
 **El sitio y el sistema de gestión están en producción** (`toctardetailing.com`) desde el 26/11 (#318), en uso en el taller
 con los precios y los textos reales. Como se decidió el 21/10, las dos entregas se aceptan juntas: **falta firmar el acta
-única** (`09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`) y cobrar.
+única** (`09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`). El cliente ya pagó todo.
 
 | Qué | Estado |
 |---|---|
@@ -35,13 +35,13 @@ con los precios y los textos reales. Como se decidió el 21/10, las dos entregas
 Con el acta única se aceptan las dos entregas. Lo que falta, en orden:
 
 1. **Firmar el acta** (`09-pruebas/actas-de-aceptacion/acta-de-aceptacion.md`; la copia para imprimir, en Word, fuera del repositorio).
-2. **Cobrar Bs 3.060:** Bs 700 de la Entrega 1, Bs 2.000 de la Entrega 2 y Bs 360, el 50 % que falta del pedido 16. Al completar el pago, TocTar recibe una copia del código.
-3. **Marcar las versiones** `v1.0.0` y `v2.0.0` sobre `main`. Desde la firma corren los 30 días de garantía.
+2. ✅ **Cobro:** todo pagado (Bs 3.900 del acuerdo y Bs 720 del pedido 16). TocTar recibe una copia del código.
+3. **Marcar las versiones** `v1.0.0` y `v2.0.0` sobre `main`. La garantía va del 1 al 30/12/2026.
 4. **En el servidor** (con el acceso SSH de YankoSoft): la restauración de prueba (RNF-06, `07-preparacion/servidor.md`), confirmar que Traefik pone `x-real-ip` y validar el JSON-LD con https en la herramienta de Google.
 
 **Ya hecho para el cierre:** SEO y rendimiento (canonical, imagen para compartir; PageSpeed del 02/12: 98 y 89), la prueba en celulares reales con sus 10 hallazgos (14 al 16/11, #242 a #248), el proxy de Cloudflare, Reportes y gastos (pedido 16, #257), el recorrido visual del panel, la publicación (26/11), la capacitación y la carga de los datos reales (precios, textos del PDF y contenido del sitio).
 
-**Después:** el mantenimiento incluido corre hasta el 26/02/2027 (3 meses desde la publicación); después, Bs 120 por mes. El Sistema completo (pedido 15 y lo demás de `acuerdo.md`) se puede sumar dentro de los 90 días, descontando los Bs 720 del pedido 16.
+**Después:** el mantenimiento incluido va del 1/12/2026 al 28/02/2027, al mismo tiempo que la garantía. Desde el 1/03/2027, USD 12 por mes (o su equivalente en bolivianos), en lugar de los Bs 120 del acuerdo, por la variación del dólar; 12 meses adelantados se pagan 10. El Sistema completo (pedido 15 y lo demás de `acuerdo.md`) se puede sumar hasta el 1/03/2027, descontando los Bs 720 del pedido 16.
 
 ## Calendario
 
