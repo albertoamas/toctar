@@ -44,6 +44,8 @@ export type FilaDelDia = {
   id: number;
   placa: string;
   cliente: string;
+  /** La foto del vehículo (22/12), como en las demás listas; null si no tiene. */
+  miniatura: string | null;
   estado: EstadoTrabajo;
   /** Lo que falla, en su color: "Debía ingresar el 21 oct." o "Atrasada desde el 22 oct." (rojo), "Sin avisar" (ámbar). */
   problema: { texto: string; tono: "peligro" | "aviso" } | null;
@@ -51,8 +53,8 @@ export type FilaDelDia = {
   cuando: string;
 };
 
-type Ingreso = { id: number; placa: string; cliente: string; fechaInicio: string };
-type OrdenDelDia = OrdenAbierta & { id: number; placa: string; cliente: string };
+type Ingreso = { id: number; placa: string; cliente: string; miniatura: string | null; fechaInicio: string };
+type OrdenDelDia = OrdenAbierta & { id: number; placa: string; cliente: string; miniatura: string | null };
 
 /**
  * Lo del día en una sola lista (pedido 26), en el orden en que se atiende: primero lo que llega (las reservas de hoy y
@@ -69,7 +71,7 @@ export function paraHoy(ingresos: Ingreso[], abiertas: OrdenDelDia[], hoy: strin
     const problema = atraso ? { texto: atraso, tono: "peligro" as const } : null;
     // La que debía llegar antes ya lo dice su problema: aquí, que sigue por recibir
     const cuando = i.fechaInicio < hoy ? "Por recibir" : "Llega hoy";
-    return { id: i.id, placa: i.placa, cliente: i.cliente, estado: "agendado" as const, problema, cuando: conEstado("agendado", problema, cuando) };
+    return { id: i.id, placa: i.placa, cliente: i.cliente, miniatura: i.miniatura, estado: "agendado" as const, problema, cuando: conEstado("agendado", problema, cuando) };
   });
   const vistas = new Set<number>();
   const ordenes = [...entregas, ...listas]
@@ -77,7 +79,7 @@ export function paraHoy(ingresos: Ingreso[], abiertas: OrdenDelDia[], hoy: strin
     .map((o) => {
       const atraso = textoEntregaAtrasada(o, hoy);
       const problema = atraso ? { texto: atraso, tono: "peligro" as const } : o.sinAvisar ? { texto: "Sin avisar", tono: "aviso" as const } : null;
-      return { id: o.id, placa: o.placa, cliente: o.cliente, estado: o.estado, problema, cuando: conEstado(o.estado, problema, `Entrega ${diaDeEntrega(o.fechaFin, hoy)}`) };
+      return { id: o.id, placa: o.placa, cliente: o.cliente, miniatura: o.miniatura, estado: o.estado, problema, cuando: conEstado(o.estado, problema, `Entrega ${diaDeEntrega(o.fechaFin, hoy)}`) };
     });
   return [...llegan, ...ordenes];
 }

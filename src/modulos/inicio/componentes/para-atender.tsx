@@ -2,14 +2,16 @@ import Link from "next/link";
 import type { Route } from "next";
 import { ChevronRightIcon, type LucideIcon } from "lucide-react";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
+import { Miniatura } from "@/componentes/panel/miniatura";
 
 // "Para atender" en el inicio (pedido 26): lo que espera una acción de la persona (un reclamo, una cotización sin
 // respuesta, un saldo, los mantenimientos vencidos), cada uno con su acción a la derecha. Toda la fila lleva a donde se
 // hace. Vacío, una línea. Pulido final (10/11): el título arriba y fuera de su tarjeta, como "Para hoy" y el resto.
 // 18/11: una fila por tipo (la arma Inicio). 19/11 (prototipo 4): el ícono en gris (el ámbar en cada fila no decía
-// nada) y la acción siempre a la derecha.
+// nada) y la acción siempre a la derecha. 22/12: la fila lleva la foto del vehículo que nombra en lugar del ícono; el
+// ícono ocupa lo mismo, así los textos quedan en columna.
 
-export type Pendiente = { href: Route; icono: LucideIcon; titulo: string; detalle: string; accion: string };
+export type Pendiente = { href: Route; icono: LucideIcon; titulo: string; detalle: string; accion: string; /** La foto del vehículo que nombra la fila; sin ella, el ícono. */ miniatura?: string | null };
 
 export function ParaAtender({ pendientes }: { pendientes: Pendiente[] }) {
   return (
@@ -23,9 +25,13 @@ export function ParaAtender({ pendientes }: { pendientes: Pendiente[] }) {
             {pendientes.map((p) => (
               <li key={p.href}>
                 <Link href={p.href} className="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-superficie/60 focus-visible:-outline-offset-2">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-superficie text-tinta-suave">
-                    <p.icono className="size-4" aria-hidden />
-                  </span>
+                  {p.miniatura ? (
+                    <Miniatura url={p.miniatura} className="w-12" />
+                  ) : (
+                    <span className="grid aspect-[4/3] w-12 shrink-0 place-items-center rounded-sm bg-superficie text-tinta-suave">
+                      <p.icono className="size-4" aria-hidden />
+                    </span>
+                  )}
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
                     <span className="font-semibold">{p.titulo}</span>
                     <span className="text-tinta-suave">{p.detalle}</span>

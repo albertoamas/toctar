@@ -20,7 +20,7 @@ import { exigirModulo } from "@/lib/sesion";
 import { CalendarioMes, FranjaCalendario, leerDia, leerMes, ListaDelDia, tituloDelDia } from "@/componentes/panel/calendario-mes";
 import { DatosDeFila, FilaLista } from "@/componentes/panel/fila-lista";
 import { hastaProximos } from "@/modulos/mantenimientos/reglas";
-import { Miniatura } from "@/componentes/panel/miniatura";
+import { CeldaConFoto, Miniatura } from "@/componentes/panel/miniatura";
 import { textoIngresoAtrasado } from "@/modulos/inicio/reglas";
 import { buscarReservas, datosAgenda, type ReservaTablero } from "@/modulos/agenda/consultas/tablero";
 import { diaDeLaSemana, fechaCorta, NOMBRE_ESTADO_TRABAJO, textoServicio, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
@@ -317,7 +317,9 @@ async function Resultados({ q, hoy, conOrdenes, desde }: { q: string; hoy: strin
         filas={reservas.map((r) => ({
           href: rutaTrabajo(r.id, r.estado, conOrdenes),
           celdas: [
-            <CeldaDoble key="v" principal={r.placa} secundario={r.cliente} peso="placa" />,
+            <CeldaConFoto key="v" miniatura={r.miniatura ?? null}>
+              <CeldaDoble principal={r.placa} secundario={r.cliente} peso="placa" />
+            </CeldaConFoto>,
             `${r.inicio === r.fin ? fechaCorta(r.inicio, hoy) : `${fechaCorta(r.inicio, hoy)} al ${fechaCorta(r.fin, hoy)}`}`,
             textoServicio(r),
             <Insignia key="e" tono={TONO_ESTADO_TRABAJO[r.estado]}>
