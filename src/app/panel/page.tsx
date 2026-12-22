@@ -7,6 +7,7 @@ import { Cargando } from "@/componentes/panel/cargando";
 import { EstadoVacio } from "@/componentes/panel/estado-vacio";
 import { Alerta } from "@/componentes/panel/alerta";
 import { Insignia } from "@/componentes/panel/insignia";
+import { CeldaConFoto } from "@/componentes/panel/miniatura";
 import { ICONO_MODULO } from "@/componentes/panel/iconos-modulo";
 import { PaginaPanel } from "@/componentes/panel/pagina-panel";
 import { Seccion } from "@/componentes/panel/cabecera-seccion";
@@ -20,7 +21,7 @@ import { exigirModulo } from "@/lib/sesion";
 import { NOMBRE_ESTADO_TRABAJO, TONO_ESTADO_TRABAJO } from "@/modulos/agenda/reglas";
 import { primerNombre } from "@/modulos/clientes/reglas";
 import { obtenerParametros } from "@/modulos/configuracion/consultas";
-import { cotizacionesPendientes, cotizacionesPorReservar } from "@/modulos/cotizaciones/consultas/lista";
+import { conFotos, cotizacionesPendientes, cotizacionesPorReservar } from "@/modulos/cotizaciones/consultas/lista";
 import { bs, diasDesde, sinRespuesta, textoDias } from "@/modulos/cotizaciones/reglas";
 import { ParaAtender, type Pendiente } from "@/modulos/inicio/componentes/para-atender";
 import { ingresosDeHoy } from "@/modulos/inicio/consultas";
@@ -92,6 +93,9 @@ async function Contenido() {
   const sinResponder = parametros
     ? (pendientes ?? []).filter((c) => sinRespuesta(c.estado, diasDesde(c.ultimoMovimientoAt, ahora), parametros.dias_cotizacion_sin_respuesta))
     : [];
+  // La foto de la cotización que nombra cada fila (22/12), la primera: la del vehículo o, de alguien sin registrar, la que
+  // se tomó al cotizar
+  const [[sinResponderPrimera], [aceptadaPrimera]] = await Promise.all([sinResponder, aceptadas ?? []].map((l) => conFotos(l.slice(0, 1))));
   const delDia = paraHoy(ingresos ?? [], abiertas ?? [], hoy);
 
   // Una fila por tipo (18/11): antes, 3 de cada tipo y una fila "N más", hasta 17 filas mezcladas. Con un solo caso, la
@@ -129,6 +133,7 @@ async function Contenido() {
         titulo: `Cotización de ${c.cliente}`,
         detalle: `${bs(c.total)}, sin respuesta hace ${cantidad(diasDesde(c.ultimoMovimientoAt, ahora), "día", "días")}`,
         accion: "Ver",
+        miniatura: sinResponderPrimera?.miniatura,
       }),
       (c) => ({
         href: "/panel/cotizaciones",
@@ -136,6 +141,7 @@ async function Contenido() {
         titulo: `${sinResponder.length} cotizaciones sin respuesta`,
         detalle: `La más antigua: ${c.cliente}, hace ${cantidad(diasDesde(c.ultimoMovimientoAt, ahora), "día", "días")}`,
         accion: "Ver",
+        miniatura: sinResponderPrimera?.miniatura,
       }),
     ),
     // Aceptadas sin fecha (pedido 31): falta reservarlas. Reservar lo hace quien ve la Agenda; si no, la abre para verla
@@ -148,6 +154,7 @@ async function Contenido() {
         titulo: `Cotización aceptada de ${c.cliente}`,
         detalle: `${bs(c.total)}, sin fecha`,
         accion: ve("agenda") ? "Reservar" : "Ver",
+        miniatura: aceptadaPrimera?.miniatura,
       }),
       (c) => ({
         href: ve("agenda") ? "/panel/reservas" : "/panel/cotizaciones?vista=reservar",
@@ -155,6 +162,7 @@ async function Contenido() {
         titulo: `${aceptadas?.length ?? 0} aceptadas sin fecha`,
         detalle: `La que más espera: ${c.cliente}`,
         accion: ve("agenda") ? "Reservar" : "Ver",
+        miniatura: aceptadaPrimera?.miniatura,
       }),
     ),
     // A la orden si quien mira puede abrirla; si no (Pagos sin Órdenes), a Saldos pendientes, donde se cobra
@@ -167,6 +175,7 @@ async function Contenido() {
         titulo: `Saldo de ${s.cliente}`,
         detalle: `${bs(s.saldo)}, entregada ${textoDias(diasDesde(s.entregadoAt, ahora))}`,
         accion: "Cobrar",
+        miniatura: s.miniatura,
       }),
       (s) => ({
         href: "/panel/pagos",
@@ -174,6 +183,7 @@ async function Contenido() {
         titulo: `${saldosPorAntiguedad.length} saldos por cobrar`,
         detalle: `${bs(saldosPorAntiguedad.reduce((suma, x) => suma + Number(x.saldo), 0).toFixed(2))} en total; el más antiguo, ${s.cliente}`,
         accion: "Cobrar",
+        miniatura: s.miniatura,
       }),
     ),
     ...(mantenimientos && mantenimientos.vencidos > 0
@@ -311,7 +321,9 @@ function ParaHoy({ filas, verOrdenes }: { filas: FilaDelDia[]; verOrdenes: boole
           filas={filas.map((f) => ({
             href: conDesde(rutaTrabajo(f.id, f.estado, verOrdenes), INICIO),
             celdas: [
-              <CeldaDoble key="v" principal={f.placa} secundario={f.cliente} peso="placa" />,
+              <CeldaConFoto key="v" miniatura={f.miniatura}>
+                <CeldaDoble principal={f.placa} secundario={f.cliente} peso="placa" />
+              </CeldaConFoto>,
               // Una sola marca, en píldora (paleta del 23/11): el problema como alerta con su ícono o, si no hay, el estado
               f.problema ? (
                 <Alerta key="e" tipo={f.problema.tono === "peligro" ? "atraso" : "avisar"} grave={f.problema.tono === "peligro"}>
