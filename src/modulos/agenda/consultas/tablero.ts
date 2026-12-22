@@ -6,7 +6,7 @@ import { cliente, trabajo, trabajoLinea, vehiculo } from "@/db/esquema";
 import { type EstadoTrabajo } from "@/db/esquema/trabajos";
 import { fechaEnBolivia } from "@/lib/fechas";
 import { escaparLike, normalizarBusqueda } from "@/modulos/clientes/reglas";
-import { miniaturasDeVehiculos } from "@/modulos/clientes/consultas";
+import { conMiniaturas, miniaturasDeVehiculos } from "@/modulos/clientes/consultas";
 import { sucursalPrincipal } from "@/modulos/configuracion/consultas";
 
 // Lecturas de la agenda (C3). Quien las llama ya pasó por exigirModulo("agenda"); los montos y pagos solo se piden
@@ -113,6 +113,7 @@ export async function buscarReservas(q: string): Promise<{ reservas: ReservaEnco
       fin: trabajo.fechaFin,
       estado: trabajo.estado,
       placa: vehiculo.placa,
+      vehiculoId: vehiculo.id,
       cliente: cliente.nombre,
     })
     .from(trabajo)
@@ -121,7 +122,7 @@ export async function buscarReservas(q: string): Promise<{ reservas: ReservaEnco
     .where(and(eq(trabajo.sucursalId, s.id), ne(trabajo.estado, "cancelado"), coincide))
     .orderBy(sql`case when ${viene} then 0 else 1 end`, sql`case when ${viene} then ${trabajo.fechaInicio} end asc`, desc(trabajo.fechaInicio), desc(trabajo.id))
     .limit(RESERVAS_POR_BUSQUEDA + 1);
-  const reservas = filas.slice(0, RESERVAS_POR_BUSQUEDA);
+  const reservas = await conMiniaturas(filas.slice(0, RESERVAS_POR_BUSQUEDA));
   const lineas = reservas.length
     ? await db
         .select({ trabajoId: trabajoLinea.trabajoId, descripcion: trabajoLinea.descripcion })

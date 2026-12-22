@@ -109,6 +109,16 @@ automático; las pruebas y la demostración.
 Registrar un cliente con la foto de su auto, verla en las dos fichas y al elegirlo para cotizar; reservar a un
 interesado con foto y ver que su vehículo la tiene. CI en verde.
 
+## 11b. La foto de un interesado en todas las pantallas (22/12)
+
+- **Al reservar**, la foto de la cotización pasa al vehículo también cuando ese vehículo ya estaba registrado (alguien lo
+  cargó a mano entre la cotización y la reserva). Solo si no tenía foto: la suya no se cambia. Antes se quedaba en la
+  cotización. La migración `0065_foto_de_interesados` corrige los vehículos que ya quedaron así.
+- **Inicio:** "Para hoy" lleva la foto del vehículo; en "Para atender", las filas de cotizaciones y saldos llevan la del
+  vehículo que nombran, y sin foto queda el ícono.
+- **Reservas:** los resultados del buscador llevan la foto. **Ficha de la cotización:** si el vehículo no tiene foto,
+  muestra la que se tomó al cotizar.
+
 ## 12. Decisiones abiertas
 
 Ninguna.

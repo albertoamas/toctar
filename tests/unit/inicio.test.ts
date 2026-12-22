@@ -46,14 +46,14 @@ test("la cantidad con su palabra", () => {
 
 test("Para hoy junta lo que llega, las entregas y las listas sin avisar, sin repetir órdenes (pedido 26)", () => {
   const ingresos = [
-    { id: 1, placa: "1111AAA", cliente: "Ana", fechaInicio: "2026-10-21" },
-    { id: 2, placa: "2222BBB", cliente: "Beto", fechaInicio: hoy },
+    { id: 1, placa: "1111AAA", cliente: "Ana", miniatura: null, fechaInicio: "2026-10-21" },
+    { id: 2, placa: "2222BBB", cliente: "Beto", miniatura: null, fechaInicio: hoy },
   ];
   const abiertas = [
-    { id: 3, placa: "3333CCC", cliente: "Caro", estado: "en_proceso" as const, fechaFin: "2026-10-22", sinAvisar: false },
-    { id: 4, placa: "4444DDD", cliente: "Dani", estado: "listo" as const, fechaFin: hoy, sinAvisar: true },
-    { id: 5, placa: "5555EEE", cliente: "Eli", estado: "listo" as const, fechaFin: "2026-10-20", sinAvisar: true },
-    { id: 6, placa: "6666FFF", cliente: "Fer", estado: "en_proceso" as const, fechaFin: "2026-10-25", sinAvisar: false },
+    { id: 3, placa: "3333CCC", cliente: "Caro", miniatura: null, estado: "en_proceso" as const, fechaFin: "2026-10-22", sinAvisar: false },
+    { id: 4, placa: "4444DDD", cliente: "Dani", miniatura: null, estado: "listo" as const, fechaFin: hoy, sinAvisar: true },
+    { id: 5, placa: "5555EEE", cliente: "Eli", miniatura: null, estado: "listo" as const, fechaFin: "2026-10-20", sinAvisar: true },
+    { id: 6, placa: "6666FFF", cliente: "Fer", miniatura: null, estado: "en_proceso" as const, fechaFin: "2026-10-25", sinAvisar: false },
   ];
   const filas = paraHoy(ingresos, abiertas, hoy);
   expect(filas.map((f) => f.id)).toEqual([1, 2, 3, 4, 5]);

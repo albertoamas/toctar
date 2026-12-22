@@ -294,6 +294,61 @@ test("reservar la de un interesado: sus pasos llegan escritos y se registra con 
   expect(f.delVehiculo).toBe(f.deLaConsulta);
 });
 
+// 22/12: si entre la cotización y la reserva alguien registró a mano al cliente con ese vehículo, la reserva usa el que ya
+// está; la foto de la cotización se quedaba en ella y no salía en ninguna otra pantalla
+test("la foto de un interesado llega a su vehículo aunque ya esté registrado, y se ve en Inicio y en la reserva", async ({ page }, info) => {
+  const s = sufijo(info);
+  const nombre = await crearServicioConPrecios(info);
+  const quien = `Con Foto ${s}${info.retry}`;
+  const placa = `CF25${s}${info.retry}`;
+  const numero = info.retry + 3;
+  await ingresarComoDueno(page);
+  await page.goto("/panel/cotizaciones/nueva?nuevo=1", { waitUntil: "networkidle" });
+  await page.getByLabel("Nombre", { exact: true }).fill(quien);
+  await page.getByRole("textbox", { name: "WhatsApp" }).fill(local(info, numero).replace("2500", "2577"));
+  await aVehiculo(page);
+  await page.getByLabel("Placa", { exact: true }).fill(placa);
+  await page.getByLabel("Tamaño", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Galería para la foto del vehículo").setInputFiles({ name: "auto.png", mimeType: "image/png", buffer: PNG });
+  await aServicios(page);
+  await elegir(page, 1, nombre, "Con precio");
+  await page.getByRole("radio", { name: "En persona" }).check();
+  await crear(page);
+  await expect(page).toHaveURL(/\/panel\/cotizaciones\/\d+\?creada=1/);
+  const id = idDeLaPagina(page);
+  const [{ cotizacion }] = await consultar<{ cotizacion: number }>("select id as cotizacion from cotizacion where consulta_id = $1", [id]);
+
+  // Todavía sin registrar, Inicio la muestra con su foto en "Para atender" (la que lleva más tiempo sin respuesta)
+  await consultar("update consulta set ultimo_movimiento_at = now() - interval '400 days' where id = $1", [id]);
+  await page.goto("/panel");
+  const sinRespuesta = page.getByRole("region", { name: "Para atender" }).getByRole("listitem").filter({ hasText: quien });
+  await expect(sinRespuesta.locator("img")).toHaveCount(1);
+
+  // Lo registran a mano, sin foto, y después se reserva su cotización
+  await crearClienteEnBase({ nombre: quien, telefono: telefono(info, numero).replace("2500", "2577"), placa });
+  const [{ dia }] = await consultar<{ dia: string }>("select to_char((now() at time zone 'America/La_Paz')::date, 'YYYY-MM-DD') as dia");
+  await page.goto(`/panel/reservas/nueva?cotizacion=${cotizacion}&fecha=${dia}`, { waitUntil: "networkidle" });
+  await expect(page.getByLabel("Placa", { exact: true })).toHaveValue(placa);
+  await page.getByRole("button", { name: "Siguiente: fecha" }).click();
+  await sinAdelantoEnReserva(page);
+  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page).toHaveURL(/\/panel\/reservas\/\d+\?agendada=1/);
+
+  const [f] = await consultar<{ delVehiculo: number | null; deLaConsulta: number }>(
+    'select v.foto_archivo_id as "delVehiculo", ca.archivo_id as "deLaConsulta" from consulta q join vehiculo v on v.id = q.vehiculo_id join consulta_archivo ca on ca.consulta_id = q.id where q.id = $1',
+    [id],
+  );
+  expect(f.delVehiculo).toBe(f.deLaConsulta);
+  // En la reserva, en la cotización, en "Para hoy" de Inicio y en la búsqueda de Reservas
+  await expect(page.getByRole("button", { name: `Ver la foto de ${placa}` })).toBeVisible();
+  await page.goto(`/panel/cotizaciones/${id}`);
+  await expect(page.getByRole("button", { name: `Ver la foto de ${placa}` })).toBeVisible();
+  await page.goto("/panel");
+  await expect(page.getByRole("list", { name: "Para hoy" }).getByRole("listitem").filter({ hasText: placa }).locator("img")).toHaveCount(1);
+  await page.goto(`/panel/reservas?q=${placa}`);
+  await expect(page.getByRole("list", { name: "Reservas encontradas" }).getByRole("listitem").filter({ hasText: placa }).locator("img")).toHaveCount(1);
+});
+
 test("un WhatsApp repetido avisa y ofrece cotizarle a ese cliente; lo escrito se conserva", async ({ page }, info) => {
   const s = sufijo(info);
   const nombre = `Cotizable ${s}`;
