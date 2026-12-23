@@ -9,6 +9,7 @@ import { ComparadorAntesDespues } from "@/componentes/sitio/comparador-antes-des
 import { EnlaceTikTok } from "@/componentes/sitio/enlace-tiktok";
 import { EstadoDelTaller } from "@/componentes/sitio/estado-del-taller";
 import { VideoTikTok } from "@/componentes/sitio/video-tiktok";
+import { PantallaLogo } from "@/componentes/sitio/pantalla-logo";
 import { PortadaArte } from "@/componentes/sitio/portada-arte";
 import { TITULO_SECCION } from "@/componentes/sitio/titulo-pagina";
 import { TarjetaServicio } from "@/componentes/sitio/tarjeta-servicio";
@@ -47,6 +48,7 @@ const SERVICIOS_EN_PORTADA = 6;
 export default function Portada() {
   return (
     <>
+      <PantallaLogo />
       <Suspense
         fallback={
           <>

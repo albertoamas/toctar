@@ -316,35 +316,59 @@
     background: var(--rojo);
     transform-origin: left center;
   }
+  .tt-presentacion {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    place-items: center;
+    background: var(--negro);
+    pointer-events: none;
+  }
   /* La entrada de la portada (22/12), una sola y de menos de un segundo: el lema llega desde la izquierda, el texto y los
      botones suben detrás, el comparador se descubre con un corte a 60° y la línea LED se dibuja. Nada empieza invisible
      salvo la foto de fondo: el lema y el comparador son lo que Chrome mide como la carga de la página (LCP), y los
      botones se pueden tocar desde el primer momento. Solo CSS y solo sin "reducir movimiento". */
   @media (prefers-reduced-motion: no-preference) {
+    /* La pantalla del logo (pantalla-logo.tsx): solo con la marca que pone su script. La portada espera a que se abra. */
+    [data-presentacion] {
+      --espera-portada: 750ms;
+    }
+    [data-presentacion] .tt-presentacion {
+      display: grid;
+      animation: tt-abrir 450ms cubic-bezier(0.6, 0, 0.3, 1) 750ms forwards;
+    }
+    .tt-presentacion__t {
+      --desde: -36px;
+      animation: tt-juntar 450ms var(--curva-entrada) both;
+    }
+    .tt-presentacion__t--roja {
+      --desde: 36px;
+    }
     .tt-portada-foto {
-      animation: tt-aparecer 600ms ease-out both;
+      animation: tt-aparecer 600ms ease-out var(--espera-portada, 0ms) both;
     }
     .tt-portada-lema {
-      animation: tt-llegar 600ms var(--curva-entrada) both;
+      animation: tt-llegar 600ms var(--curva-entrada) var(--espera-portada, 0ms) both;
     }
     .tt-portada-texto > :not(.tt-portada-lema) {
       animation: tt-subir 500ms var(--curva-entrada) both;
     }
     .tt-portada-texto > :nth-child(2) {
-      animation-delay: 100ms;
+      animation-delay: calc(var(--espera-portada, 0ms) + 100ms);
     }
     .tt-portada-texto > :nth-child(3) {
-      animation-delay: 180ms;
+      animation-delay: calc(var(--espera-portada, 0ms) + 180ms);
     }
     .tt-portada-texto > :nth-child(4) {
-      animation-delay: 260ms;
+      animation-delay: calc(var(--espera-portada, 0ms) + 260ms);
     }
     /* backwards y no both: al terminar no queda ningún recorte que tape el borde o el foco del tirador */
     .tt-portada-comparador {
-      animation: tt-descubrir 700ms var(--curva-entrada) 150ms backwards;
+      animation: tt-descubrir 700ms var(--curva-entrada) calc(var(--espera-portada, 0ms) + 150ms) backwards;
     }
     .tt-portada-led {
-      animation: tt-dibujar 600ms var(--curva-entrada) 350ms both;
+      animation: tt-dibujar 600ms var(--curva-entrada) calc(var(--espera-portada, 0ms) + 350ms) both;
     }
     /* Al bajar: las tarjetas suben al entrar en la pantalla, una detrás de otra en su fila, y la línea LED se dibuja. Van
        con el desplazamiento, sin JavaScript; el navegador que no lo admite las muestra quietas. */
@@ -1361,6 +1385,24 @@
     font-size: 13px;
     font-weight: 700;
     color: var(--blanco);
+  }
+}
+
+/* Las dos T llegan de costado, cada una por su lado, y se juntan */
+@keyframes tt-juntar {
+  from {
+    opacity: 0;
+    transform: translateX(var(--desde));
+  }
+}
+
+/* Se abre hacia la derecha con el corte a 60°: alto / tan(60°) = 57,7 % del alto de la pantalla */
+@keyframes tt-abrir {
+  from {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, -57.7vh 100%);
+  }
+  to {
+    clip-path: polygon(calc(100% + 57.7vh) 0, calc(100% + 57.7vh) 0, 100% 100%, 100% 100%);
   }
 }
 
