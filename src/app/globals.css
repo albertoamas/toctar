@@ -91,6 +91,8 @@
 /* Tema claro: el del panel interno, un panel administrativo estándar (pedido 26): área de trabajo gris, tarjetas blancas
    con borde suave y sombra, esquinas de 8 px e insignias de color por estado. La marca queda en el sitio y el ingreso. */
 :root {
+  /* La curva de la entrada de la portada: arranca rápido y frena suave */
+  --curva-entrada: cubic-bezier(0.2, 0.7, 0.2, 1);
   --fondo: #ffffff;
   --fondo-panel: #f3f4f6;
   --superficie: #f2f2f2;
@@ -314,19 +316,52 @@
     background: var(--rojo);
     transform-origin: left center;
   }
-  /* La foto del taller de la portada entra sin aparecer de golpe, y el lema sube apenas al llegar: el único momento con
-     movimiento de la portada, además del comparador (pulido 13.53). Sube sin empezar invisible: es lo que Chrome mide
-     como la carga de la página (LCP), y un lema transparente la demoraría. */
-  .tt-portada-foto {
-    animation: tt-aparecer 600ms ease-out both;
-  }
-  .tt-portada-lema {
-    animation: tt-subir 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tt-portada-foto,
+  /* La entrada de la portada (22/12), una sola y de menos de un segundo: el lema llega desde la izquierda, el texto y los
+     botones suben detrás, el comparador se descubre con un corte a 60° y la línea LED se dibuja. Nada empieza invisible
+     salvo la foto de fondo: el lema y el comparador son lo que Chrome mide como la carga de la página (LCP), y los
+     botones se pueden tocar desde el primer momento. Solo CSS y solo sin "reducir movimiento". */
+  @media (prefers-reduced-motion: no-preference) {
+    .tt-portada-foto {
+      animation: tt-aparecer 600ms ease-out both;
+    }
     .tt-portada-lema {
-      animation: none;
+      animation: tt-llegar 600ms var(--curva-entrada) both;
+    }
+    .tt-portada-texto > :not(.tt-portada-lema) {
+      animation: tt-subir 500ms var(--curva-entrada) both;
+    }
+    .tt-portada-texto > :nth-child(2) {
+      animation-delay: 100ms;
+    }
+    .tt-portada-texto > :nth-child(3) {
+      animation-delay: 180ms;
+    }
+    .tt-portada-texto > :nth-child(4) {
+      animation-delay: 260ms;
+    }
+    /* backwards y no both: al terminar no queda ningún recorte que tape el borde o el foco del tirador */
+    .tt-portada-comparador {
+      animation: tt-descubrir 700ms var(--curva-entrada) 150ms backwards;
+    }
+    .tt-portada-led {
+      animation: tt-dibujar 600ms var(--curva-entrada) 350ms both;
+    }
+    /* Al bajar: las tarjetas suben al entrar en la pantalla, una detrás de otra en su fila, y la línea LED se dibuja. Van
+       con el desplazamiento, sin JavaScript; el navegador que no lo admite las muestra quietas. */
+    @supports (animation-timeline: view()) {
+      .tt-servicios-portada > li,
+      .tt-led-al-bajar {
+        animation: tt-subir-tarjeta linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 55%;
+      }
+      .tt-servicios-portada > li:nth-child(even) {
+        animation-range: entry 12% entry 67%;
+      }
+      .tt-led-al-bajar {
+        animation-name: tt-dibujar;
+        animation-range: cover 0% cover 25%;
+      }
     }
   }
 
@@ -1329,13 +1364,41 @@
   }
 }
 
+@keyframes tt-llegar {
+  from {
+    /* En el celular, solo su margen: que no arranque cortado por el borde */
+    transform: translateX(max(-48px, -4vw));
+  }
+}
+
 @keyframes tt-subir {
   from {
-    transform: translateY(18px);
+    opacity: 0.3;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes tt-subir-tarjeta {
+  from {
+    opacity: 0.3;
+    transform: translateY(40px);
+  }
+}
+
+/* El corte a 60° de la marca: el borde de abajo va corrido alto / tan(60°). El recuadro es 4:3 (el alto, 75 % del ancho)
+   más unos 28 px de la ayuda de abajo: 43,3 % del ancho + 16 px. */
+@keyframes tt-descubrir {
+  from {
+    clip-path: polygon(0 0, 70% 0, calc(26.7% - 16px) 100%, 0 100%);
   }
   to {
-    opacity: 1;
-    transform: none;
+    clip-path: polygon(0 0, calc(143.3% + 16px) 0, 100% 100%, 0 100%);
+  }
+}
+
+@keyframes tt-dibujar {
+  from {
+    transform: scaleX(0);
   }
 }
 

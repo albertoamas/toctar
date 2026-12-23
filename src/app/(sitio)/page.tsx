@@ -99,7 +99,7 @@ async function PortadaConDatos() {
           <Servicios servicios={servicios} />
         </div>
         {/* Antes del negro de TikTok; sin TikTok sigue el cierre, gris como Servicios, y no hace falta */}
-        {negocio.redes.tiktok && <hr className="tt-led" />}
+        {negocio.redes.tiktok && <hr className="tt-led tt-led-al-bajar" />}
       </section>
 
       <BloqueTikTok enlace={negocio.redes.tiktok} video={video} />
@@ -142,21 +142,23 @@ function Cabecera({ children, foto, trabajo }: { children: React.ReactNode; foto
         {lado === "comparador" && trabajo && (
           // En un recuadro fijo de 4:3, sea cual sea la foto: la cabecera no cambia de tamaño (revisión de YankoSoft, 06/11).
           // La leyenda, solo si el trabajo tiene descripción (es opcional desde el 24/10)
-          <ComparadorAntesDespues
-            antes={trabajo.antes}
-            despues={trabajo.despues}
-            descripcion={nombreDelTrabajo(trabajo.descripcion, trabajo.servicio.nombre)}
-            conLeyenda={!!trabajo.descripcion.trim()}
-            alFrente
-            prioritaria
-            sola
-            marco
-            conBorde
-          />
+          <div className="tt-portada-comparador">
+            <ComparadorAntesDespues
+              antes={trabajo.antes}
+              despues={trabajo.despues}
+              descripcion={nombreDelTrabajo(trabajo.descripcion, trabajo.servicio.nombre)}
+              conLeyenda={!!trabajo.descripcion.trim()}
+              alFrente
+              prioritaria
+              sola
+              marco
+              conBorde
+            />
+          </div>
         )}
       </div>
       {/* Sobre la foto, que va posicionada detrás de todo */}
-      <hr className="tt-led relative" />
+      <hr className="tt-led tt-portada-led relative" />
     </>
   );
 }
@@ -201,7 +203,7 @@ function FotoTaller({ foto }: { foto: UrlsFoto }) {
 
 function Presentacion({ lema, presentacion, children }: { lema: string; presentacion: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-6">
+    <div className="tt-portada-texto flex flex-col items-start gap-6">
       <h1 className="tt-portada-lema max-w-2xl font-heading text-[44px] leading-[42px] font-extrabold tracking-[-0.01em] text-balance uppercase italic md:text-[clamp(4rem,6.5vw,6rem)] md:leading-[0.92]">
         {lema}
       </h1>
