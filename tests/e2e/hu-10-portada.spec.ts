@@ -26,6 +26,44 @@ test("la portada muestra el lema, los servicios y el botón de WhatsApp", async 
   );
 });
 
+// 22/12: la entrada de la portada
+test("la entrada de la portada termina en su lugar y no se mueve con \"reducir movimiento\"", async ({ page }) => {
+  const animacion = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).animationName);
+  await page.goto("/");
+  const lema = page.getByRole("heading", { level: 1 });
+  await expect(lema).toBeVisible();
+  expect(await animacion(".tt-portada-lema")).toBe("tt-llegar");
+  // Al terminar no queda corrido ni transparente
+  await expect.poll(() => lema.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  await expect(page.getByRole("link", { name: "Ver los servicios" }).locator("..")).toHaveCSS("opacity", "1");
+  // Una tarjeta ya a la vista queda entera
+  const tarjeta = page.locator(".tt-servicios-portada > li").first();
+  await tarjeta.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(tarjeta).toHaveCSS("opacity", "1");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const s of [".tt-portada-lema", ".tt-portada-led", ".tt-servicios-portada > li"]) expect(await animacion(s)).toBe("none");
+});
+
+test("la pantalla del logo sale una vez por visita, se va sola y no sale con \"reducir movimiento\"", async ({ page, browser }) => {
+  const pantalla = page.locator(".tt-presentacion");
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(pantalla).toBeVisible();
+  // Se va sola y saca su marca: si quedara, volvería a salir al llegar a la portada con un enlace
+  await expect(pantalla).toBeHidden();
+  await expect(page.locator("html[data-presentacion]")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(pantalla).toBeHidden();
+
+  const quieto = await browser.newContext({ reducedMotion: "reduce" });
+  const otra = await quieto.newPage();
+  await otra.goto("/");
+  await expect(otra.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(otra.locator(".tt-presentacion")).toBeHidden();
+  await quieto.close();
+});
+
 test("los servicios sin foto muestran la imagen de reemplazo y ninguna página pública muestra precios", async ({ page }) => {
   for (const ruta of ["/", "/servicios"]) {
     await page.goto(ruta);
